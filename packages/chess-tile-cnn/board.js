@@ -4,12 +4,17 @@ const TILE_AREA = TILE_SIZE ** 2
 const BOARD_SIZE = 8 * TILE_SIZE
 
 function axis(start, end, limit) {
-  return Array.from({ length: BOARD_SIZE }, (_, index) => {
-    const pixel = start + (index + 0.5) * (end - start) / BOARD_SIZE - 0.5
-    const left = Math.floor(pixel)
-    const clamp = position => Math.max(0, Math.min(limit - 1, position))
-    return [clamp(left), clamp(left + 1), pixel - left]
-  })
+  const low = new Float64Array(BOARD_SIZE)
+  const high = new Float64Array(BOARD_SIZE)
+  const fraction = new Float64Array(BOARD_SIZE)
+  for (let i = 0; i < BOARD_SIZE; i++) {
+    const pixel = start + (i + 0.5) * (end - start) / BOARD_SIZE - 0.5
+    const base = Math.floor(pixel)
+    low[i] = Math.max(0, Math.min(limit - 1, base))
+    high[i] = Math.max(0, Math.min(limit - 1, base + 1))
+    fraction[i] = pixel - base
+  }
+  return { low, high, fraction }
 }
 
 export function extractTiles({ data, width, height }, { x0, y0, x1, y1 }) {
@@ -24,15 +29,23 @@ export function extractTiles({ data, width, height }, { x0, y0, x1, y1 }) {
 
   // Write directly to the tile batch, in screenshot A1-to-H8 order.
   for (let y = 0; y < BOARD_SIZE; y++) {
-    const [top, bottom, dy] = rows[y]
+    const top = rows.low[y] * width
+    const bottom = rows.high[y] * width
+    const dy = rows.fraction[y]
     const rankStart = (7 - Math.floor(y / TILE_SIZE)) * 8 * TILE_AREA
     const rowStart = (y % TILE_SIZE) * TILE_SIZE
-    for (let x = 0; x < BOARD_SIZE; x++) {
-      const [left, right, dx] = columns[x]
-      const upper = data[top * width + left] * (1 - dx) + data[top * width + right] * dx
-      const lower = data[bottom * width + left] * (1 - dx) + data[bottom * width + right] * dx
-      const index = rankStart + Math.floor(x / TILE_SIZE) * TILE_AREA + rowStart + x % TILE_SIZE
-      tiles[index] = (upper * (1 - dy) + lower * dy) / 255
+    for (let file = 0; file < 8; file++) {
+      const firstColumn = file * TILE_SIZE
+      const firstTilePixel = rankStart + file * TILE_AREA + rowStart
+      for (let column = 0; column < TILE_SIZE; column++) {
+        const x = firstColumn + column
+        const left = columns.low[x]
+        const right = columns.high[x]
+        const dx = columns.fraction[x]
+        const upper = data[top + left] * (1 - dx) + data[top + right] * dx
+        const lower = data[bottom + left] * (1 - dx) + data[bottom + right] * dx
+        tiles[firstTilePixel + column] = (upper * (1 - dy) + lower * dy) / 255
+      }
     }
   }
   return tiles

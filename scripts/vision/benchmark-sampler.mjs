@@ -4,11 +4,11 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { rgbaToGray } from '@scoriiu/fenshot'
-import { extractTiles } from '../../packages/chess-tile-cnn/board.js'
+import { extractTiles } from '../../packages/bettertile/board.js'
 
 const [folder, ref = 'chess-tile-cnn-v0.2.0'] = process.argv.slice(2)
 if (!folder) throw new Error('Pass the benchmark image directory')
-const original = execFileSync('git', ['show', ref + ':packages/chess-tile-cnn/board.js'], { encoding: 'utf8' })
+const original = execFileSync('git', ['show', ref + ':packages/bettertile/board.js'], { encoding: 'utf8' })
 const { extractTiles: before } = await import('data:text/javascript;base64,' + Buffer.from(original).toString('base64'))
 const scenes = JSON.parse(await readFile(new URL('../../docs/vision/benchmark.json', import.meta.url))).entries
 const names = new Set(await readdir(folder))

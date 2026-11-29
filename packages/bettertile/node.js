@@ -5,6 +5,6 @@ import { startClassifier } from './runtime.js'
 export { decodeBoard, extractTiles, LABELS, TILE_SIZE } from './board.js'
 
 export async function createTileClassifier(source) {
-  const model = source ?? await readFile(new URL(import.meta.resolve('@advayc/chess-tile-cnn/model')))
+  const model = source ?? await readFile(new URL(import.meta.resolve('@advayc/bettertile/model')))
   return startClassifier(ort, model)
 }

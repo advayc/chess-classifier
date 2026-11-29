@@ -1,4 +1,4 @@
-"""Train Chess Tile CNN from piece sprites and export 13 tile probabilities."""
+"""Train BetterTile from piece sprites and export 13 tile probabilities."""
 import argparse
 from pathlib import Path
 

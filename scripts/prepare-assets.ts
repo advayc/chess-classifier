@@ -17,8 +17,8 @@ const assets: Record<string, string[]> = {
 await Promise.all(Object.entries(assets).flatMap(([directory, files]) =>
   files.map(file => copyFile(new URL(`node_modules/${directory}/${file}`, root), new URL(file, runtime))),
 ))
-await copyFile(new URL(import.meta.resolve('@advayc/chess-tile-cnn/model')), new URL('chess-tile-cnn-v2.onnx', runtime))
-await copyFile(new URL('packages/chess-tile-cnn/LICENSE', root), new URL('chess-tile-cnn-license.txt', runtime))
+await copyFile(new URL(import.meta.resolve('@advayc/bettertile/model')), new URL('chess-tile-cnn-v2.onnx', runtime))
+await copyFile(new URL('packages/bettertile/LICENSE', root), new URL('chess-tile-cnn-license.txt', runtime))
 await copyFile(new URL('node_modules/stockfish/Copying.txt', root), new URL('stockfish-license.txt', runtime))
 await copyFile(new URL('node_modules/@scoriiu/fenshot/LICENSE', root), new URL('fenshot-license.txt', runtime))
 await copyFile(new URL('node_modules/@mliebelt/pgn-parser/LICENSE', root), new URL('pgn-parser-license.txt', runtime))

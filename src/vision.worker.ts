@@ -1,4 +1,4 @@
-import { createTileClassifier, decodeBoard, extractTiles, type TileClassifier } from '@advayc/chess-tile-cnn'
+import { createTileClassifier, decodeBoard, extractTiles, type TileClassifier } from '@advayc/bettertile'
 import { CONFIDENCE_FLOOR, recognizeGray, resolveOrientation, rgbaToGray } from '@scoriiu/fenshot'
 import * as ort from 'onnxruntime-web/wasm'
 import type { ScanRequest, VisionRequest, VisionResponse } from './screenshot'

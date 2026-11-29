@@ -1,14 +1,14 @@
-# Chess Tile CNN
+# BetterTile
 
 Read an axis-aligned 2D chessboard crop with a trained convolutional neural network. The package includes the ONNX weights and runs on the CPU through ONNX Runtime Web. The caller supplies the board bounds and can use the predicted placement as the first field of FEN.
 
 ## Install
 
 ```sh
-npm install https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-chess-tile-cnn-0.2.0.tgz
+npm install https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-bettertile-0.2.0.tgz
 ```
 
-The tarball installs as `@advayc/chess-tile-cnn`. It includes ESM entry points, TypeScript declarations, and the tested weights.
+The tarball installs as `@advayc/bettertile`. It includes ESM entry points, TypeScript declarations, and the tested weights.
 
 ## Node.js
 
@@ -22,7 +22,7 @@ node read-board.mjs board.png
 ```js
 // read-board.mjs
 import sharp from 'sharp'
-import { createTileClassifier, decodeBoard, extractTiles } from '@advayc/chess-tile-cnn'
+import { createTileClassifier, decodeBoard, extractTiles } from '@advayc/bettertile'
 
 const { data: rgb, info: { width, height } } = await sharp(process.argv[2])
   .flatten({ background: '#fff' }).toColourspace('srgb').raw()
@@ -44,7 +44,7 @@ Reuse the classifier when reading many boards. With known bounds, `extractTiles`
 
 ## Browser
 
-The same import selects the browser build in browser bundlers. Copy the file resolved by `@advayc/chess-tile-cnn/model` into your static assets and pass its URL to `createTileClassifier(url)`. The browser build also accepts model bytes. If you self-host the ONNX Runtime Web WASM files, configure `env.wasm.wasmPaths` before creating a classifier.
+The same import selects the browser build in browser bundlers. Copy the file resolved by `@advayc/bettertile/model` into your static assets and pass its URL to `createTileClassifier(url)`. The browser build also accepts model bytes. If you self-host the ONNX Runtime Web WASM files, configure `env.wasm.wasmPaths` before creating a classifier.
 
 ## Model
 

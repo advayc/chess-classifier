@@ -9,7 +9,7 @@ import {
   extractTiles as referenceTiles, flipPlacement, probsToPlacement, recognizeGray, resolveOrientation, rgbaToGray,
 } from '@scoriiu/fenshot'
 // Use the browser entry to time the same WASM backend as the screenshot worker.
-import { createTileClassifier, decodeBoard, extractTiles } from '../../packages/chess-tile-cnn/index.js'
+import { createTileClassifier, decodeBoard, extractTiles } from '../../packages/bettertile/index.js'
 import { makeNegativeScene, makeScene, makeStressScene, STRESS_THEMES } from './scenes.mjs'
 
 const { values: options } = parseArgs({
@@ -35,9 +35,9 @@ const INFERENCE_SAMPLES = 144
 const WARMUP = 12
 const specs = [
   [BASELINE, '@scoriiu/fenshot@0.1.6', new URL(import.meta.resolve('@scoriiu/fenshot/model/chess-tiles-v2.onnx'))],
-  [CURRENT, '@advayc/chess-tile-cnn@0.2.0', options.model ?? new URL(import.meta.resolve('@advayc/chess-tile-cnn/model'))],
+  [CURRENT, '@advayc/bettertile@0.2.0', options.model ?? new URL(import.meta.resolve('@advayc/bettertile/model'))],
 ]
-if (options.legacy) specs.push([LEGACY, '@advayc/chess-tile-cnn@0.1.0', options.legacy])
+if (options.legacy) specs.push([LEGACY, '@advayc/bettertile@0.1.0', options.legacy])
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const roundedMs = ms => Number(ms.toFixed(3))

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createTileClassifier, decodeBoard, extractTiles, LABELS } from '@advayc/chess-tile-cnn'
+import { createTileClassifier, decodeBoard, extractTiles, LABELS } from '@advayc/bettertile'
 import { extractTiles as referenceTiles } from '@scoriiu/fenshot'
 import { env } from 'onnxruntime-web'
 

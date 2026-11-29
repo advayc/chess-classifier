@@ -15,7 +15,7 @@ function rgbaToGray(rgba, width, height) {
 }
 
 const destination = process.argv[2]
-if (!destination) throw new Error('Usage: node packages/chess-tile-cnn/training/render-corpus.mjs <corpus dir> [themes dir]')
+if (!destination) throw new Error('Usage: node packages/bettertile/training/render-corpus.mjs <corpus dir> [themes dir]')
 const themesRoot = process.argv[3] ?? '/tmp/chess-cnn-themes'
 const heldOut = new Set(['lichess-disguised', 'lichess-monarchy', 'lichess-minimal-warmth'])
 const piecesRoot = new URL('../../../public/themes/pieces/', import.meta.url)

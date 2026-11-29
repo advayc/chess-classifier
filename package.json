@@ -10,9 +10,12 @@
     "typecheck": "tsc --noEmit",
     "prebuild": "npm run prepare-assets && npm run typecheck",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "benchmark:vision": "tsx scripts/vision/benchmark.mjs",
+    "test:vision": "tsx --test scripts/vision/classifier.test.mjs"
   },
   "dependencies": {
+    "@advayc/chess-tile-cnn": "0.1.0",
     "@fontsource-variable/instrument-sans": "5.3.0",
     "@mliebelt/pgn-parser": "1.4.19",
     "@scoriiu/fenshot": "0.1.6",
@@ -28,8 +31,12 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "esbuild": "0.28.2",
+    "sharp": "0.35.5",
     "simple-icons": "^16.38.0",
     "tsx": "^4.23.15",
     "typescript": "5.9"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

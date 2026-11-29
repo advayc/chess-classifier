@@ -3,13 +3,12 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { icon } from '../icons'
-import { clipboardImage, SCREENSHOT_EVENT } from '../screenshot'
 import { ReviewApp } from './ReviewApp'
+import { PositionApp } from './PositionApp'
 
 type Theme = 'light' | 'dark'
 type Mode = 'review' | 'position'
 
-const POSITION_SRC = '/legacy.html?embed=1'
 const TITLES: Record<Mode, string> = {
   review: 'Chess Engine · Game review',
   position: 'Chess Engine · Position analysis',
@@ -28,66 +27,6 @@ function useTheme() {
     try { localStorage.setItem('quiet-square-theme', theme) } catch { /* ignore */ }
   }, [theme])
   return { theme, toggle: () => setTheme(theme === 'dark' ? 'light' : 'dark') }
-}
-
-function sendScreenshot(frame: HTMLIFrameElement, image: File): boolean {
-  const target = frame.contentWindow
-  if (!target || frame.contentDocument?.documentElement.dataset.positionReady !== 'true') return false
-  target.dispatchEvent(new CustomEvent(SCREENSHOT_EVENT, { detail: image }))
-  return true
-}
-
-function PositionFrame({ theme, active }: { theme: Theme; active: boolean }) {
-  const frameRef = useRef<HTMLIFrameElement>(null)
-  const pendingScreenshot = useRef<File | null>(null)
-  const [page, setPage] = useState<HTMLElement | null>(null)
-
-  useEffect(() => {
-    const frame = frameRef.current
-    if (!frame) return
-    const connect = () => {
-      setPage(frame.contentDocument?.querySelector<HTMLElement>('main') ?? null)
-      const image = pendingScreenshot.current
-      if (image && sendScreenshot(frame, image)) pendingScreenshot.current = null
-    }
-    frame.addEventListener('load', connect)
-    connect()
-    return () => frame.removeEventListener('load', connect)
-  }, [])
-
-  useEffect(() => {
-    const frame = frameRef.current
-    if (!active || !frame) return
-    const paste = (event: ClipboardEvent) => {
-      const image = clipboardImage(event.clipboardData)
-      if (!image) return
-      event.preventDefault()
-      pendingScreenshot.current = sendScreenshot(frame, image) ? null : image
-    }
-    window.addEventListener('paste', paste)
-    return () => window.removeEventListener('paste', paste)
-  }, [active])
-
-  useEffect(() => {
-    if (page) page.ownerDocument.documentElement.dataset.theme = theme
-  }, [page, theme])
-
-  useEffect(() => {
-    const frame = frameRef.current
-    if (!frame || !page) return
-
-    const resize = () => {
-      const height = Math.ceil(page.getBoundingClientRect().height)
-      if (height > 0) frame.style.height = `${height}px`
-    }
-
-    const observer = new ResizeObserver(resize)
-    observer.observe(page, { box: 'border-box' })
-    resize()
-    return () => observer.disconnect()
-  }, [page])
-
-  return <iframe ref={frameRef} className="position-frame" title="Position analysis" src={POSITION_SRC} />
 }
 
 export function AppShell() {
@@ -190,7 +129,7 @@ export function AppShell() {
           <ReviewApp />
         </div>
         <div id="mode-panel-position" role="tabpanel" aria-labelledby="mode-position" hidden={mode !== 'position'}>
-          {positionOpened || mode === 'position' ? <PositionFrame theme={theme} active={mode === 'position'} /> : null}
+          {positionOpened || mode === 'position' ? <PositionApp /> : null}
         </div>
       </div>
     </div>

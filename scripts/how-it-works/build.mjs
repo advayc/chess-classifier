@@ -6,7 +6,6 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as k from "./iso-kit.mjs";
-import { kitScript } from "./inline-kit.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "../../public/how-it-works");
@@ -238,126 +237,9 @@ const needle0 = needleAt(0.08);
 const svg = k.figureSvg({
   width: WIDTH,
   height: HEIGHT,
-  body: `${staticSvg}<g id="gantry">${gantrySvg}</g><path id="needle" class="iso-line iso-lit" d="${needle0}"/>`,
-});
-
-const stops = Array.from({ length: 8 }, (_, i) => STAGE.x + 5 + i * WELL + (WELL - 1.2) / 2);
-const live = `
-const stage = document.querySelector(".iso-stage");
-const gantry = document.getElementById("gantry");
-const needle = document.getElementById("needle");
-const readout = document.querySelector("[data-readout]");
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-const P = ${JSON.stringify(P)};
-const DIAL = ${JSON.stringify(DIAL)};
-const DIAL_R = ${DIAL_R};
-const DIAL_Z = ${DIAL_Z};
-const STAGE = ${JSON.stringify(STAGE)};
-const WELL = ${WELL};
-const stops = ${JSON.stringify(stops)};
-const labels = ${JSON.stringify(["empty", "K", "Q", "R", "B", "N", "P", "k", "q", "r", "b", "n", "p"])};
-const needleAt = (turn) => {
-  const a = -Math.PI / 2 + turn * Math.PI * 2;
-  const x1 = DIAL[0] + Math.cos(a) * 2, y1 = DIAL[1] + Math.sin(a) * 2;
-  const x2 = DIAL[0] + Math.cos(a) * (DIAL_R - 4), y2 = DIAL[1] + Math.sin(a) * (DIAL_R - 4);
-  return lineOnTop([x1, y1], [x2, y2], DIAL_Z + 8, P);
-};
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-let col = 3, row = 4, targetCol = col, targetRow = row;
-let x = stops[col], y = STAGE.y + 5 + row * WELL + (WELL - 1.2) / 2;
-let tx = x, ty = y, turn = 0.08, targetTurn = 0.08;
-let frame = 0, last = 0, clock = 0, touring = true, visible = false, idleTimer = 0;
-function squareName(c, r) {
-  return "abcdefgh"[c] + String(8 - r);
-}
-function draw() {
-  gantry.setAttribute("transform", translateAlong(P, [x, y, 0]));
-  needle.setAttribute("d", needleAt(turn));
-  const label = labels[Math.floor(targetTurn * 12.99)];
-  const text = squareName(Math.round(col), Math.round(row)) + " · class " + label + " · p=" + (0.55 + 0.4 * Math.sin(targetTurn * 6)).toFixed(2);
-  if (readout.textContent !== text) readout.textContent = text;
-}
-function tick(now) {
-  const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60;
-  last = now;
-  const calm = still.matches;
-  if (touring) {
-    clock += dt;
-    const step = Math.floor(clock / 1.6) % 16;
-    targetCol = step % 8;
-    targetRow = Math.floor(step / 8) * 3 + 2;
-    targetTurn = (0.05 + (targetCol + targetRow) * 0.07) % 1;
-  }
-  tx = stops[targetCol];
-  ty = STAGE.y + 5 + targetRow * WELL + (WELL - 1.2) / 2;
-  const ease = calm ? 1 : (1 - Math.exp(-dt / 0.32));
-  x += (tx - x) * ease;
-  y += (ty - y) * ease;
-  col += (targetCol - col) * ease;
-  row += (targetRow - row) * ease;
-  turn += (targetTurn - turn) * (calm ? 1 : (1 - Math.exp(-dt / 0.4)));
-  draw();
-  const settled = !touring && Math.abs(tx - x) < 0.05 && Math.abs(targetTurn - turn) < 0.002;
-  frame = visible && !settled ? requestAnimationFrame(tick) : 0;
-}
-const run = () => { if (!frame && visible) { last = 0; frame = requestAnimationFrame(tick); } };
-const steer = (c, r) => {
-  touring = false;
-  targetCol = clamp(c, 0, 7);
-  targetRow = clamp(r, 0, 7);
-  targetTurn = (0.05 + (targetCol + targetRow) * 0.07) % 1;
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { touring = !still.matches; clock = 0; run(); }, 3800);
-  run();
-};
-new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
-if (still.matches) touring = false;
-stage.addEventListener("pointermove", (event) => {
-  const box = stage.getBoundingClientRect();
-  const u = clamp((event.clientX - box.left) / box.width, 0, 1);
-  const v = clamp((event.clientY - box.top) / box.height, 0, 1);
-  steer(Math.floor(u * 7.99), Math.floor(v * 7.99));
-});
-stage.addEventListener("keydown", (event) => {
-  let c = targetCol, r = targetRow;
-  if (event.key === "ArrowRight") c += 1;
-  else if (event.key === "ArrowLeft") c -= 1;
-  else if (event.key === "ArrowDown") r += 1;
-  else if (event.key === "ArrowUp") r -= 1;
-  else return;
-  event.preventDefault();
-  steer(c, r);
-});
-draw();
-`;
-
-const body = k.plateHtml({
-  fig: "Fig 1",
-  title: "BetterTile inspection bench",
-  hint: "Hover the board to steer the gantry",
-  readout: "e4 · class N · p=0.92",
-  keys: [
-    { mark: "lit", label: "Scan head and filter aperture — the live path through the network" },
-    { mark: "raised", label: "Four etched plates stand for the convolution stack" },
-    { mark: "mid", label: "Thirteen drawers hold the softmax classes" },
-  ],
-  caption:
-    "A board stage holds the cropped screenshot. The gantry reads one 32×32 well at a time into a stack of four filter plates (the convolutions). The dial tracks the running class score; the drawers are the thirteen softmax bins.",
-  body: `<div class="iso-stage" tabindex="0" role="img" aria-label="BetterTile inspection bench. Arrow keys move the gantry across the board.">${svg}</div>`,
-});
-
-const page = k.pageHtml({
-  title: "BetterTile inspection bench",
-  theme,
-  body,
-  script: kitScript() + live,
-});
-
-writeFileSync(join(OUT, theme === "light" ? "bench-light.html" : "bench.html"), page);
-writeFileSync(join(OUT, theme === "light" ? "bench-light.svg" : "bench.svg"), k.figureSvg({
-  width: WIDTH,
-  height: HEIGHT,
+  label: "Isometric BetterTile inspection bench",
   standalone: theme,
   body: staticSvg + `<g id="gantry">${gantrySvg}</g><path class="iso-line iso-lit" d="${needle0}"/>`,
-}));
+});
+writeFileSync(join(OUT, theme === "light" ? "bench-light.svg" : "bench.svg"), svg);
 console.log("wrote", theme, "bench");

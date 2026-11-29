@@ -20,25 +20,25 @@ function Math({ tex, block = false }: { tex: string; block?: boolean }) {
   )
 }
 
-function useThemeSync(frame: React.RefObject<HTMLIFrameElement | null>) {
+function useThemeSync(image: React.RefObject<HTMLImageElement | null>) {
   useEffect(() => {
     const apply = () => {
       const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
-      const node = frame.current
+      const node = image.current
       if (!node) return
-      const want = theme === 'light' ? '/how-it-works/bench-light.html' : '/how-it-works/bench.html'
+      const want = theme === 'light' ? '/how-it-works/bench-light.svg' : '/how-it-works/bench.svg'
       if (!node.src.endsWith(want)) node.src = want
     }
     apply()
     const observer = new MutationObserver(apply)
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     return () => observer.disconnect()
-  }, [frame])
+  }, [image])
 }
 
 export function HowItWorks() {
-  const frame = useRef<HTMLIFrameElement>(null)
-  useThemeSync(frame)
+  const image = useRef<HTMLImageElement>(null)
+  useThemeSync(image)
 
   return (
     <div className="page how-page">
@@ -73,16 +73,18 @@ export function HowItWorks() {
         <section className="how-section">
           <h2>The inspection bench</h2>
           <p>
-            The figure below is the same pipeline as a physical machine: a board stage, a gantry that
-            visits each well, a stack of etched filter plates for the convolutions, a dial for the
-            running score, and thirteen drawers for the softmax classes.
+            The figure below maps the pipeline to a physical machine: a board stage, a gantry, a stack
+            of etched filter plates for the convolutions, a dial for the running score, and thirteen
+            drawers for the softmax classes.
           </p>
           <div className="how-figure">
-            <iframe
-              ref={frame}
+            <img
+              ref={image}
               className="how-bench"
-              title="BetterTile inspection bench"
-              src="/how-it-works/bench.html"
+              width={720}
+              height={460}
+              alt="Isometric BetterTile inspection bench showing a chessboard stage, scanning gantry, convolution filter plates, score dial, and thirteen class drawers."
+              src="/how-it-works/bench.svg"
             />
           </div>
         </section>

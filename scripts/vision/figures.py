@@ -19,7 +19,7 @@ BASELINE = "fenshot"
 CURRENT = "chessTileCnn"
 MODELS = [BASELINE, "chessTileCnnV1", CURRENT]
 LABELS = ["Fenshot 0.1.6", "BetterTile 0.1.0", "BetterTile 0.2.0"]
-COLORS = ["#444441", "#8a8a84", "#ff3c49"]
+COLORS = ["#444441", "#8a8a84", "#b42318"]
 COHORTS = {
     "reference": "Upstream screenshots",
     "familiar": "Familiar themes",

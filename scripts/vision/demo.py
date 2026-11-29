@@ -20,7 +20,7 @@ FPS = 30
 SLOWDOWN = 5
 BG, EDGE = "#f7f7f5", "#e4e4e0"
 INK, MUTED = "#111111", "#6b6b67"
-BASELINE, ACCENT, RED = "#444441", "#ff3c49", "#b42318"
+BASELINE, ACCENT, RED = "#444441", "#b42318", "#8a1518"
 PRODUCT = "BetterTile"
 MODELS = [
     ("fenshot", "Fenshot 0.1.6", BASELINE),

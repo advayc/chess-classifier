@@ -50,8 +50,8 @@
   --black-outcome: #d24b45;
   --outcome-text: #faf9f5;
   --legal-dot: #232420;
-  --detection-red: #ff3c49;
-  --detection-label: #ff3c49;
+  --detection-red: #b42318;
+  --detection-label: #b42318;
   --detection-text: #fff9f7;
 }
 :root[data-theme=light] { color-scheme: light; }

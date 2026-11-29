@@ -1,0 +1,20 @@
+{
+  "name": "@advayc/chess-tile-cnn",
+  "version": "0.1.0",
+  "description": "A trained convolutional neural network for reading the pieces on a 2D chessboard",
+  "type": "module",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "import": "./index.js" },
+    "./model": "./model/chess-tile-cnn-v1.onnx"
+  },
+  "files": ["index.js", "index.d.ts", "model/chess-tile-cnn-v1.onnx", "README.md", "LICENSE"],
+  "sideEffects": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/advayc/chess-classifier.git",
+    "directory": "packages/chess-tile-cnn"
+  },
+  "peerDependencies": { "onnxruntime-web": "1.27.0" }
+}

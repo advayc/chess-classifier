@@ -1,0 +1,31 @@
+export const LABELS: '1KQRBNPkqrbnp'
+export const TILE_SIZE: 32
+
+export interface GrayImage {
+  readonly width: number
+  readonly height: number
+  readonly data: ArrayLike<number>
+}
+
+export interface BoardBounds {
+  x0: number
+  x1: number
+  y0: number
+  y1: number
+}
+
+export interface BoardPrediction {
+  placement: string
+  confidences: number[]
+  minConfidence: number
+  meanConfidence: number
+}
+
+export interface TileClassifier {
+  predict(tiles: Float32Array): Promise<Float32Array>
+  dispose(): Promise<void>
+}
+
+export function extractTiles(image: GrayImage, bounds: BoardBounds): Float32Array
+export function decodeBoard(probabilities: Float32Array): BoardPrediction
+export function createTileClassifier(source: string | Uint8Array | ArrayBuffer): Promise<TileClassifier>

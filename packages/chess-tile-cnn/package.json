@@ -1,14 +1,31 @@
 {
   "name": "@advayc/chess-tile-cnn",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A trained convolutional neural network for reading the pieces on a 2D chessboard",
   "type": "module",
   "types": "./index.d.ts",
   "exports": {
-    ".": { "types": "./index.d.ts", "import": "./index.js" },
-    "./model": "./model/chess-tile-cnn-v1.onnx"
+    ".": {
+      "node": {
+        "types": "./node.d.ts",
+        "import": "./node.js"
+      },
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./model": "./model/chess-tile-cnn-v2.onnx"
   },
-  "files": ["index.js", "index.d.ts", "model/chess-tile-cnn-v1.onnx", "README.md", "LICENSE"],
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "board.js",
+    "runtime.js",
+    "node.js",
+    "node.d.ts",
+    "model/chess-tile-cnn-v2.onnx",
+    "README.md",
+    "LICENSE"
+  ],
   "sideEffects": false,
   "license": "MIT",
   "repository": {
@@ -16,5 +33,24 @@
     "url": "git+https://github.com/advayc/chess-classifier.git",
     "directory": "packages/chess-tile-cnn"
   },
-  "peerDependencies": { "onnxruntime-web": "1.27.0" }
+  "peerDependencies": {
+    "onnxruntime-web": "1.27.0"
+  },
+  "keywords": [
+    "chess",
+    "chessboard",
+    "fen",
+    "cnn",
+    "onnx",
+    "wasm"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/advayc/chess-classifier/issues"
+  }
 }

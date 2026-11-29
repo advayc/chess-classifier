@@ -10,8 +10,11 @@ const themes = [
   'companion', 'cooke', 'dubrovny', 'fantasy', 'fresca', 'gioco', 'governor',
   'horsey', 'icpieces', 'kosal', 'leipzig', 'maestro', 'merida', 'mpchess',
   'pirouetti', 'pixel', 'riohacha', 'shapes', 'staunty', 'tatiana', 'spatial',
-  // Left out of training. Monarchy is webp; minimal-warmth is absent from the Fenshot trainer list.
-  'monarchy', 'minimal-warmth',
+  'celtic', 'firi', 'monarchy', 'minimal-warmth',
+  'papercut', 'reillycraig', 'shahi-ivory-brown',
+  'kiwen-suwi', 'xkcd',
+  // Evaluation only, never loaded by train.py.
+  'chessboart',
 ]
 const extension = { monarchy: 'webp' }
 const jobs = []
@@ -26,6 +29,7 @@ for (const theme of themes) {
         if (!response.ok) throw new Error(`${path}: ${response.status}`)
         const svg = Buffer.from(await response.arrayBuffer())
         const png = await sharp(svg, { density: 216 }).resize(64, 64, { fit: 'contain', background: '#0000' }).png().toBuffer()
+          .catch(error => { throw new Error(`Could not rasterize ${path}`, { cause: error }) })
         await writeFile(join(directory, color + piece.toLowerCase() + '.png'), png)
       })
     }

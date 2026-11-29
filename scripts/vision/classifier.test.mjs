@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { createTileClassifier, decodeBoard, extractTiles, LABELS } from '@advayc/chess-tile-cnn'
 import { extractTiles as referenceTiles } from '@scoriiu/fenshot'
-import { env } from 'onnxruntime-web/wasm'
+import { env } from 'onnxruntime-web'
 
 env.wasm.numThreads = 1
 
@@ -32,8 +31,8 @@ test('board decoding preserves rank order and per-square confidence', () => {
   assert.throws(() => decodeBoard(probabilities.subarray(1)), RangeError)
 })
 
-test('the released model supports arbitrary batch sizes and returns normalized probabilities', async () => {
-  const classifier = await createTileClassifier(await readFile(new URL(import.meta.resolve('@advayc/chess-tile-cnn/model'))))
+test('the Node entry loads the bundled model, which supports arbitrary batch sizes and returns normalized probabilities', async () => {
+  const classifier = await createTileClassifier()
   try {
     for (const batchSize of [1, 3, 64]) {
       const probabilities = await classifier.predict(new Float32Array(batchSize * 1024).fill(0.65))

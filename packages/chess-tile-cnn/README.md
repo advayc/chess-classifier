@@ -1,27 +1,53 @@
 # Chess Tile CNN
 
-A trained convolutional neural network that reads the 64 squares of an axis-aligned 2D chessboard. The package includes its ONNX weights. Inference runs locally through ONNX Runtime Web.
+Read an axis-aligned 2D chessboard crop with a trained convolutional neural network. The package includes the ONNX weights and runs on the CPU through ONNX Runtime Web. The caller supplies the board bounds and can use the predicted placement as the first field of FEN.
+
+## Install
 
 ```sh
-npm install https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.1.0/advayc-chess-tile-cnn-0.1.0.tgz
+npm install https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-chess-tile-cnn-0.2.0.tgz
 ```
 
-Copy the model at `import.meta.resolve('@advayc/chess-tile-cnn/model')` to a static asset in your web build. Pass its URL to the classifier, or read the model into a `Uint8Array` in Node. Reuse the classifier across requests, and call `dispose()` when you are done with it.
+The tarball installs as `@advayc/chess-tile-cnn`. It includes ESM entry points, TypeScript declarations, and the tested weights.
+
+## Node.js
+
+In Node.js 22 or later, the package loads the bundled model from disk. This example uses Sharp to open a PNG that is already cropped to the 64 squares.
+
+```sh
+npm install sharp
+node read-board.mjs board.png
+```
 
 ```js
+// read-board.mjs
+import sharp from 'sharp'
 import { createTileClassifier, decodeBoard, extractTiles } from '@advayc/chess-tile-cnn'
-import { env } from 'onnxruntime-web/wasm'
 
-env.wasm.numThreads = 1
-const classifier = await createTileClassifier('/models/chess-tile-cnn-v1.onnx')
-const grayImage = { data: grayscalePixels, width, height } // luma in [0, 255]
-const bounds = { x0: left, y0: top, x1: right, y1: bottom } // right/bottom are exclusive
-const result = decodeBoard(await classifier.predict(extractTiles(grayImage, bounds)))
-console.log(result.placement, result.minConfidence)
+const { data: rgb, info: { width, height } } = await sharp(process.argv[2])
+  .flatten({ background: '#fff' }).toColourspace('srgb').raw()
+  .toBuffer({ resolveWithObject: true })
+const data = Float32Array.from({ length: width * height }, (_, i) =>
+  0.299 * rgb[i * 3] + 0.587 * rgb[i * 3 + 1] + 0.114 * rgb[i * 3 + 2],
+)
+const classifier = await createTileClassifier()
+try {
+  const tiles = extractTiles({ data, width, height }, { x0: 0, y0: 0, x1: width, y1: height })
+  const result = decodeBoard(await classifier.predict(tiles))
+  console.log(result.placement, result.minConfidence)
+} finally {
+  await classifier.dispose()
+}
 ```
 
-`predict()` also accepts smaller or larger batches. Supply contiguous row-major 32 × 32 grayscale tiles in `[0, 1]`. Its flat output has 13 probabilities per tile in `LABELS` order, where `1` means empty. For board decoding, the 64 tiles run from A1 at the image's bottom left to H8 at its top right. Board location, orientation, and the other FEN fields are the caller's responsibility.
+Reuse the classifier when reading many boards. With known bounds, `extractTiles` takes one luminance value in `[0, 255]` per screenshot pixel. The right and bottom coordinates are exclusive. `predict` also accepts any positive number of contiguous row-major 32 × 32 grayscale tiles in `[0, 1]`. Its output contains 13 probabilities per tile in `LABELS` order, with `1` for empty. `decodeBoard` expects 64 tiles from the bottom-left square through the top-right square, in screenshot order. Orient a Black-side screenshot before using its placement as FEN.
 
-The network is four convolutions (24, 32, 56, then 64 maps), a 48-unit layer, and a 13-way softmax. It has 105,909 parameters. Training is cross-entropy on synthetic tiles. The tensor and label order match Fenshot 0.1.6 so the two models can share a detector. This website still uses Fenshot to locate the board and choose orientation. Reads from Chess.com, Lichess, a printed diagram, and a held-out miss are in the [vision notes](../../docs/vision/README.md).
+## Browser
 
-Monarchy and Minimal Warmth are left out of training. These weights match all 11 reference screenshots and 46 of 48 familiar boards (Fenshot matches 45). On 24 boards from the left-out sets they match 5 (Fenshot matches 0). One Minimal Warmth board is wrong only on the color of a king, and that read still clears the 0.7 confidence floor (`lichess-minimal-warmth-10`).
+The same import selects the browser build in browser bundlers. Copy the file resolved by `@advayc/chess-tile-cnn/model` into your static assets and pass its URL to `createTileClassifier(url)`. The browser build also accepts model bytes. If you self-host the ONNX Runtime Web WASM files, configure `env.wasm.wasmPaths` before creating a classifier.
+
+## Model
+
+Version 0.2.0 trains a smaller CNN from scratch. Four convolutions learn features of the piece silhouettes. Two pooling layers reduce the grid, and a 48-unit layer feeds the 13 class scores. Training uses rendered tiles with theme, background, brightness, and crop variation. The application uses Fenshot for board detection and orientation.
+
+The [benchmark and sample reads](https://github.com/advayc/chess-classifier/blob/chess-tile-cnn-v0.2.0/docs/vision/README.md) show where unfamiliar piece styles fail. Softmax scores can be high even when the label is wrong. The model reads piece placement. Side to move, castling rights, and en passant need game context.

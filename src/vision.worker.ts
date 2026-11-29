@@ -14,7 +14,7 @@ function loadModel(): Promise<TileClassifier> {
       mjs: new URL('ort-wasm-simd-threaded.mjs', runtime).href,
       wasm: new URL('ort-wasm-simd-threaded.wasm', runtime).href,
     }
-    sessionPromise = createTileClassifier(new URL('chess-tile-cnn-v1.onnx', runtime).href).catch(error => {
+    sessionPromise = createTileClassifier(new URL('chess-tile-cnn-v2.onnx', runtime).href).catch(error => {
       sessionPromise = null
       throw error
     })

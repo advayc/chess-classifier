@@ -21,15 +21,25 @@ Play or drag a legal move to branch from the current position. **Back to game** 
 
 ### How screenshot detection works
 
-In **Position**, a board screenshot is read in a browser worker before Stockfish ever runs. The pipeline:
+In **Position**, a board screenshot is read in a browser worker before Stockfish runs. The image (PNG, JPEG, or WebP) is decoded, cropped if you selected a region, scaled so the long side is near 1600 px, and turned into grayscale. [Fenshot](https://www.npmjs.com/package/@scoriiu/fenshot) finds the board and, from the pawn ranks, decides which color is at the bottom. [Chess Tile CNN](packages/chess-tile-cnn) then labels the 64 squares. Squares under 0.7 confidence are marked for review. Castling is inferred from the kings and rooks. En passant starts empty. If the detector misses the board and you cropped tightly, the worker still classifies the crop when it contains one white king and one black king.
 
-1. **Open and crop** — The image (PNG, JPEG, or WebP) is decoded, optionally cropped to your selection, scaled down if needed (longest side capped near 1600 px), and converted to grayscale.
-2. **Find the board** — [@scoriiu/fenshot](https://www.npmjs.com/package/@scoriiu/fenshot) locates the 8×8 grid in that grayscale image and returns the corner bounds of the board.
-3. **Classify each square** — The board is split into 64 tiles. The site’s [Chess Tile CNN package](packages/chess-tile-cnn) scores the tiles with its bundled ONNX model through ONNX Runtime Web (WASM, one thread). Softmax outputs become a piece letter or empty for every square. See the [model report and Fenshot comparison](docs/vision) for the training recipe, diagrams, and benchmark data.
-4. **Orient and check confidence** — Fenshot uses the pawn ranks to infer which color is at the bottom. Squares below the confidence floor are marked uncertain so you can correct them. If auto-find is weak but you cropped tightly, the worker classifies the crop as the full board when it still has exactly one white and one black king.
-5. **Hand off a position** — The resulting placement becomes the interactive board. Castling rights are inferred from the king and rook positions, while en passant starts empty. Check castling rights, set **side to move**, and fix any uncertain squares before analysis.
+Each square is a 32×32 grayscale tile, pixels in `[0, 1]`. The first convolution is 5×5 with stride 2 and produces 24 maps at 16×16. Three 3×3 convolutions follow, with 32, 56, and 64 maps. A 2×2 max pool after the 32-map layer and another after the 56-map layer leave a 4×4 grid. Every convolution is followed by batch norm and a ReLU. The 1,024 values pass through 48 units (dropout 0.12 during training only) and then 13 scores. Softmax turns those scores into probabilities for an empty square and the twelve piece types, in the order `1 K Q R B N P k q r b n p`. The weight file has 105,909 parameters and is 428 KB. It runs in the browser through ONNX Runtime Web, one WASM thread.
 
-Identical tile pixels usually classify the same way because the model runs on a single WASM thread. Board finding and image scaling can still differ slightly across browsers. Prefer a clear, full 2D board shot; crop close to all 64 squares if auto-find fails.
+```mermaid
+flowchart TD
+  tile["32x32 gray square"] --> c1["Conv 5x5, stride 2, 24 maps"]
+  c1 --> c2["Conv 3x3, 32 maps"]
+  c2 --> pool1["Max pool, 8x8"]
+  pool1 --> c3["Conv 3x3, 56 maps"]
+  c3 --> pool2["Max pool, 4x4"]
+  pool2 --> c4["Conv 3x3, 64 maps"]
+  c4 --> dense["48 units"]
+  dense --> probs["13 probabilities"]
+```
+
+Training is cross-entropy on synthetic tiles from the site's piece art and pinned Lichess sets. Monarchy and Minimal Warmth are left out. On the measured boards the network matches Fenshot on 11 reference screenshots, and it is exact on 46 of 48 familiar boards against Fenshot's 45. On the two left-out sets it is exact on 5 of 24 boards. One of those misses is a white king read as a black king, with confidence 0.996. The clip below is a Chess.com screenshot of the Italian Game. All 64 squares match. [More reads](docs/vision), including a Lichess board from Black's side, a printed diagram, and that miss, are saved with the report.
+
+![Chess.com Italian Game. Labels appear rank by rank. Every square matches.](docs/vision/examples/chesscom.gif)
 
 ## Rating prediction
 

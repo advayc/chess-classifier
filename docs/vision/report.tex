@@ -15,7 +15,7 @@
 Chess Tile CNN reads the piece on each square of a 2D chessboard screenshot. It takes 64 grayscale tiles, each $32\times32$ pixels, and predicts 13 classes per tile. The classes cover the six piece types for each color and the empty square. The web worker converts the scores into a placement and marks squares that need review.
 
 \section*{How the model works}
-The first convolution uses a $5\times5$ kernel with stride 2. The next three use $3\times3$ kernels. Two max-pooling layers reduce the feature map to $4\times4$. A 48-unit dense layer feeds the class scores, and softmax turns the scores into probabilities. Training uses cross-entropy with a little label smoothing. The trained weights are bundled as ONNX and run in the browser with one WebAssembly thread.
+The first convolution uses a $5\times5$ kernel with stride 2. The next three use $3\times3$ kernels. Two max-pooling layers reduce the feature map to $4\times4$. A 48-unit dense layer feeds the class scores, and softmax turns the scores into probabilities. Training uses cross-entropy. The trained weights are bundled as ONNX and run in the browser with one WebAssembly thread.
 
 \begin{center}
   \includegraphics[width=\linewidth]{architecture.png}

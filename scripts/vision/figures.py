@@ -18,8 +18,8 @@ GRID = "#e4e4e0"
 BASELINE = "fenshot"
 CURRENT = "chessTileCnn"
 MODELS = [BASELINE, "chessTileCnnV1", CURRENT]
-LABELS = ["Fenshot 0.1.6", "Tile CNN 0.1.0", "Tile CNN 0.2.0"]
-COLORS = ["#444441", "#8a8a84", "#b42318"]
+LABELS = ["Fenshot 0.1.6", "BetterTile 0.1.0", "BetterTile 0.2.0"]
+COLORS = ["#444441", "#8a8a84", "#ff3c49"]
 COHORTS = {
     "reference": "Upstream screenshots",
     "familiar": "Familiar themes",
@@ -137,7 +137,7 @@ def latency(results):
     ticks = [t for t in (20, 50, 100, 200, 500, 1000, 2000, 5000) if left < t < right]
     paired.spines["left"].set_visible(True)
     paired.set(xscale="log", yscale="log", xlim=(left, right), ylim=(left, right),
-               xlabel="Fenshot scan (ms, log scale)", ylabel="Tile CNN 0.2.0 scan (ms)")
+               xlabel="Fenshot scan (ms, log scale)", ylabel="BetterTile 0.2.0 scan (ms)")
     paired.set_xticks(ticks)
     paired.set_yticks(ticks)
     for axis in (paired.xaxis, paired.yaxis):
@@ -176,11 +176,11 @@ def write_results(results):
         ("Non-board inputs rejected", *(f"{results['aggregate'][model]['negativesRejected']}/{len(results['negativeControls'])}"
                                          for model in MODELS)),
     ])
-    lines = tex_table(r"Exact placement & Fenshot 0.1.6 & Tile CNN 0.1.0 & Tile CNN 0.2.0", rows)
+    lines = tex_table(r"Exact placement & Fenshot 0.1.6 & BetterTile 0.1.0 & BetterTile 0.2.0", rows)
     lines.append("")
     timings = results["latency"]
     sizes = results["models"]
-    lines += tex_table(r"Latency (ms) & Fenshot 0.1.6 & Tile CNN 0.1.0 & Tile CNN 0.2.0", [
+    lines += tex_table(r"Latency (ms) & Fenshot 0.1.6 & BetterTile 0.1.0 & BetterTile 0.2.0", [
         (label, *(f"{timings[model][key]['p50Ms']:.1f} / {timings[model][key]['p95Ms']:.1f}" for model in MODELS))
         for label, key in [("CNN, median / p95", "inference"), ("Full scan, median / p95", "fullScan")]
     ] + [("ONNX weights (kB)", *(f"{sizes[model]['bytes'] / 1000:.0f}" for model in MODELS))])

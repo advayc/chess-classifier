@@ -1,8 +1,8 @@
-# Chess Tile CNN benchmarks
+# BetterTile benchmarks
 
-[Watch the timed comparison](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4) · [Install the Node package](../../packages/chess-tile-cnn) · [Short report (PDF)](report.pdf) · [Per-image data](benchmark.json)
+[Watch the timed comparison](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4) · [Install the Node package](../../packages/bettertile) · [Short report (PDF)](report.pdf) · [Per-image data](benchmark.json)
 
-[![Fenshot and Tile CNN stop their clocks after reading the same Chess.com screenshot](demo-poster.png)](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4)
+[![Fenshot and BetterTile stop their clocks after reading the same Chess.com screenshot](demo-poster.png)](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4)
 
 ## What the network reads
 
@@ -18,7 +18,7 @@ The model trains from scratch on rendered sprites over flat colors or board text
 
 ## Benchmarks
 
-| Measure | Fenshot 0.1.6 | Tile CNN 0.1.0 | Tile CNN 0.2.0 |
+| Measure | Fenshot 0.1.6 | BetterTile 0.1.0 | BetterTile 0.2.0 |
 | --- | ---: | ---: | ---: |
 | Upstream screenshots and diagrams | 11/11 | 11/11 | 11/11 |
 | Familiar rendered themes | 45/48 | 46/48 | 46/48 |
@@ -33,7 +33,7 @@ The model trains from scratch on rendered sprites over flat colors or board text
 | Tile accuracy with known bounds | 99.1% | 94.7% | 99.8% |
 | Board-free inputs rejected | 25/25 | 25/25 | 25/25 |
 
-| Measure | Fenshot 0.1.6 | Tile CNN 0.1.0 | Tile CNN 0.2.0 |
+| Measure | Fenshot 0.1.6 | BetterTile 0.1.0 | BetterTile 0.2.0 |
 | --- | ---: | ---: | ---: |
 | 64-tile inference, median / p95 | 66.1 / 105.8 ms | 33.8 / 52.4 ms | 19.8 / 32.7 ms |
 | Full scan, median / p95 | 362.5 / 1580.2 ms | 242.7 / 943.2 ms | 124.9 / 460.9 ms |
@@ -63,7 +63,7 @@ npx tsx scripts/vision/benchmark-sampler.mjs /tmp/chess-vision-benchmark-images
 - **Tile accuracy with known bounds** runs the model on the ground-truth crop when bounds exist. It scores screenshot-order labels before orientation. The JSON also includes the full scan's result, confidence and mismatched squares.
 - **Warm inference** times one 64-tile tensor batch with no crop extraction or decoding. **Full scan** starts at the grayscale image and includes search, candidate crops, CNN calls and orientation. Both exclude file decode, WASM/model startup, browser rendering and Stockfish.
 - Both packages see the same images, including the same proposed-board algorithm in the full scan. Fenshot uses its own tile extraction and decoder for the full scan. The inference comparison uses the same pre-cropped tensor for all three models. The benchmark warms the sessions and varies run order for each input. Each paired full scan uses one sample per labeled screenshot. The per-image JSON retains every timing sample.
-- **Upstream** contains ten PNG screenshots and print diagrams plus one grayscale fixture. Some show the same game position. **Familiar** and **prior weak** rerun the v0.1.0 synthetic cases. Monarchy and Minimal Warmth were held out of v0.1.0 and are in v0.2.0 training. **Style regression** uses Kiwen Suwi and XKCD. Both appear in the Fenshot training asset list and entered the final v0.2.0 training set after the first candidate struggled on them. **Held-out** uses Chessboart, which remains outside Tile CNN training and is absent from Fenshot’s published asset list. These three styles have 24 rendered boards each, across six treatments and two orientations. [Upstream training asset list](https://github.com/scoriiu/fenshot/blob/c7c2255e26ddeab5dcc785916ebdb27b33ee6aed/tools/tile-classifier/download-assets.ts)
+- **Upstream** contains ten PNG screenshots and print diagrams plus one grayscale fixture. Some show the same game position. **Familiar** and **prior weak** rerun the v0.1.0 synthetic cases. Monarchy and Minimal Warmth were held out of v0.1.0 and are in v0.2.0 training. **Style regression** uses Kiwen Suwi and XKCD. Both appear in the Fenshot training asset list and entered the final v0.2.0 training set after the first candidate struggled on them. **Held-out** uses Chessboart, which remains outside BetterTile training and is absent from Fenshot’s published asset list. These three styles have 24 rendered boards each, across six treatments and two orientations. [Upstream training asset list](https://github.com/scoriiu/fenshot/blob/c7c2255e26ddeab5dcc785916ebdb27b33ee6aed/tools/tile-classifier/download-assets.ts)
 - The 25 negative controls include one upstream screenshot without a board, empty checkerboards, and generated interface grids. Model file sizes count ONNX weights only. Results describe these inputs and this machine.
 
 ## Sample reads
@@ -72,14 +72,14 @@ npx tsx scripts/vision/benchmark-sampler.mjs /tmp/chess-vision-benchmark-images
 
 The video starts both clocks together and freezes each clock at its recorded time. The video replays the sequentially measured scans at one-fifth speed. The background music is generated by the demo script. These examples illustrate the results in the full benchmark.
 
-| Screenshot | Fenshot 0.1.6 | Tile CNN 0.2.0 |
+| Screenshot | Fenshot 0.1.6 | BetterTile 0.2.0 |
 | --- | ---: | ---: |
 | Chess.com green board (`chesscom-italian-white.png`) | 64/64 in 241.7 ms | 64/64 in 166.5 ms |
 | Minimal Warmth (`lichess-minimal-warmth-10`) | rejected in 759.5 ms | 64/64 in 124.4 ms |
 | Small Chessboart JPEG (`lichess-chessboart-small-jpeg-3.png`) | 64/64 in 154.4 ms | 64/64 in 174.9 ms |
 | XKCD, flagged color error (`lichess-xkcd-highlighted-4.png`) | 64/64 in 317.1 ms | 63/64, review flagged in 297.0 ms |
 
-Tile CNN took longer on the small Chessboart JPEG. In the XKCD example it flagged the read for review and got `h6` wrong (`P` instead of `p`). The red overlay uses the known labels to show the error. Across the XKCD cohort Fenshot got 20/24 boards exactly right and Tile CNN got 16/24.
+BetterTile took longer on the small Chessboart JPEG. In the XKCD example it flagged the read for review and got `h6` wrong (`P` instead of `p`). The red overlay uses the known labels to show the error. Across the XKCD cohort Fenshot got 20/24 boards exactly right and BetterTile got 16/24.
 
 In the site, open **Screenshot detection** to inspect the box around each piece. If the side at the bottom was inferred incorrectly, use **Correct orientation**.
 
@@ -96,9 +96,9 @@ Run from the repository root. The established model ships in the package. Train 
 ```sh
 npm ci
 python3.11 -m venv /tmp/chess-vision-env
-/tmp/chess-vision-env/bin/pip install -r packages/chess-tile-cnn/training/requirements.txt
-node packages/chess-tile-cnn/training/fetch-themes.mjs /tmp/chess-vision-themes
-/tmp/chess-vision-env/bin/python packages/chess-tile-cnn/training/train.py \
+/tmp/chess-vision-env/bin/pip install -r packages/bettertile/training/requirements.txt
+node packages/bettertile/training/fetch-themes.mjs /tmp/chess-vision-themes
+/tmp/chess-vision-env/bin/python packages/bettertile/training/train.py \
   --device mps --themes /tmp/chess-vision-themes --output /tmp/chess-tile-cnn-trained.onnx \
   --samples 262144 --epochs 16 --seed 6084
 ```
@@ -108,7 +108,7 @@ Use `--device cpu` without Apple Metal. Floating-point results can vary by devic
 ```sh
 git clone https://github.com/scoriiu/fenshot.git /tmp/chess-vision-reference
 git -C /tmp/chess-vision-reference checkout c7c2255e26ddeab5dcc785916ebdb27b33ee6aed
-git show 8daa98e:packages/chess-tile-cnn/model/chess-tile-cnn-v1.onnx > /tmp/chess-tile-cnn-v1.onnx
+git show 8daa98e:packages/bettertile/model/chess-tile-cnn-v1.onnx > /tmp/chess-tile-cnn-v1.onnx
 npm run benchmark:vision -- \
   --fixtures /tmp/chess-vision-reference/packages/fenshot/tests/fixtures \
   --themes /tmp/chess-vision-themes \

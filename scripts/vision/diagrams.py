@@ -164,7 +164,7 @@ def main():
     parser.add_argument("--images-dir", type=Path, required=True)
     parser.add_argument("--image", required=True)
     parser.add_argument("--benchmark", type=Path, default=DOCS / "benchmark.json")
-    parser.add_argument("--model", type=Path, default=ROOT / "packages/chess-tile-cnn/model/chess-tile-cnn-v2.onnx")
+    parser.add_argument("--model", type=Path, default=ROOT / "packages/bettertile/model/chess-tile-cnn-v2.onnx")
     args = parser.parse_args()
     results = json.loads(args.benchmark.read_text())
     model_hash = hashlib.sha256(args.model.read_bytes()).hexdigest()

@@ -8,6 +8,8 @@ Review a full game with Stockfish 19, or open **Position** to analyze a screensh
 
 **npm:** [`@advayc/chess-engine`](https://www.npmjs.com/package/@advayc/chess-engine) · [`@advayc/chess-tile-cnn`](https://www.npmjs.com/package/@advayc/chess-tile-cnn) (published 0.2.0, tile classifier only) · [BetterTile v0.2.0 release tarball](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-bettertile-0.2.0.tgz) (same classifier, installs as `@advayc/bettertile`). The board finder described below is in this repository's `packages/bettertile` source and is not in either published 0.2.0 package.
 
+**Model:** [BetterTile 0.2.0 on Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier) — ONNX weights, model card, and evaluation details.
+
 ## Run from npm
 
 With Node.js 20.19+ or 22.12+, run `npx @advayc/chess-engine` and open the local URL shown. Pass `-p 3001` to choose a port.

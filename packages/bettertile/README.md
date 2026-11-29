@@ -2,6 +2,8 @@
 
 Read an axis-aligned 2D chessboard crop with a trained convolutional neural network. The package includes the ONNX weights and runs on the CPU through ONNX Runtime Web. The caller supplies the board bounds and can use the predicted placement as the first field of FEN.
 
+The released ONNX weights and model card are also available on [Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier).
+
 ## Install
 
 ```sh

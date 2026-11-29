@@ -1,6 +1,6 @@
 # BetterTile benchmarks
 
-[Watch the timed comparison](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4) · [Install the Node package](../../packages/bettertile) · [Short report (PDF)](report.pdf) · [Per-image data](benchmark.json)
+[Model on Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier) · [Watch the timed comparison](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4) · [Install the Node package](../../packages/bettertile) · [Short report (PDF)](report.pdf) · [Per-image data](benchmark.json)
 
 [![Fenshot and BetterTile stop their clocks after reading the same Chess.com screenshot](demo-poster.png)](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4)
 

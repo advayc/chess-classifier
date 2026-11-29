@@ -1,6 +1,14 @@
 # Chess Engine
 
+[![npm](https://img.shields.io/npm/v/@advayc/chess-engine.svg)](https://www.npmjs.com/package/@advayc/chess-engine)
+
 Review a full game with Stockfish 19, or open **Position** to analyze a screenshot, FEN, PGN position, or manually arranged board. Game review, screenshot recognition, and PGN parsing run in browser workers.
+
+**npm:** [`@advayc/chess-engine`](https://www.npmjs.com/package/@advayc/chess-engine)
+
+## Run from npm
+
+With Node.js 20.19+ or 22.12+, run `npx @advayc/chess-engine` and open the local URL shown. Pass `-p 3001` to choose a port.
 
 ## Run locally
 

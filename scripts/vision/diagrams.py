@@ -11,8 +11,8 @@ from onnx import TensorProto, helper
 from PIL import Image, ImageDraw, ImageOps
 
 from demo import (
-    DOCS, ROOT, BG, CARD, EDGE, GREEN, INK, MUTED, YELLOW, SIZE,
-    header, new_frame, prepare_case, squares, text, view,
+    DOCS, ROOT, BG, EDGE, ACCENT, INK, MUTED, SIZE,
+    header, prepare_case, squares, text, view,
 )
 
 LABELS = "1KQRBNPkqrbnp"
@@ -50,13 +50,13 @@ def plate(draw, center, y, width, depth, thick, map_values=None, grayscale=False
     # All four corners use the same parallel projection. Draw far plates first.
     left, right = center - width / 2, center + width / 2
     pts = [(left, y), (center, y - depth), (right, y), (center, y + depth)]
-    draw.polygon([pts[0], pts[3], (center, y + depth + thick), (left, y + thick)], fill="#45615d", outline="#101a1c")
-    draw.polygon([pts[3], pts[2], (right, y + thick), (center, y + depth + thick)], fill="#30423f", outline="#101a1c")
-    draw.polygon(pts, fill="#778781", outline="#233431")
+    draw.polygon([pts[0], pts[3], (center, y + depth + thick), (left, y + thick)], fill="#cbc6bf", outline="#807a71")
+    draw.polygon([pts[3], pts[2], (right, y + thick), (center, y + depth + thick)], fill="#a9a39b", outline="#807a71")
+    draw.polygon(pts, fill="#e9e5df", outline="#aaa39a")
     if map_values is None:
         return
     size = len(map_values)
-    start, end = ((17, 27, 28), (193, 232, 151)) if not grayscale else ((17, 22, 24), (240, 244, 237))
+    start, end = ((247, 242, 238), (151, 39, 50)) if not grayscale else ((17, 22, 24), (240, 244, 237))
 
     def point(u, v):
         return center + (u - v) * width / 2, y + (u + v - 1) * depth
@@ -67,7 +67,7 @@ def plate(draw, center, y, width, depth, thick, map_values=None, grayscale=False
             level = float(map_values[yy, xx])
             tint = tuple(round(a + (b - a) * level) for a, b in zip(start, end))
             draw.polygon([point(u, v), point(u + step, v), point(u + step, v + step), point(u, v + step)], fill=tint)
-    draw.line([*pts, pts[0]], fill="#92b0a1", width=1)
+    draw.line([*pts, pts[0]], fill="#817a71", width=1)
 
 
 def connector(draw, x0, x1, y):
@@ -84,8 +84,8 @@ def label(score):
 def architecture(pixels, probs, selected, layers, square):
     image = Image.new("RGB", (SIZE[0], 482), BG)
     draw = ImageDraw.Draw(image)
-    header(draw, "Inside the tile classifier", f"One square ({square}) · the same learned filters run on all 64 tiles")
-    draw.rounded_rectangle((48, 137, 1232, 418), radius=15, fill=CARD, outline=EDGE)
+    header(draw, "Inside the tile classifier", f"Square {square} · actual feature maps")
+    draw.line((48, 120, 1232, 120), fill=EDGE, width=2)
     centers = [150, 371, 571, 766]
     dims = [
         ("32 × 32", "Grayscale tile"),
@@ -112,30 +112,29 @@ def architecture(pixels, probs, selected, layers, square):
     highest = np.argsort(-probs)[:3]
     for i, score in enumerate(highest):
         y = 238 + i * 53
-        color = GREEN if i == 0 else MUTED
+        color = ACCENT if i == 0 else MUTED
         value = float(probs[score])
         text(draw, (927, y), label(score), 14, color, i == 0)
         percent = "<0.1%" if value < .001 else ">99.9%" if value > .999 else f"{value:.1%}"
         text(draw, (1202, y), percent, 14, color, True, True, anchor="ra")
         draw.rounded_rectangle((927, y + 24, 1202, y + 28), radius=2, fill=EDGE)
         draw.rectangle((927, y + 24, 927 + max(1, value * 275), y + 28), fill=color)
-    text(draw, (49, 442), "Highlighted planes show activations from this tile. The head assigns a score to each piece and to empty.",
-         16, MUTED)
     image.save(DOCS / "architecture.png", optimize=True)
 
 
 def pipeline(case, gray, index):
     row, source, _, _ = case
     model = row["models"]["chessTileCnn"]
-    image, draw = new_frame()
-    header(draw, "From screenshot to position", "The board finder supplies a crop. The CNN labels the squares inside it.")
+    image = Image.new("RGB", (1280, 578), BG)
+    draw = ImageDraw.Draw(image)
+    header(draw, "Screenshot to position")
     columns = [
         (48, "Find the board", "Fenshot proposes an axis-aligned grid"),
         (453, "Read 64 tiles", "A batch of 32 × 32 grayscale inputs"),
         (858, "Check the placement", "Orient the grid and flag uncertain squares"),
     ]
     for x, title, subtitle in columns:
-        draw.rounded_rectangle((x, 139, x + 374, 575), radius=14, fill=CARD, outline=EDGE)
+        draw.line((x + 17, 128, x + 357, 128), fill=EDGE, width=2)
         text(draw, (x + 17, 158), title, 24, INK, True)
         text(draw, (x + 17, 196), subtitle, 14, MUTED)
     image.paste(view(source, model, (340, 330), True, labels=False), (65, 231))
@@ -148,18 +147,15 @@ def pipeline(case, gray, index):
         normalized[rank * 32:rank * 32 + 32, col * 32:col * 32 + 32] = tile_pixels(gray, model["bounds"], tile_index)
     thumbnail = Image.fromarray((normalized * 255).round().astype(np.uint8)).resize((size, size), Image.Resampling.NEAREST)
     x, y = 490, 246
-    image.paste(ImageOps.colorize(thumbnail, "#141d1f", "#f4f4e9"), (x, y))
+    image.paste(ImageOps.colorize(thumbnail, "#181818", "#ffffff"), (x, y))
     for line in range(9):
         offset = line * size // 8
-        draw.line((x + offset, y, x + offset, y + size), fill="#849b8b", width=1)
-        draw.line((x, y + offset, x + size, y + offset), fill="#849b8b", width=1)
+        draw.line((x + offset, y, x + offset, y + size), fill="#9d9891", width=1)
+        draw.line((x, y + offset, x + size, y + offset), fill="#9d9891", width=1)
     rank, col = divmod(index, 8)
     draw.rectangle((x + col * size // 8, y + rank * size // 8, x + (col + 1) * size // 8, y + (rank + 1) * size // 8),
-                   outline=GREEN, width=3)
+                   outline=ACCENT, width=3)
     image.paste(view(source, model, (340, 330), True), (875, 231))
-    draw.rounded_rectangle((48, 604, 1232, 669), radius=12, fill="#282b24", outline=EDGE)
-    text(draw, (69, 623), "Board missing or uncertain?", 18, YELLOW, True)
-    text(draw, (365, 624), "Crop close to all 64 squares, inspect the marked tiles, or enter the position manually.", 17, INK)
     image.save(DOCS / "pipeline.png", optimize=True)
 
 

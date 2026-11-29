@@ -10,15 +10,15 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, NullLocator, PercentFormatter
 
 ROOT = Path(__file__).resolve().parents[2] / "docs/vision"
-PAPER = "#12191b"
-INK = "#f4f5eb"
-MUTED = "#a9b8b6"
-GRID = "#354447"
+PAPER = "#faf9f6"
+INK = "#191919"
+MUTED = "#55514d"
+GRID = "#d7d3cd"
 BASELINE = "fenshot"
 CURRENT = "chessTileCnn"
 MODELS = [BASELINE, "chessTileCnnV1", CURRENT]
 LABELS = ["Fenshot 0.1.6", "Tile CNN 0.1.0", "Tile CNN 0.2.0"]
-COLORS = ["#f1ab82", "#a3b5cf", "#b8ed91"]
+COLORS = ["#4c4b49", "#77736e", "#a32732"]
 COHORTS = {
     "reference": "Upstream screenshots",
     "familiar": "Familiar themes",
@@ -50,8 +50,8 @@ def accuracy(results):
     figure, (rates, outcomes) = plt.subplots(1, 2, figsize=(11.6, 5.10), gridspec_kw={"width_ratios": [1.24, 1]})
     figure.subplots_adjust(left=0.05, right=0.96, bottom=0.13, top=0.74, wspace=0.23)
     total = results["aggregate"][CURRENT]["all"]["boards"]
-    header(figure, "One wrong square fails the board",
-           f"{total} labeled screenshots · counts include missed boards and wrong orientations")
+    header(figure, "Board failures",
+           f"{total} labeled boards")
     rates.set(xlim=(0, 1.20), ylim=(len(COHORTS) - 0.20, -0.50))
     rates.set_xticks([0, 0.25, 0.5, 0.75, 1])
     rates.xaxis.set_major_formatter(PercentFormatter(1))
@@ -105,7 +105,7 @@ def latency(results):
     timings = results["latency"]
     n = timings[CURRENT]["fullScan"]["samples"]
     header(figure, "Warm scan latency",
-           f"{cpu} · ONNX Runtime Web, 1 WASM thread · preloaded models · same inputs")
+           f"{cpu} · Single-threaded WASM")
     locations = [(index * 1.22 + model_index * 0.27, model, color, label, stage)
                  for index, stage in enumerate(("inference", "fullScan"))
                  for model_index, (model, color, label) in enumerate(zip(MODELS, COLORS, LABELS))]
@@ -117,7 +117,7 @@ def latency(results):
         bars.plot([median, p95], [y, y], color=color, alpha=0.62, lw=1.3)
         bars.scatter([p95], [y], color=color, s=21, zorder=3)
         bars.text(p95 + max_ms * 0.028, y, f"{median:.0f} / {p95:.0f}", va="center", color=color, fontsize=8.5)
-    bars.set(xlim=(0, max_ms * 1.25), ylim=(2.0, -0.29), xlabel="Milliseconds   |   bar = median, dot = p95")
+    bars.set(xlim=(0, max_ms * 1.25), ylim=(2.0, -0.29), xlabel="Milliseconds · bar median · dot p95")
     bars.set_yticks([0.27, 1.49], [f"Inference\nn={timings[CURRENT]['inference']['samples']}",
                                   f"Full scan\nn={n}"])
     bars.tick_params(axis="y", length=0, pad=9)

@@ -37,4 +37,6 @@ A board matches when all 64 labels agree after orientation. The reference suite 
 
 All runs use one WebAssembly thread on an Apple M3. Inference uses identical pre-cropped batches. The full scan starts from grayscale and includes detecting the board, reading candidate crops, and resolving orientation. Timing excludes startup, image decode, and rendering. Incorrect reads can clear the confidence check. See the \href{https://github.com/advayc/chess-classifier/blob/chess-tile-cnn-v0.2.0/docs/vision/benchmark.json}{per-image results} for failures and timings by input.
 
+In a separate preprocessing benchmark, the updated sampler reduced median extraction time from 1.72 to 0.78 ms across 154 crops. Both versions emitted bit-identical tensors.\par
+
 \end{document}

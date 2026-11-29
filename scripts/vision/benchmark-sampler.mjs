@@ -3,8 +3,8 @@ import { execFileSync } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { rgbaToGray } from '@scoriiu/fenshot'
 import { extractTiles } from '../../packages/bettertile/board.js'
+import { rgbaToGray } from '../../packages/bettertile/detect.js'
 
 const [folder, ref = 'chess-tile-cnn-v0.2.0'] = process.argv.slice(2)
 if (!folder) throw new Error('Pass the benchmark image directory')

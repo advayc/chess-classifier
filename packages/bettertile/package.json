@@ -19,6 +19,7 @@
     "index.js",
     "index.d.ts",
     "board.js",
+    "detect.js",
     "runtime.js",
     "node.js",
     "node.d.ts",

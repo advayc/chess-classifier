@@ -65,7 +65,7 @@ export function HowItWorks() {
 
       <article className="how-article">
         <p className="how-lede">
-          BetterTile turns a chess screenshot into a 64-square placement. Fenshot finds the board.
+          BetterTile turns a chess screenshot into a 64-square placement. BetterTile's own finder locates the board.
           The worker samples each square into a grayscale tile, runs one convolutional network on the
           whole batch, then draws a translucent red box on every occupied square.
         </p>
@@ -90,7 +90,7 @@ export function HowItWorks() {
         <section className="how-section">
           <h2>From pixels to tiles</h2>
           <p>
-            After Fenshot proposes axis-aligned bounds
+            After the finder proposes axis-aligned bounds
             {' '}
             <Math tex="(x_0,y_0,x_1,y_1)" />
             , the worker bilinearly samples a
@@ -195,10 +195,8 @@ export function HowItWorks() {
             {' '}
             <Math tex={"\\max_k p_k < 0.7"} />
             {' '}
-            are marked uncertain. The worker flips the placement when the kings make Black-at-bottom
-            more plausible, then hands the board to you before Stockfish runs. On 155 labeled boards,
-            BetterTile 0.2.0 matched 145 exactly and was 2.84× faster than Fenshot on the median paired
-            warm scan.
+            are marked uncertain. The worker flips the placement when pawn direction shows Black at the bottom, then hands the board to you before Stockfish runs. In the earlier v0.2.0 benchmark, with Fenshot finding the board,
+            BetterTile matched 145 of 155 boards exactly.
           </p>
           <p className="how-links">
             <a href="/docs/bettertile-report.pdf">LaTeX report (PDF)</a>

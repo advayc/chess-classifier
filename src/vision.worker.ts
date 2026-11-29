@@ -1,5 +1,6 @@
-import { createTileClassifier, decodeBoard, extractTiles, type TileClassifier } from '@advayc/bettertile'
-import { CONFIDENCE_FLOOR, recognizeGray, resolveOrientation, rgbaToGray } from '@scoriiu/fenshot'
+import {
+  createTileClassifier, orientPlacement, readRegion, rgbaToGray, UNCERTAIN_BELOW, type TileClassifier,
+} from '@advayc/bettertile'
 import * as ort from 'onnxruntime-web/wasm'
 import type { ScanRequest, VisionRequest, VisionResponse } from './screenshot'
 
@@ -80,39 +81,37 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
     uncachedBitmap = null
 
     status('Finding the board', 2)
-    let announced = false
-    const classify = async (corners: { x0: number; y0: number; x1: number; y1: number }) => {
-      if (!announced) {
-        status('Reading pieces', 3)
-        announced = true
-      }
-      const session = await model
-      if (!current()) throw new Error('Scan superseded')
-      if (!session) {
-        throw new Error('The vision model could not start. Try scanning again or enter the position as FEN.')
-      }
-      const tiles = extractTiles(gray, corners)
-      return decodeBoard(await session.predict(tiles))
-    }
-    let scan = await recognizeGray(gray, classify)
+    const session = await model
     if (!current()) return
-    if ((!scan || !scan.reliable) && crop) {
-      const corners = { x0: 0, y0: 0, x1: gray.width, y1: gray.height }
-      const cropRead = await classify(corners)
-      const plausible = [...cropRead.placement].filter(piece => piece === 'K').length === 1 &&
-        [...cropRead.placement].filter(piece => piece === 'k').length === 1
-      if (!scan || (plausible && (!scan.plausible || cropRead.meanConfidence >= scan.meanConfidence))) {
-        scan = { ...cropRead, corners, plausible, reliable: plausible && cropRead.minConfidence >= CONFIDENCE_FLOOR }
-      }
+    if (!session) {
+      throw new Error('The vision model could not start. Try scanning again or enter the position as FEN.')
     }
-    if (!scan || (!scan.plausible && !crop)) {
+    const classifier: TileClassifier = {
+      predict: async tiles => {
+        if (!current()) throw new Error('Scan superseded')
+        return session.predict(tiles)
+      },
+      dispose: () => session.dispose(),
+    }
+    let announced = false
+    const scan = await readRegion(gray, classifier, {
+      cropped: Boolean(crop),
+      onCandidate: () => {
+        if (!announced) {
+          status('Reading pieces', 3)
+          announced = true
+        }
+      },
+    })
+    if (!current()) return
+    if (!scan) {
       throw new Error('Couldn’t find a complete board. Crop close to all 64 squares and try again.')
     }
-    const { placement, orientation } = resolveOrientation(scan.placement)
+    const { placement, orientation } = orientPlacement(scan.placement)
     // Keep a visual copy in screenshot order, independent of the inferred board orientation.
     const tiles = Array.from({ length: 64 }, (_, index) => {
       const confidence = scan.confidences[(7 - Math.floor(index / 8)) * 8 + index % 8]
-      return { confidence, uncertain: confidence < CONFIDENCE_FLOOR }
+      return { confidence, uncertain: confidence < UNCERTAIN_BELOW }
     })
     const uncertain = tiles.flatMap((tile, index) =>
       tile.uncertain ? [orientation === 'black' ? 63 - index : index] : [],

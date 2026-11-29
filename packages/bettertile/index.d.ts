@@ -29,3 +29,27 @@ export interface TileClassifier {
 export function extractTiles(image: GrayImage, bounds: BoardBounds): Float32Array
 export function decodeBoard(probabilities: Float32Array): BoardPrediction
 export function createTileClassifier(source: string | Uint8Array | ArrayBuffer): Promise<TileClassifier>
+
+export interface BoardCandidate extends BoardBounds {
+  score: number
+}
+export interface BoardRead extends BoardPrediction {
+  corners: BoardBounds
+  plausible: boolean
+  reliable: boolean
+}
+export const UNCERTAIN_BELOW: number
+export function rgbaToGray(rgba: ArrayLike<number>, width: number, height: number): { data: Float32Array; width: number; height: number }
+export function findBoards(image: GrayImage, options?: { limit?: number; minSide?: number }): BoardCandidate[]
+export function isPlausible(placement: string): boolean
+export function orientPlacement(placement: string): { placement: string; orientation: 'white' | 'black' }
+export function readBoard(
+  image: GrayImage,
+  classifier: TileClassifier,
+  options?: { limit?: number; onCandidate?: (bounds: BoardCandidate) => void },
+): Promise<BoardRead | null>
+export function readRegion(
+  image: GrayImage,
+  classifier: TileClassifier,
+  options?: { cropped?: boolean; limit?: number; onCandidate?: (bounds: BoardCandidate) => void },
+): Promise<(BoardRead & { viaCrop?: boolean }) | null>

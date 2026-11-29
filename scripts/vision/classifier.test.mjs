@@ -1,10 +1,31 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createTileClassifier, decodeBoard, extractTiles, LABELS } from '@advayc/bettertile'
-import { extractTiles as referenceTiles } from '@scoriiu/fenshot'
+import {
+  createTileClassifier, decodeBoard, extractTiles, findBoards, isPlausible, LABELS, orientPlacement, rgbaToGray,
+} from '@advayc/bettertile'
 import { env } from 'onnxruntime-web'
 
 env.wasm.numThreads = 1
+
+// Plain bilinear sampling, one pixel at a time, for comparison with the optimized extractTiles.
+function referenceTiles({ data, width, height }, { x0, y0, x1, y1 }) {
+  const tiles = new Float32Array(64 * 32 * 32)
+  const clamp = (value, limit) => Math.max(0, Math.min(limit - 1, value))
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const px = x0 + (x + 0.5) * (x1 - x0) / 256 - 0.5
+      const py = y0 + (y + 0.5) * (y1 - y0) / 256 - 0.5
+      const left = Math.floor(px), top = Math.floor(py)
+      const dx = px - left, dy = py - top
+      const at = (column, row) => data[clamp(row, height) * width + clamp(column, width)]
+      const upper = at(left, top) * (1 - dx) + at(left + 1, top) * dx
+      const lower = at(left, top + 1) * (1 - dx) + at(left + 1, top + 1) * dx
+      const rank = 7 - Math.floor(y / 32)
+      tiles[(rank * 8 + Math.floor(x / 32)) * 1024 + (y % 32) * 32 + x % 32] = (upper * (1 - dy) + lower * dy) / 255
+    }
+  }
+  return tiles
+}
 
 test('tile extraction matches reference crop geometry, edge padding, and tile order', () => {
   const width = 277
@@ -47,4 +68,51 @@ test('the Node entry loads the bundled model, which supports arbitrary batch siz
   } finally {
     await classifier.dispose()
   }
+})
+
+test('board finding locates a drawn checkerboard with pieces on it', () => {
+  const width = 640, height = 480, side = 320, left = 150, top = 70
+  const data = new Float32Array(width * height).fill(235)
+  const cell = side / 8
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      const dark = (Math.floor(x / cell) + Math.floor(y / cell)) % 2
+      data[(top + y) * width + left + x] = dark ? 120 : 220
+    }
+  }
+  // Fill the middle of many squares, the way pieces do.
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if ((r * 3 + c * 5) % 4) continue
+    for (let y = 12; y < 28; y++) for (let x = 12; x < 28; x++) data[(top + r * cell + y) * width + left + c * cell + x] = 30
+  }
+  const [found] = findBoards({ data, width, height })
+  assert.ok(found, 'expected a board')
+  for (const [got, want] of [[found.x0, left], [found.y0, top], [found.x1, left + side], [found.y1, top + side]]) {
+    assert.ok(Math.abs(got - want) <= 2, `edge ${got} is not near ${want}`)
+  }
+})
+
+test('board finding returns nothing for a flat image', () => {
+  assert.deepEqual(findBoards({ data: new Float32Array(300 * 300).fill(200), width: 300, height: 300 }), [])
+})
+
+test('orientation puts White at the bottom using pawn direction', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'
+  assert.deepEqual(orientPlacement(start), { placement: start, orientation: 'white' })
+  const rotated = 'RNBKQBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbkqbnr'
+  assert.deepEqual(orientPlacement(rotated), { placement: start, orientation: 'black' })
+  const noPawns = '6k1/2Q5/8/8/8/2q5/8/6K1'
+  assert.deepEqual(orientPlacement(noPawns), { placement: noPawns, orientation: 'white' })
+})
+
+test('plausible placements have exactly one king per side', () => {
+  assert.equal(isPlausible('4k3/8/8/8/8/8/8/4K3'), true)
+  assert.equal(isPlausible('4k3/8/8/8/8/8/8/8'), false)
+  assert.equal(isPlausible('4k2k/8/8/8/8/8/8/4K3'), false)
+})
+
+test('rgbaToGray weights channels and treats transparency as white', () => {
+  const gray = rgbaToGray(new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 0, 0]), 2, 1)
+  assert.ok(Math.abs(gray.data[0] - 76.245) < 1e-3)
+  assert.equal(gray.data[1], 255)
 })

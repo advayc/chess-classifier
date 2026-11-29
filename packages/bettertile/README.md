@@ -8,7 +8,9 @@ Read an axis-aligned 2D chessboard crop with a trained convolutional neural netw
 npm install https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-bettertile-0.2.0.tgz
 ```
 
-The tarball installs as `@advayc/bettertile`. It includes ESM entry points, TypeScript declarations, and the tested weights.
+The tarball installs as `@advayc/bettertile`. It includes ESM entry points, TypeScript declarations, and the tested weights. The same classifier is on npm as `@advayc/chess-tile-cnn` 0.2.0.
+
+> The board finder (`findBoards`, `readBoard`, `readRegion`, `orientPlacement`) is in this repository's source and is used by the web app. It is not in the published 0.2.0 tarball or npm package. Install the repository source to use it.
 
 ## Node.js
 
@@ -48,6 +50,6 @@ The same import selects the browser build in browser bundlers. Copy the file res
 
 ## Model
 
-Version 0.2.0 trains a smaller CNN from scratch. Four convolutions learn features of the piece silhouettes. Two pooling layers reduce the grid, and a 48-unit layer feeds the 13 class scores. Training uses rendered tiles with theme, background, brightness, and crop variation. The application uses Fenshot for board detection and orientation.
+Version 0.2.0 trains a smaller CNN from scratch. Four convolutions learn features of the piece silhouettes. Two pooling layers reduce the grid, and a 48-unit layer feeds the 13 class scores. Training uses rendered tiles with theme, background, brightness, and crop variation. Board detection (`findBoards`, `readBoard`) and orientation (`orientPlacement`) are in `detect.js` in this package.
 
 The [benchmark and sample reads](https://github.com/advayc/chess-classifier/blob/chess-tile-cnn-v0.2.0/docs/vision/README.md) show where unfamiliar piece styles fail. Softmax scores can be high even when the label is wrong. The model reads piece placement. Side to move, castling rights, and en passant need game context.

@@ -6,7 +6,7 @@
 
 ## What the network reads
 
-Fenshot locates the checkerboard. The screenshot worker bilinearly samples the proposed bounds into a 256 × 256 grid, normalizes luminance to `[0, 1]`, and sends 64 tiles to the CNN at once. The model runs the same filters on every tile. Detected pieces get a box and a short label (`wN`, `bK`, …). Fenshot helps choose the candidate and infer which side is at the bottom. The worker flags low-confidence squares before the user confirms the position.
+BetterTile's own finder locates the checkerboard (the tables below are historical: they were measured when Fenshot supplied the bounds). The screenshot worker bilinearly samples the proposed bounds into a 256 × 256 grid, normalizes luminance to `[0, 1]`, and sends 64 tiles to the CNN at once. The model runs the same filters on every tile. Detected pieces get a box and a short label (`wN`, `bK`, …). Pawn direction decides which side is at the bottom. The worker flags low-confidence squares before the user confirms the position.
 
 ![The screenshot, sampled grayscale grid, and detected position with review labels](pipeline.png)
 
@@ -102,6 +102,8 @@ node packages/bettertile/training/fetch-themes.mjs /tmp/chess-vision-themes
   --device mps --themes /tmp/chess-vision-themes --output /tmp/chess-tile-cnn-trained.onnx \
   --samples 262144 --epochs 16 --seed 6084
 ```
+
+> Historical note: the tables, figures, and video here compare v0.2.0 with Fenshot 0.1.6. The application no longer uses Fenshot. Fixtures and the baseline still come from its MIT-licensed repository; see [NOTICES.md](NOTICES.md) (also served at `/third-party-notices.txt`). Reproducing the comparison needs `npm install --no-save @scoriiu/fenshot@0.1.6`. Current-finder results are in the root README.
 
 Use `--device cpu` without Apple Metal. Floating-point results can vary by device. The file hashes in the benchmark identify the exact weights used.
 

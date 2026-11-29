@@ -5,9 +5,13 @@ import { createHash } from 'node:crypto'
 import { parseArgs } from 'node:util'
 import sharp from 'sharp'
 import { env } from 'onnxruntime-web/wasm'
-import {
-  extractTiles as referenceTiles, flipPlacement, probsToPlacement, recognizeGray, resolveOrientation, rgbaToGray,
-} from '@scoriiu/fenshot'
+// Historical comparison only. The app no longer depends on Fenshot; to re-run the old comparison, install it
+// without saving: npm install --no-save @scoriiu/fenshot@0.1.6
+const {
+  extractTiles: referenceTiles, flipPlacement, probsToPlacement, recognizeGray, resolveOrientation, rgbaToGray,
+} = await import('@scoriiu/fenshot').catch(() => {
+  throw new Error('benchmark.mjs compares against Fenshot 0.1.6. Run: npm install --no-save @scoriiu/fenshot@0.1.6')
+})
 // Use the browser entry to time the same WASM backend as the screenshot worker.
 import { createTileClassifier, decodeBoard, extractTiles } from '../../packages/bettertile/index.js'
 import { makeNegativeScene, makeScene, makeStressScene, STRESS_THEMES } from './scenes.mjs'

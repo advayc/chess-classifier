@@ -6,7 +6,7 @@ Review a full game with Stockfish 19, or open **Position** to analyze a screensh
 
 [![BetterTile labels each piece on a Chess.com board](docs/vision/chess-scan.gif)](docs/vision)
 
-**npm:** [`@advayc/chess-engine`](https://www.npmjs.com/package/@advayc/chess-engine) · [`@advayc/bettertile`](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-bettertile-0.2.0.tgz)
+**npm:** [`@advayc/chess-engine`](https://www.npmjs.com/package/@advayc/chess-engine) · [`@advayc/chess-tile-cnn`](https://www.npmjs.com/package/@advayc/chess-tile-cnn) (published 0.2.0, tile classifier only) · [BetterTile v0.2.0 release tarball](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-bettertile-0.2.0.tgz) (same classifier, installs as `@advayc/bettertile`). The board finder described below is in this repository's `packages/bettertile` source and is not in either published 0.2.0 package.
 
 ## Run from npm
 
@@ -34,12 +34,12 @@ Play or drag a legal move to branch from the current position. **Back to game** 
 In **Position**, a board screenshot is read in a browser worker before Stockfish ever runs. The pipeline:
 
 1. **Open and crop** — The image (PNG, JPEG, or WebP) is decoded, optionally cropped to your selection, scaled down if needed (longest side capped near 1600 px), and converted to grayscale.
-2. **Find the board** — [@scoriiu/fenshot](https://www.npmjs.com/package/@scoriiu/fenshot) locates the 8×8 grid in that grayscale image and returns the corner bounds of the board.
-3. **Classify each square** — The board is split into 64 tiles. Each tile is scored by [BetterTile](docs/vision) (`@advayc/bettertile`) through onnxruntime-web (WASM, one thread). Softmax outputs become a piece letter or empty for every square. Occupied squares get a red detection box and a short label (`wN`, `bK`, …) in the UI.
-4. **Orient and check confidence** — The placement is rotated so White is at the bottom when the kings make that orientation plausible. Squares below the confidence floor are marked uncertain so you can correct them. If auto-find is weak but you cropped tightly, the worker classifies the crop as the full board when it still has exactly one white and one black king.
+2. **Find the board** — BetterTile's own finder (`packages/bettertile/detect.js`) searches the grayscale image for an 8×8 grid, reads the squares, and returns the board corners. It re-checks each square after small shifts of the grid and lowers the confidence of squares whose label changes.
+3. **Classify each square** — The board is split into 64 tiles. Each tile is scored by [BetterTile](docs/vision) (the classifier in `packages/bettertile`) through onnxruntime-web (WASM, one thread). Softmax outputs become a piece letter or empty for every square. Occupied squares get a red detection box and a short label (`wN`, `bK`, …) in the UI.
+4. **Orient and check confidence** — The placement is rotated so White is at the bottom using pawn direction (with no pawns, the read stays as White at the bottom). Squares below the confidence floor are marked uncertain so you can correct them. If auto-find is weak but you cropped tightly, the worker classifies the crop as the full board when it still has exactly one white and one black king.
 5. **Hand off a position** — The resulting placement becomes the interactive board. Castling rights are inferred from the king and rook positions, while en passant starts empty. Check castling rights, set **side to move**, and fix any uncertain squares before analysis.
 
-On 155 labeled boards, BetterTile 0.2.0 read **145 exactly**, compared with **123** for Fenshot 0.1.6, and was **2.84× faster** on the median paired warm scan on an Apple M3. [Methods and results](docs/vision) · [LaTeX report](docs/vision/report.pdf) · [Timed video](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4)
+**Historical result (v0.2.0 with Fenshot as the board finder):** on 155 labeled boards, BetterTile 0.2.0 read 145 exactly, compared with 123 for Fenshot 0.1.6, and was 2.84× faster on the median paired warm scan on an Apple M3. The application now uses BetterTile's own finder instead. With it, on the same 155 boards (Node, CPU, accuracy only, no timing comparison), 106 read exactly with no flagged squares, 40 more read exactly with some squares flagged for review, and 9 were wrong with at least one flagged square. None was wrong with every square above the confidence floor. None of 25 non-board images was read as a board. Reproduce with `node scripts/vision/detect-benchmark.mjs`. [Methods and results](docs/vision) · [LaTeX report](docs/vision/report.pdf) · [Timed video](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4)
 
 Identical tile pixels usually classify the same way because the model runs on a single WASM thread. Board finding and image scaling can still differ slightly across browsers. Prefer a clear, full 2D board shot; crop close to all 64 squares if auto-find fails.
 

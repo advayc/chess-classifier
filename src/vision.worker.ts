@@ -1,21 +1,20 @@
-import { CONFIDENCE_FLOOR, extractTiles, probsToPlacement, recognizeGray, resolveOrientation, rgbaToGray } from '@scoriiu/fenshot'
+import { createTileClassifier, decodeBoard, extractTiles, type TileClassifier } from '@advayc/bettertile'
+import { CONFIDENCE_FLOOR, recognizeGray, resolveOrientation, rgbaToGray } from '@scoriiu/fenshot'
 import * as ort from 'onnxruntime-web/wasm'
 import type { ScanRequest, VisionRequest, VisionResponse } from './screenshot'
 
-let sessionPromise: Promise<ort.InferenceSession> | null = null
+let sessionPromise: Promise<TileClassifier> | null = null
 const runtime = new URL('./', self.location.href)
 const post = (message: VisionResponse) => self.postMessage(message)
 
-function loadModel(): Promise<ort.InferenceSession> {
+function loadModel(): Promise<TileClassifier> {
   if (!sessionPromise) {
     ort.env.wasm.numThreads = 1
     ort.env.wasm.wasmPaths = {
       mjs: new URL('ort-wasm-simd-threaded.mjs', runtime).href,
       wasm: new URL('ort-wasm-simd-threaded.wasm', runtime).href,
     }
-    sessionPromise = ort.InferenceSession.create(new URL('chess-tiles-v2.onnx', runtime).href, {
-      executionProviders: ['wasm'],
-    }).catch(error => {
+    sessionPromise = createTileClassifier(new URL('chess-tile-cnn-v2.onnx', runtime).href).catch(error => {
       sessionPromise = null
       throw error
     })
@@ -93,8 +92,7 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
         throw new Error('The vision model could not start. Try scanning again or enter the position as FEN.')
       }
       const tiles = extractTiles(gray, corners)
-      const output = await session.run({ tiles: new ort.Tensor('float32', tiles, [64, 1024]) })
-      return probsToPlacement(output.probs.data as Float32Array)
+      return decodeBoard(await session.predict(tiles))
     }
     let scan = await recognizeGray(gray, classify)
     if (!current()) return

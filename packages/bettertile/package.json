@@ -1,0 +1,57 @@
+{
+  "name": "@advayc/bettertile",
+  "version": "0.2.0",
+  "description": "BetterTile — a trained convolutional neural network for reading the pieces on a 2D chessboard",
+  "type": "module",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "node": {
+        "types": "./node.d.ts",
+        "import": "./node.js"
+      },
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./model": "./model/chess-tile-cnn-v2.onnx"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "board.js",
+    "runtime.js",
+    "node.js",
+    "node.d.ts",
+    "model/chess-tile-cnn-v2.onnx",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/advayc/chess-classifier.git",
+    "directory": "packages/bettertile"
+  },
+  "peerDependencies": {
+    "onnxruntime-web": "1.27.0"
+  },
+  "keywords": [
+    "chess",
+    "chessboard",
+    "fen",
+    "cnn",
+    "onnx",
+    "wasm",
+    "bettertile"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/advayc/chess-classifier/issues"
+  }
+}

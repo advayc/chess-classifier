@@ -13,11 +13,12 @@ const assets: Record<string, string[]> = {
     'stockfish-19-lite.js', 'stockfish-19-lite.wasm', 'stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm',
   ],
   'onnxruntime-web/dist': ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'],
-  '@scoriiu/fenshot/model': ['chess-tiles-v2.onnx'],
 }
 await Promise.all(Object.entries(assets).flatMap(([directory, files]) =>
   files.map(file => copyFile(new URL(`node_modules/${directory}/${file}`, root), new URL(file, runtime))),
 ))
+await copyFile(new URL(import.meta.resolve('@advayc/bettertile/model')), new URL('chess-tile-cnn-v2.onnx', runtime))
+await copyFile(new URL('packages/bettertile/LICENSE', root), new URL('chess-tile-cnn-license.txt', runtime))
 await copyFile(new URL('node_modules/stockfish/Copying.txt', root), new URL('stockfish-license.txt', runtime))
 await copyFile(new URL('node_modules/@scoriiu/fenshot/LICENSE', root), new URL('fenshot-license.txt', runtime))
 await copyFile(new URL('node_modules/@mliebelt/pgn-parser/LICENSE', root), new URL('pgn-parser-license.txt', runtime))

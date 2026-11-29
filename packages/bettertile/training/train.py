@@ -1,0 +1,224 @@
+"""Train BetterTile from piece sprites and export 13 tile probabilities."""
+import argparse
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageFilter
+import torch
+from torch import nn
+
+LABELS = "1KQRBNPkqrbnp"
+SIZE = 32
+ROOT = Path(__file__).resolve().parents[3]
+HELD_OUT = {"lichess-disguised", "lichess-chessboart"}
+FOCUS_THEMES = {"lichess-horsey", "lichess-kiwen-suwi", "lichess-xkcd"}
+
+
+class TileCNN(nn.Sequential):
+    def __init__(self):
+        def block(inputs, outputs, kernel=3, stride=1):
+            return [
+                nn.Conv2d(inputs, outputs, kernel, stride, kernel // 2, bias=False),
+                nn.BatchNorm2d(outputs),
+                nn.ReLU(),
+            ]
+
+        super().__init__(
+            nn.Unflatten(1, (1, SIZE, SIZE)),
+            *block(1, 16, kernel=5, stride=2),
+            *block(16, 24),
+            nn.MaxPool2d(2),
+            *block(24, 40),
+            nn.MaxPool2d(2),
+            *block(40, 56),
+            nn.Flatten(),
+            nn.Linear(56 * 4 * 4, 48),
+            nn.ReLU(),
+            nn.Dropout(0.12),
+            nn.Linear(48, len(LABELS)),
+        )
+
+
+def load_themes(*roots):
+    themes = []
+    for root in roots:
+        if not Path(root).exists():
+            continue
+        for folder in sorted(Path(root).iterdir()):
+            if not folder.is_dir() or folder.name.startswith("3d_") or folder.name in HELD_OUT:
+                continue
+            paths = []
+            for piece in LABELS[1:]:
+                code = ("w" if piece.isupper() else "b") + piece.lower()
+                candidates = sorted(folder.glob(f"{code}.*"))
+                if not candidates:
+                    break
+                paths.append(candidates[0])
+            if len(paths) == 12:
+                themes.append((folder.name, [Image.open(path).convert("RGBA") for path in paths]))
+    return themes
+
+
+def sprite_bank(themes, rng, variants=72):
+    """Premultiplied grayscale and opacity at varied sizes and offsets."""
+    bank = np.empty((len(LABELS) - 1, len(themes) * variants, 2, SIZE, SIZE), dtype=np.float32)
+    focus = []
+    for theme_index, (name, pieces) in enumerate(themes):
+        if name in FOCUS_THEMES:
+            focus.extend(range(theme_index * variants, (theme_index + 1) * variants))
+        print(f"Sprites: {name}", flush=True)
+        for piece_index, sprite in enumerate(pieces):
+            for variant in range(variants):
+                edge = rng.uniform(0.78, 1.10)
+                if rng.random() < 0.13:
+                    edge *= rng.uniform(0.68, 0.92)
+                pixels = round(128 * edge)
+                resized = sprite.resize((pixels, pixels), Image.Resampling.LANCZOS)
+                if rng.random() < 0.20:
+                    resized = resized.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                canvas = Image.new("RGBA", (128, 128))
+                center = (128 - pixels) // 2
+                dx, dy = rng.integers(-11, 12, size=2)
+                canvas.paste(resized, (center + int(dx), center + int(dy)))
+                if rng.random() < 0.20:
+                    canvas = canvas.filter(ImageFilter.GaussianBlur(float(rng.uniform(0.7, 2.6))))
+                rgba = np.asarray(canvas.resize((SIZE, SIZE), Image.Resampling.LANCZOS), dtype=np.float32) / 255
+                alpha = rgba[:, :, 3]
+                luma = rgba[:, :, :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+                bank[piece_index, theme_index * variants + variant] = (luma * alpha, alpha)
+    return bank, np.asarray(focus, dtype=np.int64)
+
+
+def load_textures():
+    textures = []
+    for path in sorted((ROOT / "public/themes/boards").glob("*.webp")):
+        if path.stem.endswith("-thumb"):
+            continue
+        with Image.open(path) as board:
+            board = np.asarray(board.convert("L").resize((256, 256), Image.Resampling.BILINEAR))
+        for y in range(0, 256, SIZE):
+            for x in range(0, 256, SIZE):
+                textures.append(board[y:y + SIZE, x:x + SIZE])
+    return np.asarray(textures, dtype=np.float32) / 255
+
+
+def render(bank, textures, count, rng, focus=None):
+    labels = rng.integers(0, len(LABELS), count)
+    labels[rng.random(count) < 0.29] = 0
+    background = rng.uniform(0.12, 0.99, (count, 1, 1)).astype(np.float32)
+    tiles = np.broadcast_to(background, (count, SIZE, SIZE)).copy()
+    textured = rng.random(count) < 0.35
+    tiles[textured] = textures[rng.integers(0, len(textures), int(textured.sum()))]
+    y, x = np.indices((SIZE, SIZE), dtype=np.float32)
+    printed = rng.random(count) < 0.14
+    if printed.any():
+        pitch = rng.uniform(1.2, 5.5, (int(printed.sum()), 1, 1))
+        angle = rng.choice([-1.0, 1.0], (int(printed.sum()), 1, 1))
+        phase = ((x + angle * y) / pitch + rng.random((int(printed.sum()), 1, 1))) % 1
+        hatch = np.maximum(0, 1 - np.abs(phase - 0.5) * rng.uniform(2.4, 7, (int(printed.sum()), 1, 1)))
+        tiles[printed] = rng.uniform(0.86, 1, (int(printed.sum()), 1, 1)) - hatch * rng.uniform(0.15, 0.67, (int(printed.sum()), 1, 1))
+
+    occupied = labels != 0
+    examples = rng.integers(0, bank.shape[1], int(occupied.sum()))
+    if focus is not None:
+        focused = rng.random(len(examples)) < 0.16
+        examples[focused] = rng.choice(focus, size=int(focused.sum()))
+    premul, alpha = bank[labels[occupied] - 1, examples].transpose(1, 0, 2, 3)
+    tiles[occupied] = tiles[occupied] * (1 - alpha) + premul
+
+    highlighted = rng.random(count) < 0.12
+    overlay = rng.uniform(0.10, 0.34, (int(highlighted.sum()), 1, 1))
+    lightness = rng.uniform(0.23, 0.92, overlay.shape)
+    tiles[highlighted] = tiles[highlighted] * (1 - overlay) + overlay * lightness
+
+    for index in np.flatnonzero(rng.random(count) < 0.23):
+        edge = int(rng.integers(0, 4))
+        view = np.rot90(tiles[index], edge)
+        view[:int(rng.integers(1, 4))] = rng.uniform(0.18, 0.96)
+
+    marked = rng.random(count) < 0.18
+    if marked.any():
+        line_x = rng.uniform(-8, SIZE + 8, (int(marked.sum()), 1, 1))
+        slope = rng.uniform(-2.2, 2.2, (int(marked.sum()), 1, 1))
+        mask = np.abs(x - line_x - slope * (y - 16)) < rng.uniform(0.7, 2.8, (int(marked.sum()), 1, 1))
+        tiles[marked] += mask * rng.uniform(-0.30, 0.30, (int(marked.sum()), 1, 1))
+
+    gain = rng.uniform(0.48, 1.13, (count, 1, 1))
+    bias = rng.uniform(-0.045, 0.09, (count, 1, 1))
+    noise = rng.normal(0, 0.013, tiles.shape).astype(np.float32)
+    images = np.clip((tiles * gain + bias + noise) * 255, 0, 255).astype(np.uint8)
+    return torch.from_numpy(images.reshape(count, -1)), torch.from_numpy(labels.astype(np.int64))
+
+
+def run(args):
+    torch.manual_seed(args.seed)
+    torch.set_num_threads(6)
+    device = torch.device(args.device)
+    rng = np.random.default_rng(args.seed)
+    themes = load_themes(ROOT / "public/themes/pieces", args.themes)
+    if len(themes) < 8:
+        raise SystemExit(f"Expected piece themes, found {len(themes)}")
+    print(f"Sprite themes {len(themes)}", flush=True)
+    bank, focus = sprite_bank(themes, rng)
+    textures = load_textures()
+    print(f"Rendering {args.samples:,} tiles", flush=True)
+    xs, ys = render(bank, textures, args.samples, rng, focus if len(focus) else None)
+    vx, vy = render(bank, textures, 8192, np.random.default_rng(args.seed + 1))
+    model = TileCNN().to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=0.002)
+    batch = 768
+    steps = (len(xs) + batch - 1) // batch
+    scheduler = torch.optim.lr_scheduler.OneCycleLR(
+        optimizer, max_lr=0.002, epochs=args.epochs, steps_per_epoch=steps,
+    )
+    best = -1.0
+    best_state = None
+    for epoch in range(args.epochs):
+        model.train()
+        for ids in torch.randperm(len(xs)).split(batch):
+            pixels = xs[ids].to(device=device, dtype=torch.float32).div(255)
+            loss = nn.functional.cross_entropy(model(pixels), ys[ids].to(device), label_smoothing=0.02)
+            optimizer.zero_grad(set_to_none=True)
+            loss.backward()
+            optimizer.step()
+            scheduler.step()
+        model.eval()
+        with torch.inference_mode():
+            predicted = torch.cat([
+                model(chunk.to(device=device, dtype=torch.float32).div(255)).argmax(1).cpu()
+                for chunk in vx.split(batch)
+            ])
+        accuracy = (predicted == vy).float().mean().item()
+        print(f"Epoch {epoch + 1:2d}: render validation {accuracy:.2%}", flush=True)
+        if accuracy >= best:
+            best = accuracy
+            best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
+    model.load_state_dict(best_state)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    export(model, args.output)
+    print(f"Saved {args.output} from validation {best:.2%}", flush=True)
+
+
+def export(model, output):
+    model.cpu().eval()
+    torch.onnx.export(
+        nn.Sequential(model, nn.Softmax(dim=1)),
+        torch.zeros(64, SIZE * SIZE),
+        str(output),
+        input_names=["tiles"],
+        output_names=["probs"],
+        dynamic_axes={"tiles": {0: "tile_count"}, "probs": {0: "tile_count"}},
+        opset_version=17,
+        dynamo=False,
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--themes", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--samples", type=int, default=262144)
+    parser.add_argument("--epochs", type=int, default=16)
+    parser.add_argument("--seed", type=int, default=6084)
+    parser.add_argument("--device", default="cpu")
+    run(parser.parse_args())

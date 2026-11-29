@@ -105,6 +105,7 @@ export function AppShell() {
   useEffect(() => {
     router.prefetch('/position')
     router.prefetch('/')
+    router.prefetch('/how-it-works')
   }, [router])
 
   useEffect(() => {
@@ -140,6 +141,7 @@ export function AppShell() {
       <header className="page-heading">
         <div className="brand-row">
           <h1 className="page-title">Chess Engine</h1>
+          <a className="how-nav" href="/how-it-works">How it works</a>
           <div
             className="mode-switch"
             role="tablist"

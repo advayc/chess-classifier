@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import '@fontsource-variable/instrument-sans/wght.css'
 import './globals.css'
-import { AppShell } from '../components/AppShell'
+import { RouteShell } from '../components/RouteShell'
 
 export const viewport: Viewport = {
   themeColor: [
@@ -84,7 +84,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body><AppShell />{children}</body>
+      <body><RouteShell>{children}</RouteShell></body>
     </html>
   )
 }

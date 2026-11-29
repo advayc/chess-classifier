@@ -1,0 +1,42 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=0.79in]{geometry}
+\usepackage{graphicx,booktabs,hyperref}
+\usepackage[dvipsnames]{xcolor}
+\hypersetup{colorlinks=true,urlcolor=MidnightBlue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\begin{document}
+
+{\small\scshape BetterTile 0.2.0}\par\medskip
+{\LARGE\bfseries Reading chess screenshots with a CNN}\par\medskip
+
+The screenshot worker gives the network 64 grayscale tiles of $32\times32$ pixels. Fenshot proposes the board bounds. The network scores each tile as empty or one of twelve pieces. The worker uses those scores to assemble a placement and flag squares for review. The user confirms the orientation and side to move before starting Stockfish.
+
+\begin{center}
+\includegraphics[width=0.9\linewidth]{pipeline.png}
+\end{center}
+
+\section*{How the network works}
+
+A $5\times5$ convolution with stride two produces 16 features at $16\times16$. Three $3\times3$ convolutions produce 24, 40, and 56 maps. Two max pools reduce the grid to $4\times4$. A 48-unit dense layer feeds a 13-way softmax. Training uses cross-entropy with 0.02 label smoothing on rendered tiles with varied piece art, crops, lighting, and backgrounds. WebAssembly runs the released ONNX weights locally.
+
+\begin{center}
+\includegraphics[width=\linewidth]{architecture.png}
+\end{center}
+
+\newpage
+\section*{Accuracy and warm latency}
+
+{\small\input{results.tex}\par}
+
+\begin{center}
+\includegraphics[width=0.94\linewidth]{benchmark.png}
+\end{center}
+
+A board matches when all 64 labels agree after orientation. The reference suite contains ten screenshots and diagrams plus a grayscale fixture. Monarchy, Minimal Warmth, Kiwen Suwi, and XKCD entered v0.2.0 training after earlier misreads. Chessboart remains held out. Tile CNN failed on 10 of 155 boards (6.5\%), versus 32 for Fenshot (20.6\%). Eight Tile CNN failures came from XKCD. Fenshot read 20 of 24 XKCD boards exactly, and Tile CNN read 16. A separate set tests board-free inputs.
+
+All runs use one WebAssembly thread on an Apple M3. Inference uses identical pre-cropped batches. The full scan starts from grayscale and includes detecting the board, reading candidate crops, and resolving orientation. Timing excludes startup, image decode, and rendering. Incorrect reads can clear the confidence check. See the \href{https://github.com/advayc/chess-classifier/blob/chess-tile-cnn-v0.2.0/docs/vision/benchmark.json}{per-image results} for failures and timings by input.
+
+In a separate preprocessing benchmark, the updated sampler reduced median extraction time from 1.72 to 0.78 ms across 154 crops. Both versions emitted bit-identical tensors.\par
+
+\end{document}

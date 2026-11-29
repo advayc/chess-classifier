@@ -473,16 +473,21 @@ legend { color: var(--secondary); font-weight: 590; font-size: .875rem; margin-b
 }
 .detection-image:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .detection-outline, .detection-square { stroke: var(--detection-red); vector-effect: non-scaling-stroke; }
-.detection-outline { fill: none; stroke-width: 2.5px; pointer-events: none; }
-.detection-square { stroke-width: 1.5px; fill: transparent; }
-.detection-box { cursor: pointer; }
-.uncertain-box .detection-square { stroke-dasharray: 4 2; }
-.detection-box:hover .detection-square, .detection-selected .detection-square {
-  fill: color-mix(in srgb, var(--detection-red) 17%, transparent);
-  stroke-width: 2.5px;
+.detection-outline { fill: none; stroke-width: 2.5px; stroke-opacity: 0.78; pointer-events: none; }
+.detection-square {
+  stroke-width: 1.5px;
+  stroke-opacity: 0.72;
+  fill: color-mix(in srgb, var(--detection-red) 14%, transparent);
 }
-.detection-tag { fill: var(--detection-label); }
-.detection-label { fill: var(--detection-text); font-weight: 700; pointer-events: none; }
+.detection-box { cursor: pointer; }
+.uncertain-box .detection-square { stroke-dasharray: 4 2; stroke-opacity: 0.62; }
+.detection-box:hover .detection-square, .detection-selected .detection-square {
+  fill: color-mix(in srgb, var(--detection-red) 24%, transparent);
+  stroke-width: 2.5px;
+  stroke-opacity: 0.9;
+}
+.detection-tag { fill: var(--detection-label); fill-opacity: 0.72; }
+.detection-label { fill: var(--detection-text); fill-opacity: 0.95; font-weight: 700; pointer-events: none; }
 .detection-readout { margin-top: .6rem; min-height: 1.45em; }
 .game-history {
   padding-top: .65rem;

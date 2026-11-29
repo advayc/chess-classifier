@@ -77,6 +77,12 @@ def mismatch_indices(model):
     return {63 - i for i in indices} if model["orientation"] == "black" else indices
 
 
+def rgba(hex_color, alpha):
+    value = hex_color.lstrip("#")
+    r, g, b = int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
+    return (r, g, b, alpha)
+
+
 def view(source, model, size, done, *, labels=True, crop=None, reveal=1.0):
     offset_x, offset_y = (0, 0)
     if crop:
@@ -94,44 +100,44 @@ def view(source, model, size, done, *, labels=True, crop=None, reveal=1.0):
     y1 = top + (bounds["y0"] - offset_y) * scale_y
     x2 = left + (bounds["x1"] - offset_x) * scale_x
     y2 = top + (bounds["y1"] - offset_y) * scale_y
-    draw = ImageDraw.Draw(canvas)
+    overlay = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
     board_color = RED if not model["exact"] else ACCENT
-    draw.rectangle((x1, y1, x2, y2), outline=board_color, width=2)
-    if not labels or not model["placement"]:
-        return canvas
-    cell_w, cell_h = (x2 - x1) / 8, (y2 - y1) / 8
-    label_size = min(13, max(9, int(min(cell_w, cell_h) / 4.2)))
-    wrong = mismatch_indices(model)
-    positions = squares(model["rawPlacement"])
-    face = font(label_size, True)
-    occupied = [i for i, label in enumerate(positions)
-                if label != "1" or i in wrong or model["confidences"][(7 - divmod(i, 8)[0]) * 8 + divmod(i, 8)[1]] < 0.7]
-    limit = int(round(len(occupied) * max(0.0, min(1.0, reveal))))
-    visible = set(occupied[:limit])
-    for i, label in enumerate(positions):
-        if i not in visible:
-            continue
-        rank, file = divmod(i, 8)
-        uncertain = model["confidences"][(7 - rank) * 8 + file] < 0.7
-        x = x1 + file * cell_w
-        y = y1 + rank * cell_h
-        color = RED if i in wrong else ACCENT
-        inset = max(1.5, min(cell_w, cell_h) * 0.04)
-        box = (x + inset, y + inset, x + cell_w - inset, y + cell_h - inset)
-        if uncertain and i not in wrong:
-            draw.rectangle(box, outline=color, width=1)
-            tick = min(cell_w, cell_h) * 0.18
-            for ax, ay in ((box[0], box[1]), (box[2], box[1]), (box[0], box[3]), (box[2], box[3])):
-                draw.line((ax, ay, ax + (tick if ax == box[0] else -tick), ay), fill=color, width=2)
-                draw.line((ax, ay, ax, ay + (tick if ay == box[1] else -tick)), fill=color, width=2)
-        else:
-            draw.rectangle(box, outline=color, width=2)
-        tag = "—" if label == "1" else f"{'w' if label.isupper() else 'b'}{label.upper()}"
-        tw = draw.textlength(tag, font=face)
-        tag_h = label_size + 5
-        tag_w = tw + 8
-        draw.rectangle((box[0], box[1], box[0] + tag_w, box[1] + tag_h), fill=color)
-        text(draw, (box[0] + 4, box[1] + 1), tag, label_size, "#ffffff", True)
+    draw.rectangle((x1, y1, x2, y2), outline=rgba(board_color, 200), width=2)
+    if labels and model["placement"]:
+        cell_w, cell_h = (x2 - x1) / 8, (y2 - y1) / 8
+        label_size = min(13, max(9, int(min(cell_w, cell_h) / 4.2)))
+        wrong = mismatch_indices(model)
+        positions = squares(model["rawPlacement"])
+        face = font(label_size, True)
+        occupied = [i for i, label in enumerate(positions)
+                    if label != "1" or i in wrong or model["confidences"][(7 - divmod(i, 8)[0]) * 8 + divmod(i, 8)[1]] < 0.7]
+        limit = int(round(len(occupied) * max(0.0, min(1.0, reveal))))
+        visible = set(occupied[:limit])
+        for i, label in enumerate(positions):
+            if i not in visible:
+                continue
+            rank, file = divmod(i, 8)
+            uncertain = model["confidences"][(7 - rank) * 8 + file] < 0.7
+            x = x1 + file * cell_w
+            y = y1 + rank * cell_h
+            color = RED if i in wrong else ACCENT
+            inset = max(1.5, min(cell_w, cell_h) * 0.04)
+            box = (x + inset, y + inset, x + cell_w - inset, y + cell_h - inset)
+            # Soft wash so the piece stays readable under the box.
+            draw.rectangle(box, fill=rgba(color, 38), outline=rgba(color, 185), width=2 if not (uncertain and i not in wrong) else 1)
+            if uncertain and i not in wrong:
+                tick = min(cell_w, cell_h) * 0.18
+                for ax, ay in ((box[0], box[1]), (box[2], box[1]), (box[0], box[3]), (box[2], box[3])):
+                    draw.line((ax, ay, ax + (tick if ax == box[0] else -tick), ay), fill=rgba(color, 200), width=2)
+                    draw.line((ax, ay, ax, ay + (tick if ay == box[1] else -tick)), fill=rgba(color, 200), width=2)
+            tag = "—" if label == "1" else f"{'w' if label.isupper() else 'b'}{label.upper()}"
+            tw = draw.textlength(tag, font=face)
+            tag_h = label_size + 5
+            tag_w = tw + 8
+            draw.rectangle((box[0], box[1], box[0] + tag_w, box[1] + tag_h), fill=rgba(color, 170))
+            draw.text((box[0] + 4, box[1] + 1), tag, font=face, fill=(255, 255, 255, 235))
+    canvas = Image.alpha_composite(canvas.convert("RGBA"), overlay).convert("RGB")
     return canvas
 
 

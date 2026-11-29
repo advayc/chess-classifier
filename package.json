@@ -1,7 +1,6 @@
 {
-  "name": "chess-engine",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@advayc/chess-engine",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "prepare-assets": "tsx scripts/prepare-assets.ts",
@@ -10,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "prebuild": "npm run prepare-assets && npm run typecheck",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.0",
@@ -31,5 +31,31 @@
     "simple-icons": "^16.38.0",
     "tsx": "^4.23.15",
     "typescript": "5.9"
+  },
+  "description": "Chess game review and position analysis powered by Stockfish",
+  "bin": {
+    "chess-engine": "bin/chess-engine.cjs"
+  },
+  "files": [
+    "bin",
+    "public",
+    ".next",
+    "next.config.ts",
+    "!.next/cache",
+    "!public/runtime/stockfish-19.wasm",
+    "!public/runtime/stockfish-19-single.wasm",
+    "!public/runtime/stockfish-19.js",
+    "!public/runtime/stockfish-19-single.js",
+    "!.next/dev"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/advayc/chess-classifier.git"
   }
 }

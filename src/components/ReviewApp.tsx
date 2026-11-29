@@ -189,7 +189,7 @@ export function ReviewApp() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [ply, setPly] = useState(0)
   const [showArrow, setShowArrow] = useState(true)
-  const [reviewStarted, setReviewStarted] = useState(false)
+  const [showSummary, setShowSummary] = useState(false)
   const [branches, setBranches] = useState<Branches>({})
   const [activeBranch, setActiveBranch] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -219,6 +219,8 @@ export function ReviewApp() {
 
   const sortedList = useMemo(() => sortHistory(list, historySort), [list, historySort])
   const game = review?.game
+  const reviewReady = Boolean(review?.plies.length && !progress)
+  const reviewStarted = reviewReady && !showSummary
   const variationMove = activeBranch ? branches[activeBranch] : undefined
   const exploring = Boolean(variationMove)
   const maxPly = review?.plies.length ?? 0
@@ -333,7 +335,7 @@ export function ReviewApp() {
     setBusy(true)
     setError('')
     setShowHistory(false)
-    setReviewStarted(false)
+    setShowSummary(false)
     setReview(makeReview(record, [], [0.5]))
     setPromotion([])
     setProgress({ done: 0, total: record.moves.length })
@@ -362,7 +364,7 @@ export function ReviewApp() {
         signal,
       )
       setReview(result)
-      setPly(0)
+      setPly(result.plies.length ? 1 : 0)
       if (loadBoardPreferences().sounds) playChessSound('notify')
     } catch (err) {
       if (err instanceof Error && err.message === 'cancelled') setError('Review cancelled.')
@@ -957,8 +959,11 @@ export function ReviewApp() {
                   {list.length ? `← Game history (${list.length})` : '← Load another game'}
                 </button>
               ) : <h2>Game review</h2>}
-              {reviewStarted ? (
-                <button type="button" className="text-button" onClick={() => { if (exploring) leaveExplore(); setReviewStarted(false) }}>Review summary</button>
+              {reviewReady ? (
+                <button type="button" className="text-button" onClick={() => {
+                  if (!showSummary && exploring) leaveExplore()
+                  setShowSummary(!showSummary)
+                }}>{showSummary ? 'Back to moves' : 'Review summary'}</button>
               ) : null}
             </div>
           ) : null}
@@ -997,17 +1002,6 @@ export function ReviewApp() {
                   )
                 })}
               </div>
-              <button
-                type="button"
-                className="primary-button start-review-button"
-                disabled={busy || !review.plies.length}
-                onClick={() => {
-                  setShowHistory(false)
-                  setReviewStarted(true)
-                  goPly(ply || 1)
-                  boardPanel.current?.focus()
-                }}
-              >Start review</button>
             </section>
           ) : null}
 

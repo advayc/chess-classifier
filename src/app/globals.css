@@ -705,18 +705,6 @@ button.paired-move:focus-visible { outline-offset: -2px; }
   padding-block: .65rem;
 }
 .review-toolbar .history-return { min-height: 2.5rem; color: var(--ink); }
-.review-scorecard .start-review-button {
-  width: 100%;
-  margin-top: 1rem;
-  border-color: #f5f2ec;
-  background: #f5f2ec;
-  color: #171716;
-}
-.review-scorecard .start-review-button:hover:enabled {
-  background: #e6e0d4;
-  border-color: #e6e0d4;
-}
-
 .review-stats, .review-class-table { scrollbar-width: thin; scrollbar-gutter: stable; }
 .review-stats { overflow: hidden; }
 .review-stats-header, .review-stats-row { display: grid; grid-template-columns: var(--review-stat-columns); align-items: center; gap: .5rem; }

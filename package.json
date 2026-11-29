@@ -12,6 +12,7 @@
     "build": "next build",
     "start": "next start",
     "benchmark:vision": "tsx scripts/vision/benchmark.mjs",
+    "build:how-it-works": "node scripts/how-it-works/build.mjs --light && node scripts/how-it-works/build.mjs",
     "test:vision": "tsx --test scripts/vision/classifier.test.mjs"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "@mliebelt/pgn-parser": "1.4.19",
     "@scoriiu/fenshot": "0.1.6",
     "chess.js": "1.4.0",
+    "katex": "^0.19.1",
     "next": "^16.4.6",
     "onnxruntime-web": "1.27.0",
     "react": "^19.3.1",

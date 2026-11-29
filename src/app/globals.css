@@ -825,3 +825,66 @@ button.paired-move:focus-visible { outline-offset: -2px; }
   color: var(--secondary);
   font-size: .8rem;
 }
+
+.how-nav {
+  margin-left: .35rem;
+  color: var(--secondary);
+  font-size: .92rem;
+  text-decoration: none;
+}
+.how-nav:hover { color: var(--ink); text-decoration: underline; }
+.how-page { padding-bottom: 4rem; }
+.how-article { max-width: 46rem; }
+.how-lede {
+  margin: 0 0 2rem;
+  color: var(--secondary);
+  font-size: 1.12rem;
+  line-height: 1.65;
+  letter-spacing: -.01em;
+}
+.how-section { margin-top: 2.4rem; }
+.how-section h2 {
+  margin: 0 0 .85rem;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+.how-section p {
+  margin: 0 0 1rem;
+  color: var(--secondary);
+  font-size: 1.02rem;
+  line-height: 1.75;
+}
+.how-figure {
+  margin: 1.25rem 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.how-bench {
+  display: block;
+  width: 100%;
+  height: min(68vw, 520px);
+  border: 0;
+  background: transparent;
+}
+.how-math { color: var(--ink); }
+.how-math-block {
+  display: block;
+  overflow-x: auto;
+  margin: 1.1rem 0 1.35rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--toggle-surface);
+  text-align: center;
+}
+.how-links { margin-top: 1.5rem !important; font-size: .95rem !important; }
+.quiet-link {
+  color: var(--secondary);
+  font-size: .92rem;
+  text-decoration: none;
+}
+.quiet-link:hover { color: var(--ink); text-decoration: underline; }
+.brand-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .75rem 1rem; }

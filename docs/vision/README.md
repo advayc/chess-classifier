@@ -10,6 +10,8 @@
 
 Run `npm ci` and `npm run dev`. Open `/position`, select **Screenshot**, and drop a full 2D board screenshot. Open **Screenshot detection** to check the detected bounds and square labels before analyzing. Use **Correct orientation** when a pawnless position leaves the camera side ambiguous.
 
+![Screenshot detection output for a generated board. The classifier labels all 32 pieces correctly.](demo.png)
+
 ## Reproduce the model and benchmark
 
 From the repository root, with an npm install and Python 3.11:

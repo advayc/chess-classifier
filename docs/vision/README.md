@@ -2,11 +2,11 @@
 
 [Watch the timed comparison](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4) · [Install the Node package](../../packages/chess-tile-cnn) · [Short report (PDF)](report.pdf) · [Per-image data](benchmark.json)
 
-[![Fenshot and Tile CNN stop their clocks after reading the same screenshot](demo-poster.png)](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4)
+[![Fenshot and Tile CNN stop their clocks after reading the same Chess.com screenshot](demo-poster.png)](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4)
 
 ## What the network reads
 
-Fenshot locates the checkerboard. The screenshot worker bilinearly samples the proposed bounds into a 256 × 256 grid, normalizes luminance to `[0, 1]`, and sends 64 tiles to the CNN at once. The model runs the same filters on every tile. Fenshot helps choose the candidate and infer which side is at the bottom. The worker flags low-confidence squares before the user confirms the position.
+Fenshot locates the checkerboard. The screenshot worker bilinearly samples the proposed bounds into a 256 × 256 grid, normalizes luminance to `[0, 1]`, and sends 64 tiles to the CNN at once. The model runs the same filters on every tile. Detected pieces get a box and a short label (`wN`, `bK`, …). Fenshot helps choose the candidate and infer which side is at the bottom. The worker flags low-confidence squares before the user confirms the position.
 
 ![The screenshot, sampled grayscale grid, and detected position with review labels](pipeline.png)
 
@@ -74,7 +74,7 @@ The video starts both clocks together and freezes each clock at its recorded tim
 
 | Screenshot | Fenshot 0.1.6 | Tile CNN 0.2.0 |
 | --- | ---: | ---: |
-| Lichess, looking from Black’s side (`lichess-italian-black.png`) | 64/64 in 148.4 ms | 64/64 in 102.1 ms |
+| Chess.com green board (`chesscom-italian-white.png`) | 64/64 in 241.7 ms | 64/64 in 166.5 ms |
 | Minimal Warmth (`lichess-minimal-warmth-10`) | rejected in 759.5 ms | 64/64 in 124.4 ms |
 | Small Chessboart JPEG (`lichess-chessboart-small-jpeg-3.png`) | 64/64 in 154.4 ms | 64/64 in 174.9 ms |
 | XKCD, flagged color error (`lichess-xkcd-highlighted-4.png`) | 64/64 in 317.1 ms | 63/64, review flagged in 297.0 ms |
@@ -85,7 +85,7 @@ In the site, open **Screenshot detection** to inspect the box around each piece.
 
 The browser build read all 64 squares correctly in each of these three uploads. The screenshots show the site's per-square confidence readout.
 
-[![Lichess position from Black’s side, with the white knight on f3 selected](demo.png)](demo.png)
+[![Chess.com board with per-piece detection boxes](chess-scan.png)](chess-scan.png)
 
 [Minimal Warmth, white king on e1](examples/minimal-warmth.png) · [Printed diagram, black pawn on h6](examples/book.png)
 
@@ -123,11 +123,11 @@ The v0.1.0 ONNX file is also in the original [release tarball](https://github.co
 /tmp/chess-vision-env/bin/pip install matplotlib==3.11.2 onnxruntime==1.32.0
 /tmp/chess-vision-env/bin/python scripts/vision/figures.py
 /tmp/chess-vision-env/bin/python scripts/vision/demo.py --images-dir /tmp/chess-vision-benchmark-images \
-  --case lichess-italian-black.png 'Lichess, looking from Black’s side' \
+  --case chesscom-italian-white.png 'Chess.com green board' \
   --case lichess-minimal-warmth-10 'Minimal Warmth' \
   --case lichess-chessboart-small-jpeg-3.png 'Small Chessboart JPEG' \
   --case lichess-xkcd-highlighted-4.png 'XKCD, flagged color error'
 /tmp/chess-vision-env/bin/python scripts/vision/diagrams.py \
-  --images-dir /tmp/chess-vision-benchmark-images --image lichess-italian-black.png
+  --images-dir /tmp/chess-vision-benchmark-images --image chesscom-italian-white.png
 (cd docs/vision && tectonic report.tex)
 ```

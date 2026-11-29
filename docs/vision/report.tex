@@ -1,0 +1,47 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=0.85in]{geometry}
+\usepackage{graphicx,booktabs,hyperref}
+\usepackage[dvipsnames]{xcolor}
+\hypersetup{colorlinks=true,urlcolor=MidnightBlue,linkcolor=MidnightBlue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\begin{document}
+
+{\large\scshape Chess Engine / Vision}\par
+\vspace{0.25em}
+{\LARGE\bfseries Reading a chessboard with a small CNN}\par
+\vspace{0.5em}
+
+Chess Tile CNN reads the piece on each square of a 2D chessboard screenshot. It takes 64 grayscale tiles, each $32\times32$ pixels, and predicts 13 classes per tile. The classes cover the six piece types for each color and the empty square. The web worker converts the scores into a placement and marks squares that need review.
+
+\section*{How the model works}
+The first convolution uses a $5\times5$ kernel with stride 2. The next three use $3\times3$ kernels. Two max-pooling layers reduce the feature map to $4\times4$. A 48-unit dense layer feeds the class scores, and softmax turns the scores into probabilities. Training uses cross-entropy with a little label smoothing. The trained weights are bundled as ONNX and run in the browser with one WebAssembly thread.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{architecture.png}
+\end{center}
+
+Training tiles use piece sprites from the site and from Lichess sets fetched at a pinned revision. The renderer places them over flat colors or board textures, then varies size, position, brightness, blur and noise. It also adds line markings and diagram hatching. The reference screenshots and the held-out Monarchy and Minimal Warmth sets stay out of training.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{pipeline.png}
+\end{center}
+
+\section*{What the app delegates}
+\href{https://github.com/scoriiu/fenshot}{Fenshot} still proposes board bounds and resolves alignment and orientation. The chess site uses the new package to sample the grid, run the CNN and decode its scores. This division lets both models use the same detector and the same input geometry during evaluation. The model predicts piece placement. Turn, castling rights and en passant depend on game history.
+
+\newpage
+\section*{Side-by-side benchmark}
+
+\input{results.tex}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{benchmark.png}
+\end{center}
+
+A board counts as exact when all 64 labels match after orientation. The reference suite contains 11 labeled images, including app screenshots, book diagrams, and a scene with two boards. A separate image with no board tests rejection. The generated suite contains 48 boards on familiar piece themes and 24 boards on Monarchy and Minimal Warmth, both excluded from training. Positions come from seeded legal playouts.
+
+Both models use ONNX Runtime Web 1.27.0 with one WASM thread. The inference test alternates models over the same pre-extracted 64-tile batches. The scan test starts with grayscale image data and includes board detection, tile extraction and candidate selection. Timing excludes screenshot decode and model startup. The machine, sample counts, per-image predictions and warnings are in the benchmark JSON. These results describe the tested images and one machine.
+Chess Tile CNN made one incorrect held-out placement that passed the confidence gate.
+
+\end{document}

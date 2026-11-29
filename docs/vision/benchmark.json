@@ -1,0 +1,3265 @@
+{
+  "environment": {
+    "node": "v24.22.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M3",
+    "wasmThreads": 1
+  },
+  "models": {
+    "fenshot": {
+      "dependency": "@scoriiu/fenshot@0.1.6",
+      "bytes": 1289483,
+      "sha256": "883f6a8e639e6d6b6399b3fda0508ad772e3c6f9cefa2e678a13f27b9fa6248d"
+    },
+    "chessTileCnn": {
+      "dependency": "@advayc/chess-tile-cnn@0.1.0",
+      "bytes": 427608,
+      "sha256": "44d0a001c0b8bf0054dd9723f6e26a5419153ab70d9c419fcb63ffd06af00517"
+    }
+  },
+  "negativeControl": {
+    "fenshot": {
+      "rejected": true
+    },
+    "chessTileCnn": {
+      "rejected": true
+    }
+  },
+  "aggregate": {
+    "fenshot": {
+      "upstream-screenshots": {
+        "boards": 11,
+        "exactBoards": 11,
+        "tilesCorrect": 704,
+        "reliableWrong": 0,
+        "fixedBoards": 1,
+        "fixedTilesCorrect": 64
+      },
+      "rendered-familiar": {
+        "boards": 48,
+        "exactBoards": 45,
+        "tilesCorrect": 3068,
+        "reliableWrong": 0,
+        "fixedBoards": 48,
+        "fixedTilesCorrect": 3043
+      },
+      "rendered-held-out": {
+        "boards": 24,
+        "exactBoards": 0,
+        "tilesCorrect": 1462,
+        "reliableWrong": 0,
+        "fixedBoards": 24,
+        "fixedTilesCorrect": 1510
+      }
+    },
+    "chessTileCnn": {
+      "upstream-screenshots": {
+        "boards": 11,
+        "exactBoards": 11,
+        "tilesCorrect": 704,
+        "reliableWrong": 0,
+        "fixedBoards": 1,
+        "fixedTilesCorrect": 64
+      },
+      "rendered-familiar": {
+        "boards": 48,
+        "exactBoards": 46,
+        "tilesCorrect": 3069,
+        "reliableWrong": 0,
+        "fixedBoards": 48,
+        "fixedTilesCorrect": 3063
+      },
+      "rendered-held-out": {
+        "boards": 24,
+        "exactBoards": 5,
+        "tilesCorrect": 1505,
+        "reliableWrong": 1,
+        "fixedBoards": 24,
+        "fixedTilesCorrect": 1500
+      }
+    }
+  },
+  "latency": {
+    "fenshot": {
+      "inference": {
+        "samples": 120,
+        "p50Ms": 105.67,
+        "p95Ms": 365.449
+      },
+      "fullScan": {
+        "samples": 33,
+        "p50Ms": 424.266,
+        "p95Ms": 2551.514
+      }
+    },
+    "chessTileCnn": {
+      "inference": {
+        "samples": 120,
+        "p50Ms": 55.821,
+        "p95Ms": 185.164
+      },
+      "fullScan": {
+        "samples": 33,
+        "p50Ms": 299.327,
+        "p95Ms": 1576.222
+      }
+    }
+  },
+  "entries": [
+    {
+      "name": "chesscom-italian-white.png",
+      "group": "upstream-screenshots",
+      "expected": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+          "bounds": {
+            "x0": 227,
+            "y0": 69,
+            "x1": 995,
+            "y1": 837
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.7637,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+          "bounds": {
+            "x0": 222,
+            "y0": 66,
+            "x1": 990,
+            "y1": 834
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9125,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "lichess-italian-black.png",
+      "group": "upstream-screenshots",
+      "expected": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+          "bounds": {
+            "x0": 379,
+            "y0": 67,
+            "x1": 1075,
+            "y1": 763
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8486,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+          "bounds": {
+            "x0": 378,
+            "y0": 64,
+            "x1": 1074,
+            "y1": 760
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "fen2image-italian.png",
+      "group": "upstream-screenshots",
+      "expected": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+          "bounds": {
+            "x0": 0,
+            "y0": 6,
+            "x1": 482,
+            "y1": 487
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.7105,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+          "bounds": {
+            "x0": 0,
+            "y0": 6,
+            "x1": 482,
+            "y1": 487
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "reddit-page-board.png",
+      "group": "upstream-screenshots",
+      "expected": "2k5/pppq2b1/3p2p1/5np1/P5N1/5p1P/1P2r2R/Q4K2",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "2k5/pppq2b1/3p2p1/5np1/P5N1/5p1P/1P2r2R/Q4K2",
+          "bounds": {
+            "x0": 303,
+            "y0": 251,
+            "x1": 1286,
+            "y1": 1233
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8494,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "2k5/pppq2b1/3p2p1/5np1/P5N1/5p1P/1P2r2R/Q4K2",
+          "bounds": {
+            "x0": 303,
+            "y0": 251,
+            "x1": 1286,
+            "y1": 1233
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9993,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "pale-blue-tds-board.png",
+      "group": "upstream-screenshots",
+      "expected": "r1b2bnr/p2pk1p1/np2N2p/1Pp1Q3/5pP1/B3P2B/P1PP1PqP/RN2K2R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1b2bnr/p2pk1p1/np2N2p/1Pp1Q3/5pP1/B3P2B/P1PP1PqP/RN2K2R",
+          "bounds": {
+            "x0": 320,
+            "y0": 140,
+            "x1": 882,
+            "y1": 702
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8193,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "r1b2bnr/p2pk1p1/np2N2p/1Pp1Q3/5pP1/B3P2B/P1PP1PqP/RN2K2R",
+          "bounds": {
+            "x0": 326,
+            "y0": 140,
+            "x1": 888,
+            "y1": 702
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "whole-screen-two-boards.png",
+      "group": "upstream-screenshots",
+      "expected": "rnbqkb1r/ppp1pp1p/5np1/3p4/3P1B2/2N5/PPP1PPPP/R2QKBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkb1r/ppp1pp1p/5np1/3p4/3P1B2/2N5/PPP1PPPP/R2QKBNR",
+          "bounds": {
+            "x0": 16,
+            "y0": 129,
+            "x1": 357,
+            "y1": 470
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9084,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkb1r/ppp1pp1p/5np1/3p4/3P1B2/2N5/PPP1PPPP/R2QKBNR",
+          "bounds": {
+            "x0": 20,
+            "y0": 129,
+            "x1": 361,
+            "y1": 470
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "lichess-queens-only-board-marble.png",
+      "group": "upstream-screenshots",
+      "expected": "6k1/2Q5/8/8/8/2q5/8/6K1",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "6k1/2Q5/8/8/8/2q5/8/6K1",
+          "bounds": {
+            "x0": 383,
+            "y0": 67,
+            "x1": 1078,
+            "y1": 763
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9486,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "6k1/2Q5/8/8/8/2q5/8/6K1",
+          "bounds": {
+            "x0": 383,
+            "y0": 67,
+            "x1": 1078,
+            "y1": 763
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9993,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "lichess-italian-horsey.png",
+      "group": "upstream-screenshots",
+      "expected": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+          "bounds": {
+            "x0": 376,
+            "y0": 66,
+            "x1": 1072,
+            "y1": 760
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8954,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+          "bounds": {
+            "x0": 383,
+            "y0": 71,
+            "x1": 1078,
+            "y1": 767
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9832,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "book-latex-page.png",
+      "group": "upstream-screenshots",
+      "expected": "6n1/p1R2Npk/4p2p/1p5P/5PPK/1r6/8/8",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "6n1/p1R2Npk/4p2p/1p5P/5PPK/1r6/8/8",
+          "bounds": {
+            "x0": 207,
+            "y0": 185,
+            "x1": 535,
+            "y1": 517
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9032,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "6n1/p1R2Npk/4p2p/1p5P/5PPK/1r6/8/8",
+          "bounds": {
+            "x0": 202,
+            "y0": 183,
+            "x1": 539,
+            "y1": 520
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "book-latex-crop.png",
+      "group": "upstream-screenshots",
+      "expected": "r7/3k1pp1/p1R1p2p/1p6/8/4P3/PP2KPPP/8",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r7/3k1pp1/p1R1p2p/1p6/8/4P3/PP2KPPP/8",
+          "bounds": {
+            "x0": 15,
+            "y0": 15,
+            "x1": 348,
+            "y1": 347
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9246,
+          "fixedTilesCorrect": null
+        },
+        "chessTileCnn": {
+          "placement": "r7/3k1pp1/p1R1p2p/1p6/8/4P3/PP2KPPP/8",
+          "bounds": {
+            "x0": 17,
+            "y0": 17,
+            "x1": 350,
+            "y1": 349
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": null
+        }
+      }
+    },
+    {
+      "name": "example-gray.u8.bin",
+      "group": "upstream-screenshots",
+      "expected": "bn4kN/p5bp/1p3npB/3p4/8/5Q2/PPP2PPP/R3R1K1",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "bn4kN/p5bp/1p3npB/3p4/8/5Q2/PPP2PPP/R3R1K1",
+          "bounds": {
+            "x0": 30,
+            "y0": 14,
+            "x1": 542,
+            "y1": 526
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.7863,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "bn4kN/p5bp/1p3npB/3p4/8/5Q2/PPP2PPP/R3R1K1",
+          "bounds": {
+            "x0": 34,
+            "y0": 18,
+            "x1": 546,
+            "y1": 530
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9979,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "classic-0",
+      "group": "rendered-familiar",
+      "expected": "rnbqkbnr/p1pp1ppp/1p6/4p3/2P5/8/PP1PPPPP/RNBQKBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkbnr/p1pp1ppp/1p6/4p3/2P5/8/PP1PPPPP/RNBQKBNR",
+          "bounds": {
+            "x0": 23,
+            "y0": 18,
+            "x1": 286,
+            "y1": 281
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8924,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbnr/p1pp1ppp/1p6/4p3/2P5/8/PP1PPPPP/RNBQKBNR",
+          "bounds": {
+            "x0": 23,
+            "y0": 18,
+            "x1": 286,
+            "y1": 281
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "wood-1",
+      "group": "rendered-familiar",
+      "expected": "rnbqkbnr/pppp2pp/4p3/5P2/4P3/8/PPPP1P1P/RNBQKBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkbnr/pppp2pp/4p3/5P2/4P3/8/PPPP1P1P/RNBQKBNR",
+          "bounds": {
+            "x0": 23,
+            "y0": 18,
+            "x1": 360,
+            "y1": 355
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9365,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbnr/pppp2pp/4p3/5P2/4P3/8/PPPP1P1P/RNBQKBNR",
+          "bounds": {
+            "x0": 26,
+            "y0": 22,
+            "x1": 363,
+            "y1": 359
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "ocean-2",
+      "group": "rendered-familiar",
+      "expected": "rnbqkbnr/1pp1pp1p/6p1/p2p4/4P1P1/7B/PPPP1P1P/RNBQK1NR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkbnr/1pp1pp1p/6p1/p2p4/4P1P1/7B/PPPP1P1P/RNBQK1NR",
+          "bounds": {
+            "x0": 28,
+            "y0": 22,
+            "x1": 427,
+            "y1": 423
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8461,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbnr/1pp1pp1p/6p1/p2p4/4P1P1/7B/PPPP1P1P/RNBQK1NR",
+          "bounds": {
+            "x0": 28,
+            "y0": 22,
+            "x1": 427,
+            "y1": 423
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-cburnett-3",
+      "group": "rendered-familiar",
+      "expected": "r1bqkbnr/pppp1pp1/n3p2p/8/P7/6P1/1PPPPP1P/RNBQKBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqkbnr/pppp1pp1/n3p2p/8/P7/6P1/1PPPPP1P/RNBQKBNR",
+          "bounds": {
+            "x0": 26,
+            "y0": 21,
+            "x1": 473,
+            "y1": 468
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.92,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1bqkbnr/pppp1pp1/n3p2p/8/P7/6P1/1PPPPP1P/RNBQKBNR",
+          "bounds": {
+            "x0": 33,
+            "y0": 23,
+            "x1": 480,
+            "y1": 470
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9996,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-4",
+      "group": "rendered-familiar",
+      "expected": "rnbqkbnr/1ppp1pp1/4p3/p6p/P6P/N7/RPPPPPP1/2BQKBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkBnr/1ppp1pp1/4p3/P6p/P6P/N7/RPPPPPP1/2BQKBNR",
+          "bounds": {
+            "x0": 27,
+            "y0": 22,
+            "x1": 290,
+            "y1": 285
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": true,
+          "tilesCorrect": 62,
+          "minConfidence": 0.4716,
+          "fixedTilesCorrect": 59
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbnr/1ppp1pp1/4p3/p6p/P6P/N7/RPPPPPP1/2BQKBNR",
+          "bounds": {
+            "x0": 29,
+            "y0": 24,
+            "x1": 292,
+            "y1": 287
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.987,
+          "fixedTilesCorrect": 63
+        }
+      }
+    },
+    {
+      "name": "wood-5",
+      "group": "rendered-familiar",
+      "expected": "r1bqkb1r/pppppp2/2n4n/6pp/P1P1P3/1P3N2/3P1PPP/RNBQKB1R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqkb1r/pppppp2/2n4n/6pp/P1P1P3/1P3N2/3P1PPP/RNBQKB1R",
+          "bounds": {
+            "x0": 27,
+            "y0": 22,
+            "x1": 364,
+            "y1": 359
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8753,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1bqkb1r/pppppp2/2n4n/6pp/P1P1P3/1P3N2/3P1PPP/RNBQKB1R",
+          "bounds": {
+            "x0": 27,
+            "y0": 22,
+            "x1": 364,
+            "y1": 359
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9943,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "ocean-6",
+      "group": "rendered-familiar",
+      "expected": "r1bq1b1r/ppppkp1p/n3p1pn/8/4P1P1/3B1P2/PPPP3P/RNBQK1NR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bq1b1r/ppppkp1p/n3p1pn/8/4P1P1/3B1P2/PPPP3P/RNBQK1NR",
+          "bounds": {
+            "x0": 28,
+            "y0": 24,
+            "x1": 429,
+            "y1": 423
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.942,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1bq1b1r/ppppkp1p/n3p1pn/8/4P1P1/3B1P2/PPPP3P/RNBQK1NR",
+          "bounds": {
+            "x0": 31,
+            "y0": 27,
+            "x1": 432,
+            "y1": 426
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-cburnett-7",
+      "group": "rendered-familiar",
+      "expected": "rnbqkb1r/pppppppp/7n/8/7P/4PP2/PPPPB1P1/RNBQK1NR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkb1r/pppppppp/7n/8/7P/4PP2/PPPPB1P1/RNBQK1NR",
+          "bounds": {
+            "x0": 31,
+            "y0": 24,
+            "x1": 477,
+            "y1": 472
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9273,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkb1r/pppppppp/7n/8/7P/4PP2/PPPPB1P1/RNBQK1NR",
+          "bounds": {
+            "x0": 31,
+            "y0": 24,
+            "x1": 477,
+            "y1": 472
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-8",
+      "group": "rendered-familiar",
+      "expected": "r2qkb1r/1ppbpp1p/2n3pn/p1Pp4/3P4/4BN2/PP2PPPP/RN1QKB1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r2qkb1r/1ppbpp1p/2n3pn/p1Pp4/3P4/4BN2/PP2PPPP/RN1QKB1R",
+          "bounds": {
+            "x0": 31,
+            "y0": 27,
+            "x1": 294,
+            "y1": 289
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.7958,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r2qkb1r/1ppbpp1p/2n3pn/p1Pp4/3P4/4BN2/PP2PPPP/RN1QKB1R",
+          "bounds": {
+            "x0": 33,
+            "y0": 29,
+            "x1": 296,
+            "y1": 291
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9995,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "classic-9",
+      "group": "rendered-familiar",
+      "expected": "rn1qk1nr/p1pppp1p/1pb5/4b1p1/6P1/PP3P1N/2PPP2P/RNBQKB1R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rn1qk1nr/p1pppp1p/1pb5/4b1p1/6P1/PP3P1N/2PPP2P/RNBQKB1R",
+          "bounds": {
+            "x0": 32,
+            "y0": 27,
+            "x1": 368,
+            "y1": 362
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9252,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rn1qk1nr/p1pppp1p/1pb5/4b1p1/6P1/PP3P1N/2PPP2P/RNBQKB1R",
+          "bounds": {
+            "x0": 34,
+            "y0": 30,
+            "x1": 370,
+            "y1": 365
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "ocean-10",
+      "group": "rendered-familiar",
+      "expected": "r1bqk1nr/p1pp2p1/n6p/1p2pp2/Pb6/3PPP2/RPP3PP/1NBQKBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqk1nr/p1pp2p1/n6p/1p2pp2/Pb6/3PPP2/RPP3PP/1NBQKBNR",
+          "bounds": {
+            "x0": 32,
+            "y0": 28,
+            "x1": 433,
+            "y1": 427
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9333,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1bqk1nr/p1pp2p1/n6p/1p2pp2/Pb6/3PPP2/RPP3PP/1NBQKBNR",
+          "bounds": {
+            "x0": 32,
+            "y0": 28,
+            "x1": 433,
+            "y1": 427
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-cburnett-11",
+      "group": "rendered-familiar",
+      "expected": "rnb1kbnr/pp1pp3/6Pp/2pq1p1R/5P2/NP6/P1PPP1P1/1RBQKBN1",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnb1kbnr/pp1pp3/6Pp/2pq1p1R/5P2/NP6/P1PPP1P1/1RBQKBN1",
+          "bounds": {
+            "x0": 33,
+            "y0": 29,
+            "x1": 481,
+            "y1": 477
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9036,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnb1kbnr/pp1pp3/6Pp/2pq1p1R/5P2/NP6/P1PPP1P1/1RBQKBN1",
+          "bounds": {
+            "x0": 33,
+            "y0": 29,
+            "x1": 481,
+            "y1": 477
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-12",
+      "group": "rendered-familiar",
+      "expected": "1rbqkbnr/p3p3/1pnp1ppp/2p5/P1P3PP/3PPN1R/1P3P2/RNBQKB2",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "1rbqkbnr/p3p3/1pnp1ppp/2p5/P1P3PP/3PPN1R/1P3P2/RNBQKB2",
+          "bounds": {
+            "x0": 35,
+            "y0": 30,
+            "x1": 298,
+            "y1": 293
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8642,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "1rbqkbnr/p3p3/1pnp1ppp/2p5/P1P3PP/3PPN1R/1P3P2/RNBQKB2",
+          "bounds": {
+            "x0": 37,
+            "y0": 32,
+            "x1": 300,
+            "y1": 295
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9993,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "classic-13",
+      "group": "rendered-familiar",
+      "expected": "rnb1kbnr/ppp2p2/2Q1B1p1/8/8/4Pq1N/PPPP1PPP/RNB2RK1",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnb1kbnr/ppp2p2/2Q1B1p1/8/8/4Pq1N/PPPP1PPP/RNB2RK1",
+          "bounds": {
+            "x0": 35,
+            "y0": 30,
+            "x1": 372,
+            "y1": 367
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8731,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnb1kbnr/ppp2p2/2Q1B1p1/8/8/4Pq1N/PPPP1PPP/RNB2RK1",
+          "bounds": {
+            "x0": 38,
+            "y0": 33,
+            "x1": 375,
+            "y1": 370
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "wood-14",
+      "group": "rendered-familiar",
+      "expected": "rnbqk1n1/pp1p2p1/2pb4/4ppr1/1PPP4/N6p/P3PPPP/R1BQKB1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqk1n1/pp1p2p1/2pb4/4ppr1/1PPP4/N6p/P3PPPP/R1BQKB1R",
+          "bounds": {
+            "x0": 37,
+            "y0": 31,
+            "x1": 436,
+            "y1": 432
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9056,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnbqk1n1/pp1p2p1/2pb4/4ppr1/1PPP4/N6p/P3PPPP/R1BQKB1R",
+          "bounds": {
+            "x0": 41,
+            "y0": 34,
+            "x1": 440,
+            "y1": 435
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-cburnett-15",
+      "group": "rendered-familiar",
+      "expected": "rnB1kbr1/1ppqp1pp/p2p4/7n/3P1P2/6P1/PPPKPQ2/RNB3NR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnB1kbr1/1ppqp1pp/p2p4/7n/3P1P2/6P1/PPPKPQ2/RNB3NR",
+          "bounds": {
+            "x0": 40,
+            "y0": 35,
+            "x1": 488,
+            "y1": 482
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9046,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnB1kbr1/1ppqp1pp/p2p4/7n/3P1P2/6P1/PPPKPQ2/RNB3NR",
+          "bounds": {
+            "x0": 37,
+            "y0": 33,
+            "x1": 485,
+            "y1": 480
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-16",
+      "group": "rendered-familiar",
+      "expected": "r1bqk2r/p1pp1p2/5np1/1pN1p3/1b3Pp1/2BP4/PPP1K1PP/R4BNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqk2r/p1pp1p2/5np1/1pN1p3/1b3Pp1/2BP4/PPP1K1PP/R4BNR",
+          "bounds": {
+            "x0": 39,
+            "y0": 35,
+            "x1": 303,
+            "y1": 299
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.6733,
+          "fixedTilesCorrect": 58
+        },
+        "chessTileCnn": {
+          "placement": "r1bqk2r/p1pp1p2/5np1/1pN1p3/1b3Pp1/2BP4/PPP1K1PP/R4BNR",
+          "bounds": {
+            "x0": 41,
+            "y0": 36,
+            "x1": 304,
+            "y1": 299
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9853,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "classic-17",
+      "group": "rendered-familiar",
+      "expected": "r1bqkb1r/2ppp3/pp3p2/1N2n1pp/P4nPN/2P1P3/1P1P1P1P/R1BQKB1R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqkb1r/2ppp3/pp3p2/1N2n1pp/P4nPN/2P1P3/1P1P1P1P/R1BQKB1R",
+          "bounds": {
+            "x0": 39,
+            "y0": 35,
+            "x1": 376,
+            "y1": 370
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9167,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1bqkb1r/2ppp3/pp3p2/1N2n1pp/P4nPN/2P1P3/1P1P1P1P/R1BQKB1R",
+          "bounds": {
+            "x0": 41,
+            "y0": 39,
+            "x1": 378,
+            "y1": 374
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "wood-18",
+      "group": "rendered-familiar",
+      "expected": "1rb1k2r/pppp1p2/4p1p1/7p/1PP2Pnq/3P3P/1P1NN1P1/R1BQKB1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "1rb1k2r/pppp1p2/4p1p1/7p/1PP2Pnq/3P3P/1P1NN1P1/R1BQKB1R",
+          "bounds": {
+            "x0": 40,
+            "y0": 36,
+            "x1": 441,
+            "y1": 435
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9313,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "1rb1k2r/pppp1p2/4p1p1/7p/1PP2Pnq/3P3P/1P1NN1P1/R1BQKB1R",
+          "bounds": {
+            "x0": 43,
+            "y0": 40,
+            "x1": 444,
+            "y1": 439
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "ocean-19",
+      "group": "rendered-familiar",
+      "expected": "r2q1b1r/p1ppkpp1/b1n2n2/1P2p2p/1PK5/B1P1P1P1/1R1P1P1P/1N1Q1BNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r2q1b1r/p1ppkpp1/b1n2n2/1P2p2p/1PK5/B1P1P1P1/1R1P1P1P/1N1Q1BNR",
+          "bounds": {
+            "x0": 41,
+            "y0": 37,
+            "x1": 490,
+            "y1": 484
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.932,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r2q1b1r/p1ppkpp1/b1n2n2/1P2p2p/1PK5/B1P1P1P1/1R1P1P1P/1N1Q1BNR",
+          "bounds": {
+            "x0": 47,
+            "y0": 40,
+            "x1": 496,
+            "y1": 487
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-20",
+      "group": "rendered-familiar",
+      "expected": "rnb3nr/1pppkpQp/p2b4/5P2/2B1p3/P1N1PN2/1PPP2PP/R1B1K2R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnb3nr/1pppkpQp/p2b4/5P2/2B1p3/P1N1PN2/1PPP2PP/R1B1K2R",
+          "bounds": {
+            "x0": 42,
+            "y0": 38,
+            "x1": 307,
+            "y1": 301
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.7528,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rnb3nr/1pppkpQp/p2b4/5P2/2B1p3/P1n1PN2/1PPP2PP/R1B1K2R",
+          "bounds": {
+            "x0": 44,
+            "y0": 41,
+            "x1": 311,
+            "y1": 304
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": true,
+          "tilesCorrect": 63,
+          "minConfidence": 0.498,
+          "fixedTilesCorrect": 61
+        }
+      }
+    },
+    {
+      "name": "classic-21",
+      "group": "rendered-familiar",
+      "expected": "1n1qkbr1/rp2ppp1/p6p/P1pP3n/8/N2PK1Pb/1PP1QP1P/R1B2BR1",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "1n1qkbr1/rp2ppp1/p6p/P1pP3n/8/N2PK1Pb/1PP1QP1P/R1B2BR1",
+          "bounds": {
+            "x0": 44,
+            "y0": 38,
+            "x1": 379,
+            "y1": 374
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8744,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "1n1qkbr1/rp2ppp1/p6p/P1pP3n/8/N2PK1Pb/1PP1QP1P/R1B2BR1",
+          "bounds": {
+            "x0": 44,
+            "y0": 38,
+            "x1": 379,
+            "y1": 374
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "wood-22",
+      "group": "rendered-familiar",
+      "expected": "rnb1kb1r/1pq4p/p1pp3n/Q1N1p3/3B1p2/3P1P2/PPP1P1PP/3RKBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnb1kb1r/1pq4p/p1pp3n/Q1N1p3/3B1p2/3P1P2/PPP1P1PP/3RKBNR",
+          "bounds": {
+            "x0": 45,
+            "y0": 40,
+            "x1": 444,
+            "y1": 439
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9468,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnb1kb1r/1pq4p/p1pp3n/Q1N1p3/3B1p2/3P1P2/PPP1P1PP/3RKBNR",
+          "bounds": {
+            "x0": 48,
+            "y0": 41,
+            "x1": 447,
+            "y1": 440
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "ocean-23",
+      "group": "rendered-familiar",
+      "expected": "1nbqk2r/2p2p1p/r2p2pn/p1p1p3/PPR3PP/N2P1P2/4P2b/B2QKB1R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "1nbqk2r/2p2p1p/r2p2pn/p1p1p3/PPR3PP/N2P1P2/4P2b/B2QKB1R",
+          "bounds": {
+            "x0": 48,
+            "y0": 43,
+            "x1": 494,
+            "y1": 490
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8936,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "1nbqk2r/2p2p1p/r2p2pn/p1p1p3/PPR3PP/N2P1P2/4P2b/B2QKB1R",
+          "bounds": {
+            "x0": 48,
+            "y0": 43,
+            "x1": 494,
+            "y1": 490
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-cburnett-24",
+      "group": "rendered-familiar",
+      "expected": "rn2k1nr/1b1pp1b1/pq4p1/2P2p1p/2p1PB1P/1N3P2/PPQ3P1/R3KBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rn2k1nr/1b1pp1b1/pq4p1/2P2p1p/2p1PB1P/1N3P2/PPQ3P1/R3KBNR",
+          "bounds": {
+            "x0": 47,
+            "y0": 42,
+            "x1": 310,
+            "y1": 305
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8939,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rn2k1nr/1b1pp1b1/pq4p1/2P2p1p/2p1PB1P/1N3P2/PPQ3P1/R3KBNR",
+          "bounds": {
+            "x0": 47,
+            "y0": 42,
+            "x1": 310,
+            "y1": 305
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "classic-25",
+      "group": "rendered-familiar",
+      "expected": "rnb1kb1r/pp3ppQ/1q2pn2/2P1P3/1P1p2P1/2N2B2/PBP2P1P/R1K3NR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnb1kb1r/pp3ppQ/1q2pn2/2P1P3/1P1p2P1/2N2B2/PBP2P1P/R1K3NR",
+          "bounds": {
+            "x0": 47,
+            "y0": 42,
+            "x1": 384,
+            "y1": 379
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9301,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnb1kb1r/pp3ppQ/1q2pn2/2P1P3/1P1p2P1/2N2B2/PBP2P1P/R1K3NR",
+          "bounds": {
+            "x0": 47,
+            "y0": 42,
+            "x1": 384,
+            "y1": 379
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "wood-26",
+      "group": "rendered-familiar",
+      "expected": "1r2kbn1/ppp1p1p1/3pb1Pr/1q6/P4p1p/2P2P2/RP1P1PBP/2BQKN1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "1r2kbn1/ppp1p1p1/3pb1Pr/1q6/P4p1p/2P2P2/RP1P1PBP/2BQKN1R",
+          "bounds": {
+            "x0": 49,
+            "y0": 43,
+            "x1": 448,
+            "y1": 444
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9271,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "1r2kbn1/ppp1p1p1/3pb1Pr/1q6/P4p1p/2P2P2/RP1P1PBP/2BQKN1R",
+          "bounds": {
+            "x0": 53,
+            "y0": 46,
+            "x1": 452,
+            "y1": 447
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "ocean-27",
+      "group": "rendered-familiar",
+      "expected": "r1b2bnr/ppk2p2/1np2p2/3p1p2/3P3P/P2K4/P1P1P1P1/2RQ1BBR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r1b2bnr/ppk2p2/1np2p2/3p1p2/3P3P/P2K4/P1P1P1P1/2RQ1BBR",
+          "bounds": {
+            "x0": 53,
+            "y0": 21,
+            "x1": 500,
+            "y1": 468
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9218,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1b2bnr/ppk2p2/1np2p2/3p1p2/3P3P/P2K4/P1P1P1P1/2RQ1BBR",
+          "bounds": {
+            "x0": 53,
+            "y0": 21,
+            "x1": 500,
+            "y1": 468
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-cburnett-28",
+      "group": "rendered-familiar",
+      "expected": "r1bqkr2/pppp1p1p/n4np1/6N1/4Pp2/PPPP2P1/1bQK3P/RNB3R1",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqkr2/pppp1p1p/n4np1/6N1/4Pp2/PPPP2P1/1bQK3P/RNB3R1",
+          "bounds": {
+            "x0": 51,
+            "y0": 19,
+            "x1": 314,
+            "y1": 282
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9163,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1bqkr2/pppp1p1p/n4np1/6N1/4Pp2/PPPP2P1/1bQK3P/RNB3R1",
+          "bounds": {
+            "x0": 54,
+            "y0": 21,
+            "x1": 317,
+            "y1": 284
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-29",
+      "group": "rendered-familiar",
+      "expected": "r2qkb2/2p1p1pr/1pnp3n/p4p2/4PP1P/2BP2P1/PP3KBN/RN5R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r2qkB2/2p1p1pr/1pnp3n/p4p2/4PP1P/2BP2P1/PP3KBN/RN5R",
+          "bounds": {
+            "x0": 52,
+            "y0": 19,
+            "x1": 387,
+            "y1": 357
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": true,
+          "tilesCorrect": 63,
+          "minConfidence": 0.6424,
+          "fixedTilesCorrect": 58
+        },
+        "chessTileCnn": {
+          "placement": "r2qkb2/2p1p1pr/1pnp3n/p4p2/4PP1P/2BP2P1/PP3KBN/RN5R",
+          "bounds": {
+            "x0": 51,
+            "y0": 20,
+            "x1": 388,
+            "y1": 355
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9955,
+          "fixedTilesCorrect": 62
+        }
+      }
+    },
+    {
+      "name": "wood-30",
+      "group": "rendered-familiar",
+      "expected": "1nb3nr/1pk1b2p/3rp3/P1p2pp1/1pp2QP1/2P2P1P/1B2P3/R3KBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "1nb3nr/1pk1b2p/3rp3/P1p2pp1/1pp2QP1/2P2P1P/1B2P3/R3KBNR",
+          "bounds": {
+            "x0": 53,
+            "y0": 21,
+            "x1": 452,
+            "y1": 420
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9454,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "1nb3nr/1pk1b2p/3rp3/P1p2pp1/1pp2QP1/2P2P1P/1B2P3/R3KBNR",
+          "bounds": {
+            "x0": 53,
+            "y0": 21,
+            "x1": 452,
+            "y1": 420
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "ocean-31",
+      "group": "rendered-familiar",
+      "expected": "1n2k2r/r1qp1pbB/Pp2p3/3b4/4P1p1/1Np3PP/P1P2P1n/RNQK3R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "1n2k2r/r1qp1pbB/Pp2p3/3b4/4P1p1/1Np3PP/P1P2P1n/RNQK3R",
+          "bounds": {
+            "x0": 57,
+            "y0": 23,
+            "x1": 503,
+            "y1": 471
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.883,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "1n2k2r/r1qp1pbB/Pp2p3/3b4/4P1p1/1Np3PP/P1P2P1n/RNQK3R",
+          "bounds": {
+            "x0": 57,
+            "y0": 23,
+            "x1": 503,
+            "y1": 471
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-cburnett-32",
+      "group": "rendered-familiar",
+      "expected": "r3kbr1/pbqn1p2/5p2/3p4/pp3Q1p/2PPP2N/4K1PP/RN3BR1",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r3kbr1/pbqn1p2/5p2/3p4/pp3Q1p/2PPP2N/4K1PP/RN3BR1",
+          "bounds": {
+            "x0": 55,
+            "y0": 24,
+            "x1": 318,
+            "y1": 286
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8739,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r3kbr1/pbqn1p2/5p2/3p4/pp3Q1p/2PPP2N/4K1PP/RN3BR1",
+          "bounds": {
+            "x0": 55,
+            "y0": 24,
+            "x1": 318,
+            "y1": 286
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9995,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-33",
+      "group": "rendered-familiar",
+      "expected": "1rbq1r2/2p1kp1p/2npp3/pp1n2p1/P1P1PQ2/1N1P2PN/3B1P1P/b3KBR1",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "1rbq1r2/2p1kp1p/2npp3/pp1n2p1/P1P1PQ2/1N1P2PN/3B1P1P/b3KBR1",
+          "bounds": {
+            "x0": 56,
+            "y0": 23,
+            "x1": 391,
+            "y1": 360
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.856,
+          "fixedTilesCorrect": 61
+        },
+        "chessTileCnn": {
+          "placement": "1rbq1r2/2p1kp1p/2npp3/pp1n2p1/P1P1PQ2/1N1P2PN/3B1P1P/b3KBR1",
+          "bounds": {
+            "x0": 58,
+            "y0": 26,
+            "x1": 393,
+            "y1": 363
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9908,
+          "fixedTilesCorrect": 63
+        }
+      }
+    },
+    {
+      "name": "classic-34",
+      "group": "rendered-familiar",
+      "expected": "r1bk3r/p5pP/1p4n1/2bp1p2/3Pp1P1/NP1P3P/P2BK3/R3NB1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bk3r/p5pP/1p4n1/2bp1p2/3Pp1P1/NP1P3P/P2BK3/R3NB1R",
+          "bounds": {
+            "x0": 57,
+            "y0": 25,
+            "x1": 456,
+            "y1": 424
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8984,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1bk3r/p5pP/1p4n1/2bp1p2/3Pp1P1/NP1P3P/P2BK3/R3NB1R",
+          "bounds": {
+            "x0": 61,
+            "y0": 29,
+            "x1": 460,
+            "y1": 428
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9997,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "ocean-35",
+      "group": "rendered-familiar",
+      "expected": "2b1k2r/r1p1qp2/1p2p2p/p3p1pn/1P2PPn1/NR3BP1/P2P3P/2BQ1R1K",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "2b1k2r/r1p1qp2/1p2p2p/p3p1pn/1P2PPn1/NR3BP1/P2P3P/2BQ1R1K",
+          "bounds": {
+            "x0": 57,
+            "y0": 26,
+            "x1": 505,
+            "y1": 474
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9221,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "2b1k2r/r1p1qp2/1p2p2p/p3p1pn/1P2PPn1/NR3BP1/P2P3P/2BQ1R1K",
+          "bounds": {
+            "x0": 57,
+            "y0": 26,
+            "x1": 505,
+            "y1": 474
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-cburnett-36",
+      "group": "rendered-familiar",
+      "expected": "1nbqk1nr/1r1p2p1/2N1p3/b6p/p1pP1BPP/1pP5/PP1KPP2/RN2QB1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "1nbqk1nr/1r1p2p1/2N1p3/b6p/p1pP1BPP/1pP5/PP1KPP2/RN2QB1R",
+          "bounds": {
+            "x0": 60,
+            "y0": 27,
+            "x1": 322,
+            "y1": 290
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9236,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "1nbqk1nr/1r1p2p1/2N1p3/b6p/p1pP1BPP/1pP5/PP1KPP2/RN2QB1R",
+          "bounds": {
+            "x0": 63,
+            "y0": 29,
+            "x1": 325,
+            "y1": 292
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-37",
+      "group": "rendered-familiar",
+      "expected": "rnbqkbnr/p1p1pppp/1p6/3p4/8/P7/RPPPPPPP/1NBQKBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkbnr/p1p1pppp/1p6/3p4/8/P7/RPPPPPPP/1NBQKBNR",
+          "bounds": {
+            "x0": 60,
+            "y0": 29,
+            "x1": 395,
+            "y1": 363
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.7203,
+          "fixedTilesCorrect": 59
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbnr/p1p1pppp/1p6/3p4/8/P7/RPPPPPPP/1NBQKBNR",
+          "bounds": {
+            "x0": 59,
+            "y0": 27,
+            "x1": 396,
+            "y1": 364
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.7782,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "classic-38",
+      "group": "rendered-familiar",
+      "expected": "rnbqkbnr/p1pp1ppp/4p3/1p6/8/2PP4/PPQ1PPPP/RNB1KBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkbnr/p1pp1ppp/4p3/1p6/8/2PP4/PPQ1PPPP/RNB1KBNR",
+          "bounds": {
+            "x0": 61,
+            "y0": 28,
+            "x1": 460,
+            "y1": 429
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9325,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbnr/p1pp1ppp/4p3/1p6/8/2PP4/PPQ1PPPP/RNB1KBNR",
+          "bounds": {
+            "x0": 64,
+            "y0": 31,
+            "x1": 463,
+            "y1": 432
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "wood-39",
+      "group": "rendered-familiar",
+      "expected": "rnbqkb1r/pp2pppp/2pp1n2/3Q4/8/4P3/PPPP1PPP/RNB1KBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkb1r/pp2pppp/2pp1n2/3Q4/8/4P3/PPPP1PPP/RNB1KBNR",
+          "bounds": {
+            "x0": 62,
+            "y0": 29,
+            "x1": 509,
+            "y1": 478
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9399,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkb1r/pp2pppp/2pp1n2/3Q4/8/4P3/PPPP1PPP/RNB1KBNR",
+          "bounds": {
+            "x0": 67,
+            "y0": 32,
+            "x1": 514,
+            "y1": 481
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-cburnett-40",
+      "group": "rendered-familiar",
+      "expected": "rnbqkbnr/pp2pppp/3p4/8/P1p1P3/6PB/1PPP1P1P/RNBQK1NR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkbnr/pp2pppp/3p4/8/P1p1P3/6PB/1PPP1P1P/RNBQK1NR",
+          "bounds": {
+            "x0": 64,
+            "y0": 31,
+            "x1": 326,
+            "y1": 294
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.861,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbnr/pp2pppp/3p4/8/P1p1P3/6PB/1PPP1P1P/RNBQK1NR",
+          "bounds": {
+            "x0": 64,
+            "y0": 31,
+            "x1": 326,
+            "y1": 294
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-41",
+      "group": "rendered-familiar",
+      "expected": "rnbqkb1r/p1p2ppp/B3p2n/1p1p4/4P3/N5P1/PPPP1P1P/R1BQK1NR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkb1r/p1p2pPp/B3p2n/1p1p4/4P3/N5P1/PPPP1P1P/R1BQK1NR",
+          "bounds": {
+            "x0": 64,
+            "y0": 34,
+            "x1": 399,
+            "y1": 367
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": true,
+          "tilesCorrect": 63,
+          "minConfidence": 0.7067,
+          "fixedTilesCorrect": 61
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkb1r/p1p2ppp/B3p2n/1p1p4/4P3/N5P1/PPPP1P1P/R1BQK1NR",
+          "bounds": {
+            "x0": 63,
+            "y0": 32,
+            "x1": 400,
+            "y1": 367
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9954,
+          "fixedTilesCorrect": 62
+        }
+      }
+    },
+    {
+      "name": "classic-42",
+      "group": "rendered-familiar",
+      "expected": "r1b1kbnr/pp1p1ppp/2n5/q1p1p3/8/4P2N/1PPP1PPP/RNBQKBR1",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1b1kbnr/pp1p1ppp/2n5/q1p1p3/8/4P2N/1PPP1PPP/RNBQKBR1",
+          "bounds": {
+            "x0": 64,
+            "y0": 33,
+            "x1": 465,
+            "y1": 432
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8932,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1b1kbnr/pp1p1ppp/2n5/q1p1p3/8/4P2N/1PPP1PPP/RNBQKBR1",
+          "bounds": {
+            "x0": 68,
+            "y0": 37,
+            "x1": 469,
+            "y1": 436
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "wood-43",
+      "group": "rendered-familiar",
+      "expected": "rnbqkbnr/1ppp2p1/5p1p/p7/2PpP3/1Q6/PP3PPP/RNB1KBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqkbnr/1ppp2p1/5p1p/p7/2PpP3/1Q6/PP3PPP/RNB1KBNR",
+          "bounds": {
+            "x0": 66,
+            "y0": 34,
+            "x1": 514,
+            "y1": 481
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9373,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbnr/1ppp2p1/5p1p/p7/2PpP3/1Q6/PP3PPP/RNB1KBNR",
+          "bounds": {
+            "x0": 70,
+            "y0": 37,
+            "x1": 518,
+            "y1": 484
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "ocean-44",
+      "group": "rendered-familiar",
+      "expected": "r1b1kbnr/p1ppqp1p/np2B1p1/4p3/2P1P3/3Q4/PP1P1PPP/RNB1K1NR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1b1kbnr/p1ppqp1p/np2B1p1/4p3/2P1P3/3Q4/PP1P1PPP/RNB1K1NR",
+          "bounds": {
+            "x0": 67,
+            "y0": 36,
+            "x1": 330,
+            "y1": 298
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9262,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1b1kbnr/p1ppqp1p/np2B1p1/4p3/2P1P3/3Q4/PP1P1PPP/RNB1K1NR",
+          "bounds": {
+            "x0": 69,
+            "y0": 38,
+            "x1": 332,
+            "y1": 300
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9998,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-horsey-45",
+      "group": "rendered-familiar",
+      "expected": "rnb1k1nr/1ppp1p1p/p4q1b/6p1/Q3p1P1/N1P4P/PP1PPP1R/R1B1KBN1",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnb1k1nr/1ppp1p1p/p4q1b/6p1/Q3p1P1/N1P4P/PP1PPP1R/R1B1KBN1",
+          "bounds": {
+            "x0": 67,
+            "y0": 36,
+            "x1": 404,
+            "y1": 371
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.6706,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnb1k1nr/1ppp1p1p/p4q1b/6p1/Q3p1P1/N1P4P/PP1PPP1R/R1B1kBn1",
+          "bounds": {
+            "x0": 67,
+            "y0": 38,
+            "x1": 404,
+            "y1": 375
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.6362,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "classic-46",
+      "group": "rendered-familiar",
+      "expected": "r1bqkbnr/p1pp2p1/1p2pp1p/2n5/P4P2/R5NP/1PPPP1P1/2BQKBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqkbnr/p1pp2p1/1p2pp1p/2n5/P4P2/R5NP/1PPPP1P1/2BQKBNR",
+          "bounds": {
+            "x0": 69,
+            "y0": 37,
+            "x1": 468,
+            "y1": 436
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.8585,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "r1bqkbnr/p1pp2p1/1p2pp1p/2n5/P4P2/R5NP/1PPPP1P1/2BQKBNR",
+          "bounds": {
+            "x0": 73,
+            "y0": 41,
+            "x1": 472,
+            "y1": 440
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "wood-47",
+      "group": "rendered-familiar",
+      "expected": "rnb1kb1r/pp1qpppp/8/2pp4/P5n1/1P6/N1PPPPPP/1RBQKBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnb1kb1r/pp1qpppp/8/2pp4/P5n1/1P6/N1PPPPPP/1RBQKBNR",
+          "bounds": {
+            "x0": 69,
+            "y0": 37,
+            "x1": 517,
+            "y1": 486
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9401,
+          "fixedTilesCorrect": 64
+        },
+        "chessTileCnn": {
+          "placement": "rnb1kb1r/pp1qpppp/8/2pp4/P5n1/1P6/N1PPPPPP/1RBQKBNR",
+          "bounds": {
+            "x0": 74,
+            "y0": 40,
+            "x1": 522,
+            "y1": 489
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 1,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-0",
+      "group": "rendered-held-out",
+      "expected": "rnbqkbnr/pppp1ppp/8/4p3/P5P1/8/1PPPPP1P/RNBQKBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqqbnr/pppp1ppp/8/4p3/P5P1/8/1PPPPP1P/RNBQQBNR",
+          "bounds": {
+            "x0": 23,
+            "y0": 18,
+            "x1": 286,
+            "y1": 281
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.4213,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rnbqqbnr/pppp1ppp/8/4p3/P5P1/8/1PPPPP1P/RNBQQBNR",
+          "bounds": {
+            "x0": 25,
+            "y0": 21,
+            "x1": 288,
+            "y1": 284
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.8212,
+          "fixedTilesCorrect": 60
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-1",
+      "group": "rendered-held-out",
+      "expected": "rnbqkbnr/ppppp1pp/8/2P2p2/8/7N/PP1PPPPP/RNBQKB1R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqqbnr/ppppp1pp/8/2P2p2/8/7N/PP1PPPPP/RNBQKB1R",
+          "bounds": {
+            "x0": 24,
+            "y0": 20,
+            "x1": 359,
+            "y1": 353
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.43,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbnr/ppppp1pp/8/2P2p2/8/7N/PP1PPPPP/RNBQkB1R",
+          "bounds": {
+            "x0": 23,
+            "y0": 18,
+            "x1": 360,
+            "y1": 355
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.9996,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-2",
+      "group": "rendered-held-out",
+      "expected": "1rbqkbnr/ppppp1pp/2n5/5p2/3P4/N4P2/PPP1P1PP/R1BQKBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "1rbqqbnr/ppppp1pp/2n5/5p2/3P4/N4P2/PPP1P1PP/R1BQKBNR",
+          "bounds": {
+            "x0": 25,
+            "y0": 19,
+            "x1": 424,
+            "y1": 420
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.5142,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "1rbqkbnr/ppppp1pp/2n5/5p2/3P4/N4P2/PPP1P1PP/R1BQKBNR",
+          "bounds": {
+            "x0": 28,
+            "y0": 23,
+            "x1": 427,
+            "y1": 424
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9492,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-3",
+      "group": "rendered-held-out",
+      "expected": "r1bqkbnr/pppp1p1p/2n5/1N2p1p1/8/2P4P/PP1PPPP1/R1BQKBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqqbnr/pppp1p1p/2n5/1N2p1p1/8/2P4P/PP1PPPP1/R1BQKBNR",
+          "bounds": {
+            "x0": 26,
+            "y0": 21,
+            "x1": 474,
+            "y1": 469
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.4663,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "r1bqqbnr/pppp1p1p/2n5/1N2p1p1/8/2P4P/PP1PPPP1/R1BQQBNR",
+          "bounds": {
+            "x0": 30,
+            "y0": 24,
+            "x1": 478,
+            "y1": 471
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.9997,
+          "fixedTilesCorrect": 62
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-4",
+      "group": "rendered-held-out",
+      "expected": "1rbqkbnr/p1ppppp1/n6p/1p6/P6P/5NP1/1PPPPP2/RNBQKB1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "1rbqqbnr/p1ppppp1/n6p/1p6/P6P/5NP1/1PPPPP2/RNBQKB1R",
+          "bounds": {
+            "x0": 27,
+            "y0": 23,
+            "x1": 291,
+            "y1": 287
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.375,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "1rbqqbnr/p1ppppp1/n6p/1p6/P6P/5NP1/1PPPPP2/RNBQQB1R",
+          "bounds": {
+            "x0": 30,
+            "y0": 25,
+            "x1": 293,
+            "y1": 288
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.9768,
+          "fixedTilesCorrect": 62
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-5",
+      "group": "rendered-held-out",
+      "expected": "rnbqkb1r/pppp1pp1/4p3/7p/1P4nP/N7/PBPPPPP1/R2QKBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "8/1rnbqkb1/1pppp1pp/5p2/8/2P4n/1N6/1PBPPPPP",
+          "bounds": {
+            "x0": 73,
+            "y0": 67,
+            "x1": 405,
+            "y1": 399
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 22,
+          "minConfidence": 0.3704,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkb1r/pppp1pp1/4p3/7p/1P4nP/N7/PBPPPPP1/R2QkBNR",
+          "bounds": {
+            "x0": 28,
+            "y0": 23,
+            "x1": 364,
+            "y1": 357
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.9996,
+          "fixedTilesCorrect": 63
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-6",
+      "group": "rendered-held-out",
+      "expected": "r1bqkb2/pppppprp/n2B1n2/6p1/1P6/3P3N/P1P1PPPP/RN1QKB1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqqb2/pppppprp/n2B1n2/6p1/1P6/3P3N/P1P1PPPP/RN1QKB1R",
+          "bounds": {
+            "x0": 28,
+            "y0": 24,
+            "x1": 429,
+            "y1": 423
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.5664,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "r1bqkb2/pppppprp/n2B1n2/6p1/1P6/3P3N/P1P1PPPP/RN1QKB1R",
+          "bounds": {
+            "x0": 32,
+            "y0": 29,
+            "x1": 433,
+            "y1": 428
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9977,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-7",
+      "group": "rendered-held-out",
+      "expected": "rn1qkbr1/1pp1pppp/p6n/3p1b2/4PP2/PPP3P1/3P3P/RNBQKBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rn1qqbr1/1pp1pppp/p6n/3p1b2/4PP2/PPP3P1/3P3P/RNBQKBNR",
+          "bounds": {
+            "x0": 31,
+            "y0": 28,
+            "x1": 479,
+            "y1": 476
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.4208,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rn1qqbr1/1pp1pppp/p6n/3p1b2/4PP2/PPP3P1/3P3P/RNBQQBNR",
+          "bounds": {
+            "x0": 31,
+            "y0": 28,
+            "x1": 479,
+            "y1": 476
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.9991,
+          "fixedTilesCorrect": 62
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-8",
+      "group": "rendered-held-out",
+      "expected": "r1bqkb1r/1pppnppp/p1n1p3/7P/8/4P1P1/PPPPNP1R/RNBQKB2",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqqb1r/1pppnppp/p1n1p3/7P/8/4P1P1/PPPPNP1R/RNBQKB2",
+          "bounds": {
+            "x0": 31,
+            "y0": 28,
+            "x1": 295,
+            "y1": 291
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.3562,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "r1bqqb1r/1pppnppp/p1n1p3/7P/8/4P1P1/PPPPNP1R/RNBQQB2",
+          "bounds": {
+            "x0": 33,
+            "y0": 29,
+            "x1": 296,
+            "y1": 291
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.9984,
+          "fixedTilesCorrect": 60
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-9",
+      "group": "rendered-held-out",
+      "expected": "rnbqkbr1/1ppp1ppp/7n/p3p3/3PPB2/N1P4N/PP3PPP/R2QKB1R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqqbr1/1ppp1ppp/7n/p3p3/3PPB2/N1P4N/PP3PPP/R2QKB1R",
+          "bounds": {
+            "x0": 32,
+            "y0": 26,
+            "x1": 367,
+            "y1": 363
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.447,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rnbqkbr1/1ppp1ppp/7n/p3p3/3PPB2/N1P4N/PP3PPP/R2QkB1R",
+          "bounds": {
+            "x0": 32,
+            "y0": 26,
+            "x1": 367,
+            "y1": 363
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-10",
+      "group": "rendered-held-out",
+      "expected": "rn1qkbr1/pb3ppp/1pppp2n/8/1P4P1/B1N4N/P1PPPP1P/R2QKB1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rn1qqbr1/pb3ppp/1pppp2n/8/1P4P1/B1N4N/P1PPPP1P/R2QkB1R",
+          "bounds": {
+            "x0": 32,
+            "y0": 28,
+            "x1": 433,
+            "y1": 427
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.2631,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rn1qkbr1/pb3ppp/1pppp2n/8/1P4P1/B1N4N/P1PPPP1P/R2QkB1R",
+          "bounds": {
+            "x0": 32,
+            "y0": 28,
+            "x1": 433,
+            "y1": 427
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.9961,
+          "fixedTilesCorrect": 63
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-11",
+      "group": "rendered-held-out",
+      "expected": "rnbqkbr1/1p1p1pBp/6p1/p1p1p3/1P1PP3/P1P5/5PPP/RN1QKBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rnbqqbr1/1p1p1pBp/6p1/p1p1p3/1P1PP3/P1P5/5PPP/RN1QQBNR",
+          "bounds": {
+            "x0": 33,
+            "y0": 28,
+            "x1": 481,
+            "y1": 477
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.3242,
+          "fixedTilesCorrect": 62
+        },
+        "chessTileCnn": {
+          "placement": "rnbqqbr1/1p1p1pBp/6p1/p1p1p3/1P1PP3/P1P5/5PPP/RN1QQBNR",
+          "bounds": {
+            "x0": 39,
+            "y0": 33,
+            "x1": 485,
+            "y1": 479
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.9987,
+          "fixedTilesCorrect": 62
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-12",
+      "group": "rendered-held-out",
+      "expected": "rnb1kb1r/p2p1p1p/8/1pp1p1p1/QqP1n3/2N3P1/PB1PPP1P/R3KBNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnb1qb1r/p2p1p1p/8/1pp1p1p1/QqP1n3/2N3P1/PB1PPP1P/R3QBNR",
+          "bounds": {
+            "x0": 37,
+            "y0": 32,
+            "x1": 300,
+            "y1": 295
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.5609,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rnb1kb1r/p2p1p1p/8/1pp1p1p1/QqP1n3/2N3P1/PB1PPP1P/R3QBNR",
+          "bounds": {
+            "x0": 37,
+            "y0": 32,
+            "x1": 300,
+            "y1": 295
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.9717,
+          "fixedTilesCorrect": 61
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-13",
+      "group": "rendered-held-out",
+      "expected": "r1b1kbnr/ppp1pppp/1q3n2/3p4/2PP2P1/NP2P3/P2BNP1P/1R1QKB1R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r1b1qbnr/ppp1pppp/1q3n2/3p4/2PP2P1/NP2P3/P2BNP1P/1R1QKB1R",
+          "bounds": {
+            "x0": 35,
+            "y0": 30,
+            "x1": 372,
+            "y1": 367
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.3935,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "r1b1kbnr/ppp1pppp/1q3n2/3p4/2PP2P1/NP2P3/P2BNP1P/1R1QkB1R",
+          "bounds": {
+            "x0": 35,
+            "y0": 30,
+            "x1": 372,
+            "y1": 367
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.9996,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-14",
+      "group": "rendered-held-out",
+      "expected": "rnb1k1nr/p2p2pp/1pp1pp2/8/2q2P2/N1P3PP/1PQPP3/1RBK1BNR",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rnb1q1nr/p2p2pp/1pp1pp2/8/2q2P2/N1P3PP/1PQPP3/1RBK1BNR",
+          "bounds": {
+            "x0": 37,
+            "y0": 31,
+            "x1": 436,
+            "y1": 432
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.5142,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rnb1k1nr/p2p2pp/1pp1pp2/8/2q2P2/N1P3PP/1PQPP3/1RBK1BNR",
+          "bounds": {
+            "x0": 43,
+            "y0": 36,
+            "x1": 442,
+            "y1": 437
+          },
+          "orientation": "white",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9203,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-15",
+      "group": "rendered-held-out",
+      "expected": "rn2kqnr/pbpp2p1/1p3p1p/4p3/2P1P3/P1Q4P/P2P1PP1/RNBK1BNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rn2qqnr/pbpp2p1/1p3p1p/4p3/2P1P3/P1Q4P/P2P1PP1/RNBQ1BNR",
+          "bounds": {
+            "x0": 39,
+            "y0": 35,
+            "x1": 487,
+            "y1": 479
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.4235,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rn2qqnr/pbpp2p1/1p3p1p/4p3/2P1P3/P1Q4P/P2P1PP1/RNBQ1BNR",
+          "bounds": {
+            "x0": 41,
+            "y0": 38,
+            "x1": 489,
+            "y1": 482
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.9891,
+          "fixedTilesCorrect": 62
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-16",
+      "group": "rendered-held-out",
+      "expected": "r1q2bnr/p1p1pkpp/b2p4/1p6/Pn1P1p1P/R2QP3/1PPN1PPR/2BK1BN1",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1q2bnr/p1p1pqpp/b2p4/1p6/Pn1P1p1P/R2QP3/1PPN1PPR/2BQ1BN1",
+          "bounds": {
+            "x0": 40,
+            "y0": 36,
+            "x1": 304,
+            "y1": 299
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.6773,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "r1q2bnr/p1p1pqpp/p2p4/1p6/Pn1P1p1P/R2QP3/1PPN1PPR/2BQ1BN1",
+          "bounds": {
+            "x0": 40,
+            "y0": 33,
+            "x1": 302,
+            "y1": 297
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 61,
+          "minConfidence": 0.9965,
+          "fixedTilesCorrect": 61
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-17",
+      "group": "rendered-held-out",
+      "expected": "r3kb1r/pBppqp1p/1p4p1/2nnp3/P1bP1BP1/8/1P2PP1P/RN1Q1KNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r3qb1r/pBppqp1p/1p4p1/2nnp3/P1bP1BP1/8/1P2PP1P/RN1Q1KNR",
+          "bounds": {
+            "x0": 40,
+            "y0": 36,
+            "x1": 375,
+            "y1": 372
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.5904,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "r3kb1r/pBppqp1p/1p4p1/2nnp3/P1bP1BP1/8/1P2PP1P/RN1Q1KNR",
+          "bounds": {
+            "x0": 39,
+            "y0": 34,
+            "x1": 376,
+            "y1": 370
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9983,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-18",
+      "group": "rendered-held-out",
+      "expected": "r1b1kb1r/p4pp1/n1ppp2p/qp5n/P1P1N2P/R3PP2/1P1PBKPR/2BQ2N1",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1b1qb1r/p4pp1/n1ppp2p/qp5n/P1P1N2P/R3PP2/1P1PBKPR/2BQ2N1",
+          "bounds": {
+            "x0": 40,
+            "y0": 36,
+            "x1": 441,
+            "y1": 435
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.626,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "r1b1kb1r/p4pp1/n1ppp2p/qp5n/P1P1N2P/R3PP2/1P1PBkPR/2BQ2N1",
+          "bounds": {
+            "x0": 40,
+            "y0": 36,
+            "x1": 441,
+            "y1": 435
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.9976,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-19",
+      "group": "rendered-held-out",
+      "expected": "rn2kbnr/p2p1p2/b1p3p1/1p5p/4q1P1/R1P5/1PQPP3/1NB1KBNR",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "rn2qbnr/p2p1p2/b1p3p1/1p5p/4q1P1/R1P5/1PQPP3/1NB1QBNR",
+          "bounds": {
+            "x0": 43,
+            "y0": 42,
+            "x1": 491,
+            "y1": 490
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.4755,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rn2qbnr/p2p1p2/b1p3p1/1p5p/4q1P1/R1P5/1PQPP3/1NB1QBNR",
+          "bounds": {
+            "x0": 43,
+            "y0": 42,
+            "x1": 491,
+            "y1": 490
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.9958,
+          "fixedTilesCorrect": 62
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-20",
+      "group": "rendered-held-out",
+      "expected": "r1bqk2r/p2pbppp/n3p3/2p5/3P2n1/Bp2N3/P2KPP1P/RNQ2B1R",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqq2r/p2pbppp/n3p3/2p5/3P2n1/Bp2N3/P2QPP1P/RNQ2B1R",
+          "bounds": {
+            "x0": 41,
+            "y0": 40,
+            "x1": 308,
+            "y1": 302
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.4656,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "r1bqq2r/p2pbppp/n3p3/2p5/3P2n1/Bp2N3/P2QPP1P/RNQ2B1R",
+          "bounds": {
+            "x0": 41,
+            "y0": 40,
+            "x1": 308,
+            "y1": 302
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.8689,
+          "fixedTilesCorrect": 59
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-21",
+      "group": "rendered-held-out",
+      "expected": "r1bqkb1r/pp2p3/2n2n1p/2p2Pp1/P2p3P/2PQ1N2/RP1P1PP1/1NBK1B1R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "r1bqqb1r/pp2p3/2n2n1p/2p2Pp1/P2p3P/2PQ1N2/RP1P1PP1/1NBK1B1R",
+          "bounds": {
+            "x0": 42,
+            "y0": 40,
+            "x1": 381,
+            "y1": 373
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.5744,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "r1bqkb1r/pp2p3/2n2n1p/2p2Pp1/P2p3P/2PQ1N2/RP1P1PP1/1NBK1B1R",
+          "bounds": {
+            "x0": 44,
+            "y0": 38,
+            "x1": 379,
+            "y1": 375
+          },
+          "orientation": "black",
+          "reliable": true,
+          "plausible": true,
+          "tilesCorrect": 64,
+          "minConfidence": 0.9999,
+          "fixedTilesCorrect": 64
+        }
+      }
+    },
+    {
+      "name": "lichess-minimal-warmth-22",
+      "group": "rendered-held-out",
+      "expected": "rn3bkr/pp3pPp/2q4P/2pppb2/8/3P1PR1/PPP1P3/RNBQKBN1",
+      "orientation": "white",
+      "models": {
+        "fenshot": {
+          "placement": "rn3bqr/pp3pPp/2q4P/2pppb2/8/3P1PR1/PPP1P3/RNBQKBN1",
+          "bounds": {
+            "x0": 45,
+            "y0": 40,
+            "x1": 444,
+            "y1": 439
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.4971,
+          "fixedTilesCorrect": 63
+        },
+        "chessTileCnn": {
+          "placement": "rn3bkr/pp3pPp/2q4P/2pppb2/8/3P1PR1/PPP1P3/RNBQkBN1",
+          "bounds": {
+            "x0": 46,
+            "y0": 40,
+            "x1": 446,
+            "y1": 440
+          },
+          "orientation": "white",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 63,
+          "minConfidence": 0.9966,
+          "fixedTilesCorrect": 63
+        }
+      }
+    },
+    {
+      "name": "lichess-monarchy-23",
+      "group": "rendered-held-out",
+      "expected": "2bBk1nr/r2npqbp/1p3ppQ/p2p4/3P3P/2P2PPN/PP2P1B1/RN2K2R",
+      "orientation": "black",
+      "models": {
+        "fenshot": {
+          "placement": "2bBq1nr/r2npqbp/1p3ppQ/p2p4/3P3P/2P2PPN/PP2P1B1/RN2Q2R",
+          "bounds": {
+            "x0": 50,
+            "y0": 43,
+            "x1": 498,
+            "y1": 491
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.5089,
+          "fixedTilesCorrect": 62
+        },
+        "chessTileCnn": {
+          "placement": "2bBq1nr/r2npqbp/1p3ppQ/p2p4/3P3P/2P2PPN/PP2P1B1/RN2Q2R",
+          "bounds": {
+            "x0": 50,
+            "y0": 43,
+            "x1": 498,
+            "y1": 491
+          },
+          "orientation": "black",
+          "reliable": false,
+          "plausible": false,
+          "tilesCorrect": 62,
+          "minConfidence": 0.9959,
+          "fixedTilesCorrect": 62
+        }
+      }
+    }
+  ]
+}

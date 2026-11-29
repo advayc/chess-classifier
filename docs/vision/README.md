@@ -1,94 +1,122 @@
-# Screenshot CNN
+# Chess Tile CNN benchmarks
 
-[Report (PDF)](report.pdf) · [LaTeX](report.tex) · [Per-image results](benchmark.json)
+[Watch the timed comparison](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-demo.mp4) · [Install the Node package](../../packages/chess-tile-cnn) · [Short report (PDF)](report.pdf) · [Per-image data](benchmark.json)
 
-The site finds a board with [Fenshot](https://www.npmjs.com/package/@scoriiu/fenshot), then [Chess Tile CNN](../../packages/chess-tile-cnn) names the piece on each square. The network runs locally in the browser.
+[![Fenshot and Tile CNN stop their clocks after reading the same screenshot](demo-poster.png)](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-demo.mp4)
 
-## The network
+## What the network reads
 
-A square arrives as 1,024 grayscale values, reshaped to 32×32. The first layer is a 5×5 convolution with stride 2: 24 maps at 16×16. Three 3×3 convolutions follow, with 32, 56, and 64 maps. Max pooling after the second convolution and after the third leaves 4×4. Each convolution has no bias, then batch norm and a ReLU. Flattening the last maps gives 1,024 numbers. A layer of 48 units, with dropout 0.12 while training, feeds 13 scores. Softmax makes them probabilities. The classes, in order, are empty, white K Q R B N P, and black k q r b n p.
+Fenshot locates the checkerboard. The screenshot worker bilinearly samples the proposed bounds into a 256 × 256 grid, normalizes luminance to `[0, 1]`, and sends 64 tiles to the CNN at once. The model runs the same filters on every tile. Fenshot helps choose the candidate and infer which side is at the bottom. The worker flags low-confidence squares before the user confirms the position.
 
-The weight file has 105,909 parameters and is 428 KB. ONNX Runtime Web runs it on one WASM thread. At inference the dropout is off, so the same pixels give the same labels.
+![The screenshot, sampled grayscale grid, and detected position with review labels](pipeline.png)
 
-```mermaid
-flowchart TD
-  tile["32x32 gray square"] --> c1["Conv 5x5, stride 2, 24 maps"]
-  c1 --> c2["Conv 3x3, 32 maps"]
-  c2 --> pool1["Max pool, 8x8"]
-  pool1 --> c3["Conv 3x3, 56 maps"]
-  c3 --> pool2["Max pool, 4x4"]
-  pool2 --> c4["Conv 3x3, 64 maps"]
-  c4 --> dense["48 units"]
-  dense --> probs["13 probabilities"]
-```
+A 5 × 5 convolution with stride 2 produces 16 maps at 16 × 16. The next three convolutions use 3 × 3 kernels with 24, 40, and 56 channels. Batch normalization and a ReLU follow each convolution. Max pooling after convolutions two and three reduces the grid to 8 × 8 and then 4 × 4. The 896 final activations feed 48 dense units, then 13 scores. A softmax assigns probability to empty or one of the six pieces in each color. The figure follows a **real knight tile** through the shipped weights.
 
-Training samples are sprites from this site and from Lichess at a pinned revision, pasted onto flat colors or board textures. Size, position, brightness, blur, noise, hatch lines, and edge marks vary. The loss is cross-entropy. Monarchy and Minimal Warmth never enter training.
+![One knight tile, three feature-map stacks with actual model activations, and its three highest output probabilities](architecture.png)
 
-```mermaid
-flowchart TD
-  shot["Screenshot"] --> gray["Grayscale, long side near 1600 px"]
-  gray --> find["Fenshot finds the board"]
-  find --> tiles["64 tiles, A1 at the lower left"]
-  tiles --> net["Chess Tile CNN"]
-  net --> side["Fenshot chooses the side at the bottom"]
-  side --> place["Placement. Scores under 0.7 are marked for review"]
-```
+The model trains from scratch on rendered sprites over flat colors or board textures. Training varies glyph size, facing, background, position, brightness, noise, and annotations. The loss uses 0.02 label smoothing. The final training run gives extra weight to Horsey, Kiwen Suwi, and XKCD after an earlier candidate misread those styles. The release uses the checkpoint with the highest square accuracy on a separate rendered validation split. Training uses rendered tiles and never reads the benchmark images. The regression inputs helped identify which piece styles to include.
 
-## Reads
+## Benchmarks
 
-The first clip is a Chess.com screenshot. Labels fill in one rank at a time. All 64 squares match the Italian Game.
+| Measure | Fenshot 0.1.6 | Tile CNN 0.1.0 | Tile CNN 0.2.0 |
+| --- | ---: | ---: | ---: |
+| Upstream screenshots and diagrams | 11/11 | 11/11 | 11/11 |
+| Familiar rendered themes | 45/48 | 46/48 | 46/48 |
+| Monarchy and Minimal Warmth | 0/24 | 5/24 | 24/24 |
+| Kiwen Suwi and XKCD | 44/48 | 6/48 | 40/48 |
+| Held-out Chessboart | 23/24 | 21/24 | 24/24 |
+| **All exact boards** | **123/155** | **89/155** | **145/155** |
+| Exact-board failure rate | 20.6% | 42.6% | 6.5% |
+| Missed or rejected | 23 | 40 | 0 |
+| Wrong, warned | 9 | 10 | 10 |
+| Wrong, passed confidence | 0 | 16 | 0 |
+| Tile accuracy with known bounds | 99.1% | 94.7% | 99.8% |
+| Board-free inputs rejected | 25/25 | 25/25 | 25/25 |
 
-![Chess.com Italian Game, labeled rank by rank](examples/chesscom.gif)
+| Measure | Fenshot 0.1.6 | Tile CNN 0.1.0 | Tile CNN 0.2.0 |
+| --- | ---: | ---: | ---: |
+| 64-tile inference, median / p95 | 66.1 / 105.8 ms | 33.8 / 52.4 ms | 19.8 / 32.7 ms |
+| Full scan, median / p95 | 362.5 / 1580.2 ms | 242.7 / 943.2 ms | 124.9 / 460.9 ms |
+| ONNX weights | 1289 kB | 428 kB | 310 kB |
 
-![Same Chess.com board with every occupied square labeled](examples/chesscom.png)
+On an Apple M3, v0.2.0 was faster on 147/155 paired full scans against Fenshot. The median speedup of the per-image pairs was 2.84× for the full scan and 3.28× for inference.
 
-The next board is the same position on Lichess, photographed with Black at the bottom. The labels are the pieces as they appear. All 64 match. The worker then rotates the placement so the FEN has White's back rank at the bottom.
+![Warm p50 and p95 for inference and full scan, with one point per paired full scan](benchmark.png)
 
-![Lichess Italian Game from Black's side](examples/lichess-black.png)
+![Board failure rates, missed boards, flagged wrong reads and unflagged wrong reads by model](accuracy.png)
 
-A printed diagram from the reference set, with hatched squares. All 64 match.
+### How to read the numbers
 
-![Printed chess diagram](examples/book.png)
+- **Exact placement** requires all 64 squares to match after orientation. A missed or rejected board, wrong orientation, or single wrong piece counts as a failure.
+- **Wrong, passed confidence** counts incorrect plausible boards that the worker would present without a low-confidence warning. A high softmax score is the model's confidence in a class. It can be wrong.
+- **Tile accuracy with known bounds** runs the model on the ground-truth crop when bounds exist. It scores screenshot-order labels before orientation. The JSON also includes the full scan's result, confidence and mismatched squares.
+- **Warm inference** times one 64-tile tensor batch with no crop extraction or decoding. **Full scan** starts at the grayscale image and includes search, candidate crops, CNN calls and orientation. Both exclude file decode, WASM/model startup, browser rendering and Stockfish.
+- Both packages see the same images, including the same proposed-board algorithm in the full scan. Fenshot uses its own tile extraction and decoder for the full scan. The inference comparison uses the same pre-cropped tensor for all three models. The benchmark warms the sessions and varies run order for each input. Each paired full scan uses one sample per labeled screenshot. The per-image JSON retains every timing sample.
+- **Upstream** contains ten PNG screenshots and print diagrams plus one grayscale fixture. Some show the same game position. **Familiar** and **prior weak** rerun the v0.1.0 synthetic cases. Monarchy and Minimal Warmth were held out of v0.1.0 and are in v0.2.0 training. **Style regression** uses Kiwen Suwi and XKCD. Both appear in the Fenshot training asset list and entered the final v0.2.0 training set after the first candidate struggled on them. **Held-out** uses Chessboart, which remains outside Tile CNN training and is absent from Fenshot’s published asset list. These three styles have 24 rendered boards each, across six treatments and two orientations. [Upstream training asset list](https://github.com/scoriiu/fenshot/blob/c7c2255e26ddeab5dcc785916ebdb27b33ee6aed/tools/tile-classifier/download-assets.ts)
+- The 25 negative controls include one upstream screenshot without a board, empty checkerboards, and generated interface grids. Model file sizes count ONNX weights only. Results describe these inputs and this machine.
 
-Minimal Warmth was left out of training. On this board, 63 squares match. The white king on e1 is called a black king. That score is 0.996, so it clears the 0.7 review line. The gold box is the wrong square. Across 24 boards from Monarchy and Minimal Warmth, 5 match exactly. Fenshot matches none of those 24. On familiar piece sets the count is 46 of 48 for this network and 45 of 48 for Fenshot. Both are exact on all 11 reference screenshots. Median warm inference on the test machine is 55.8 ms for this network and 105.7 ms for Fenshot.
+## Sample reads
 
-![Minimal Warmth board. The gold box is a white king read as black.](examples/minimal-warmth.png)
+![Detector overlays for three different screenshots, including a hard case](examples.png)
 
-Inside the site, on a Horsey set. Thirty-two pieces, and none were marked for review.
+The video starts both clocks together and freezes each clock at its recorded time. The video replays the sequentially measured scans at one-fifth speed so the stop times are visible. These examples illustrate the results in the full benchmark.
 
-![Screenshot detection in the site, Horsey pieces](demo.png)
+| Screenshot | Fenshot 0.1.6 | Tile CNN 0.2.0 |
+| --- | ---: | ---: |
+| Lichess, looking from Black’s side (`lichess-italian-black.png`) | 64/64 in 148.4 ms | 64/64 in 102.1 ms |
+| Minimal Warmth (`lichess-minimal-warmth-10`) | rejected in 759.5 ms | 64/64 in 124.4 ms |
+| Small Chessboart JPEG (`lichess-chessboart-small-jpeg-3.png`) | 64/64 in 154.4 ms | 64/64 in 174.9 ms |
+| XKCD, flagged color error (`lichess-xkcd-highlighted-4.png`) | 64/64 in 317.1 ms | 63/64, review flagged in 297.0 ms |
 
-## Try it
+Tile CNN took longer on the small Chessboart JPEG. In the XKCD example it flagged the read for review and got `h6` wrong (`P` instead of `p`). The red overlay uses the known labels to show the error. Across the XKCD cohort Fenshot got 20/24 boards exactly right and Tile CNN got 16/24.
 
-`npm ci`, then `npm run dev`. Open `/position`, choose **Screenshot**, and drop a full 2D board. **Screenshot detection** shows the bounds and the square labels. Use **Correct orientation** when a position with no pawns leaves the camera side ambiguous.
+In the site, open **Screenshot detection** to inspect the box around each piece. If the side at the bottom was inferred incorrectly, use **Correct orientation**.
+
+The browser build read all 64 squares correctly in each of these three uploads. The screenshots show the site's per-square confidence readout.
+
+[![Lichess position from Black’s side, with the white knight on f3 selected](demo.png)](demo.png)
+
+[Minimal Warmth, white king on e1](examples/minimal-warmth.png) · [Printed diagram, black pawn on h6](examples/book.png)
 
 ## Reproduce
 
-From the repository root, with an npm install and Python 3.11:
+Run from the repository root. The established model ships in the package. Train separately if you want a new checkpoint.
 
 ```sh
+npm ci
 python3.11 -m venv /tmp/chess-vision-env
 /tmp/chess-vision-env/bin/pip install -r packages/chess-tile-cnn/training/requirements.txt
 node packages/chess-tile-cnn/training/fetch-themes.mjs /tmp/chess-vision-themes
 /tmp/chess-vision-env/bin/python packages/chess-tile-cnn/training/train.py \
-  --device mps --themes /tmp/chess-vision-themes \
-  --output packages/chess-tile-cnn/model/chess-tile-cnn-v1.onnx \
-  --samples 196608 --epochs 12 --seed 2147
+  --device mps --themes /tmp/chess-vision-themes --output /tmp/chess-tile-cnn-trained.onnx \
+  --samples 262144 --epochs 16 --seed 6084
+```
 
+Use `--device cpu` without Apple Metal. Floating-point results can vary by device. The file hashes in the benchmark identify the exact weights used.
+
+```sh
 git clone https://github.com/scoriiu/fenshot.git /tmp/chess-vision-reference
 git -C /tmp/chess-vision-reference checkout c7c2255e26ddeab5dcc785916ebdb27b33ee6aed
+git show 8daa98e:packages/chess-tile-cnn/model/chess-tile-cnn-v1.onnx > /tmp/chess-tile-cnn-v1.onnx
 npm run benchmark:vision -- \
   --fixtures /tmp/chess-vision-reference/packages/fenshot/tests/fixtures \
-  --themes /tmp/chess-vision-themes
+  --themes /tmp/chess-vision-themes \
+  --legacy /tmp/chess-tile-cnn-v1.onnx \
+  --images-dir /tmp/chess-vision-benchmark-images
 npm run test:vision
 ```
 
-Use `--device cpu` when the machine has no Apple Metal. Seeds are fixed. Floating-point results can still differ by device. The published file is the one measured above.
-
-Piece art comes from the site and from Lichess at [92da3a1](https://github.com/lichess-org/lila/tree/92da3a134970547e9664326c7e21bc873e40f9d7/public/piece). The fetched art stays out of the npm tarball. The baseline model is the [Fenshot 0.1.6](https://www.npmjs.com/package/@scoriiu/fenshot/v/0.1.6) weight file. Reference images are the [upstream fixtures](https://github.com/scoriiu/fenshot/tree/c7c2255e26ddeab5dcc785916ebdb27b33ee6aed/packages/fenshot/tests/fixtures).
+The v0.1.0 ONNX file is also in the original [release tarball](https://github.com/advayc/chess-classifier/releases/tag/chess-tile-cnn-v0.1.0). Piece art comes from this site's themes and Lichess at [revision 92da3a1](https://github.com/lichess-org/lila/tree/92da3a134970547e9664326c7e21bc873e40f9d7/public/piece). The npm tarball contains the trained weights and JavaScript API. The fetched sprites stay outside the package.
 
 ```sh
-/tmp/chess-vision-env/bin/pip install matplotlib==3.11.2
+/tmp/chess-vision-env/bin/pip install matplotlib==3.11.2 onnxruntime==1.32.0
 /tmp/chess-vision-env/bin/python scripts/vision/figures.py
+/tmp/chess-vision-env/bin/python scripts/vision/demo.py --images-dir /tmp/chess-vision-benchmark-images \
+  --case lichess-italian-black.png 'Lichess, looking from Black’s side' \
+  --case lichess-minimal-warmth-10 'Minimal Warmth' \
+  --case lichess-chessboart-small-jpeg-3.png 'Small Chessboart JPEG' \
+  --case lichess-xkcd-highlighted-4.png 'XKCD, flagged color error'
+/tmp/chess-vision-env/bin/python scripts/vision/diagrams.py \
+  --images-dir /tmp/chess-vision-benchmark-images --image lichess-italian-black.png
 (cd docs/vision && tectonic report.tex)
 ```

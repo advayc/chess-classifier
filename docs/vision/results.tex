@@ -1,13 +1,24 @@
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
-Set & \multicolumn{2}{c}{Exact boards} & \multicolumn{2}{c}{Squares right} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
- & Fenshot & Tile CNN & Fenshot & Tile CNN \\
+Exact placement & Fenshot 0.1.6 & Tile CNN 0.1.0 & Tile CNN 0.2.0 \\
 \midrule
-Reference screenshots & 11/11 & 11/11 & 704 & 704 \\
-Familiar piece themes & 45/48 & 46/48 & 3068 & 3069 \\
-Piece sets outside training & 0/24 & 5/24 & 1462 & 1505 \\
+Upstream screenshots & 11/11 & 11/11 & 11/11 \\
+Familiar themes & 45/48 & 46/48 & 46/48 \\
+Prior weak themes & 0/24 & 5/24 & 24/24 \\
+Kiwen Suwi and XKCD & 44/48 & 6/48 & 40/48 \\
+Held-out Chessboart & 23/24 & 21/24 & 24/24 \\
+Incorrect or missed & 32 & 66 & 10 \\
+Incorrect, passed confidence check & 0 & 16 & 0 \\
+Non-board inputs rejected & 25/25 & 25/25 & 25/25 \\
 \bottomrule
 \end{tabular}
 
-Fenshot's weight file is 1.29 MB. Chess Tile CNN's file is 0.43 MB. On this machine the median warm inference time is 105.7 ms for Fenshot and 55.8 ms for Chess Tile CNN. A full scan, from the grayscale image through board detection, takes 424.3 ms and 299.3 ms.
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Latency (ms) & Fenshot 0.1.6 & Tile CNN 0.1.0 & Tile CNN 0.2.0 \\
+\midrule
+CNN, median / p95 & 66.1 / 105.8 & 33.8 / 52.4 & 19.8 / 32.7 \\
+Full scan, median / p95 & 362.5 / 1580.2 & 242.7 / 943.2 & 124.9 / 460.9 \\
+ONNX weights (kB) & 1289 & 428 & 310 \\
+\bottomrule
+\end{tabular}

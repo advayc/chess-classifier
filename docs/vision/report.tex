@@ -1,42 +1,182 @@
-\documentclass[10pt]{article}
-\usepackage[letterpaper,margin=0.79in]{geometry}
-\usepackage{graphicx,booktabs,hyperref}
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,graphicx,booktabs}
 \usepackage[dvipsnames]{xcolor}
-\hypersetup{colorlinks=true,urlcolor=MidnightBlue}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks=true,linkcolor=MidnightBlue,urlcolor=MidnightBlue]{hyperref}
+\hypersetup{pdftitle={BetterTile -- Chessboard recognition from screenshots}}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{5pt}
+\setlength{\parskip}{6pt}
+\input{results.tex}
+
 \begin{document}
 
-{\small\scshape BetterTile 0.2.0}\par\medskip
-{\LARGE\bfseries Reading chess screenshots with a CNN}\par\medskip
+{\small\sffamily\bfseries TECHNICAL REPORT \enspace / \enspace BETTERTILE 0.2.0}\par\smallskip
+{\Huge\bfseries Chessboard recognition\\from screenshots}\par\medskip
 
-The screenshot worker gives the network 64 grayscale tiles of $32\times32$ pixels. In the benchmarked configuration, Fenshot proposed the board bounds (the application now uses BetterTile's own finder). The network scores each tile as empty or one of twelve pieces. The worker uses those scores to assemble a placement and flag squares for review. The user confirms the orientation and side to move before starting Stockfish.
+\textbf{Summary.} BetterTile 0.2.0 recovered the exact piece placement on
+145 of 155 boards (93.5\%) in the release benchmark, compared with 123
+(79.4\%) for Fenshot 0.1.6 and 89 (57.4\%) for BetterTile 0.1.0. Its
+median paired full-scan speedup over Fenshot was $2.84\times$. The
+current app uses BetterTile's own board finder and recovered 146 of
+155 boards (94.2\%) in a separate accuracy run.
 
-\begin{center}
-\includegraphics[width=0.9\linewidth]{pipeline.png}
-\end{center}
+\section{Recognition pipeline}
 
-\section*{How the network works}
+BetterTile is the name of the chess-square classifier. The application
+first locates an axis-aligned $8\times8$ board, then samples the region into
+64 grayscale tiles of $32\times32$ pixels. The classifier scores each tile
+as empty or as one of twelve piece and color combinations. The decoder
+assembles the labels, infers orientation from pawns, and marks uncertain
+squares for review before the user confirms the position. Piece placement
+is the first field of FEN. Side to move, castling rights, and en passant
+require game context.
 
-A $5\times5$ convolution with stride two produces 16 features at $16\times16$. Three $3\times3$ convolutions produce 24, 40, and 56 maps. Two max pools reduce the grid to $4\times4$. A 48-unit dense layer feeds a 13-way softmax. Training uses cross-entropy with 0.02 label smoothing on rendered tiles with varied piece art, crops, lighting, and backgrounds. WebAssembly runs the released ONNX weights locally.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.96\linewidth]{pipeline.png}
+\caption{Screenshot-to-placement workflow, from board localization and tile
+sampling to the per-square predictions shown for review.}
+\label{fig:pipeline}
+\end{figure}
 
-\begin{center}
-\includegraphics[width=\linewidth]{architecture.png}
-\end{center}
+\subsection{Model and training}
+
+The convolutional network begins with a stride-two $5\times5$ filter bank
+with 16 output channels. Three $3\times3$ layers produce 24, 40, and 56
+channels. Batch normalization and ReLU follow each convolution. Two
+max-pooling stages reduce the final grid to $4\times4$. A 48-unit dense
+layer feeds the 13-class softmax. Training uses cross-entropy with 0.02
+label smoothing on rendered tiles that vary piece art, framing, lighting,
+background, and annotations. The released ONNX weights run locally in
+the browser through ONNX Runtime Web. Figure~\ref{fig:model} traces a
+knight tile through the released model.
 
 \newpage
-\section*{Accuracy and warm latency}
+\section{Release benchmark and accuracy}
 
-{\small\input{results.tex}\par}
+The benchmark used 155 labeled boards and 25 board-free controls. An
+exact read requires the correct orientation and all 64 labels. A missed
+board or any incorrect square counts as a failure. Tile accuracy with
+known bounds measures 145 supplied crops before orientation. All three
+full-scan configurations used Fenshot's board proposal algorithm.
+Fenshot used its own tile extraction and decoding for its full scans.
 
-\begin{center}
-\includegraphics[width=0.94\linewidth]{benchmark.png}
-\end{center}
+\begin{table}[!ht]
+\centering
+\caption{Release benchmark accuracy by input group and confidence outcome.}
+\label{tab:accuracy}
+\small\accuracyresults
+\end{table}
 
-A board matches when all 64 labels agree after orientation. The reference suite contains ten screenshots and diagrams plus a grayscale fixture. Monarchy, Minimal Warmth, Kiwen Suwi, and XKCD entered v0.2.0 training after earlier misreads. Chessboart remains held out. Tile CNN failed on 10 of 155 boards (6.5\%), versus 32 for Fenshot (20.6\%). Eight Tile CNN failures came from XKCD. Fenshot read 20 of 24 XKCD boards exactly, and Tile CNN read 16. A separate set tests board-free inputs.
+BetterTile 0.2.0 recovered 22 more boards than Fenshot and 56 more than
+BetterTile 0.1.0. Monarchy and Minimal Warmth accounted for a 24-board
+gain over Fenshot. XKCD accounted for eight of the ten v0.2.0 failures.
+On XKCD alone, Fenshot read 20 of 24 boards exactly and BetterTile 0.2.0
+read 16. All ten v0.2.0 errors were flagged.
 
-All runs use one WebAssembly thread on an Apple M3. Inference uses identical pre-cropped batches. The full scan starts from grayscale and includes detecting the board, reading candidate crops, and resolving orientation. Timing excludes startup, image decode, and rendering. Incorrect reads can clear the confidence check. See the \href{https://github.com/advayc/chess-classifier/blob/chess-tile-cnn-v0.2.0/docs/vision/benchmark.json}{per-image results} for failures and timings by input.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.96\linewidth]{accuracy.png}
+\caption{Exact-board failure rates by cohort and the associated review outcomes.}
+\label{fig:accuracy}
+\end{figure}
 
-In a separate preprocessing benchmark, the updated sampler reduced median extraction time from 1.72 to 0.78 ms across 154 crops. Both versions emitted bit-identical tensors.\par
+Monarchy, Minimal Warmth, Kiwen Suwi, and XKCD informed the choice of
+training styles. The corresponding scores measure regression performance.
+Chessboart was held out of BetterTile training and represents one unseen
+style. These cohorts include rendered variants, and some reference
+fixtures show the same position.
+
+\newpage
+\section{Latency and model size}
+
+Warm runs used one WebAssembly thread on an Apple M3. Inference timed
+one identical, pre-cropped batch of 64 tiles. A full scan started at the
+grayscale image and included board proposals, candidate crops, inference,
+and orientation. Timings exclude model startup, image decoding, rendering,
+and Stockfish.
+
+\begin{table}[!ht]
+\centering
+\caption{Warm release timings and ONNX model sizes. The 95th percentile is
+reported as p95.}
+\label{tab:latency}
+\small\latencyresults
+\end{table}
+
+BetterTile 0.2.0 was faster than Fenshot on 147 of 155 paired full scans
+and faster than BetterTile 0.1.0 on 135 of 155. The median \emph{per-image}
+speedups were $2.84\times$ and $1.68\times$, respectively. Its 310~kB
+weights were about 76\% smaller than Fenshot's and 28\% smaller than the
+prior BetterTile release.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.98\linewidth]{benchmark.png}
+\caption{Warm batch inference, full-scan latency, and per-image full-scan
+comparison against Fenshot. Points below the diagonal favor BetterTile.}
+\label{fig:latency}
+\end{figure}
+
+\subsection{Tile extraction follow-up}
+
+A separate preprocessing benchmark compared two samplers on 154 detected
+crops. Median extraction time fell from 1.72~ms to 0.78~ms, and p95 fell
+from 3.39~ms to 1.66~ms. The two samplers produced bit-identical input
+tensors. Table~\ref{tab:latency} reports the original release timings.
+
+\newpage
+\section{Current application and review outcomes}
+
+The current code uses BetterTile's own board finder. A separate Node CPU
+run evaluated the same suite for accuracy. Table~\ref{tab:finder} shows
+what the review check surfaced alongside each exact-placement result.
+The historical timing comparison in Table~\ref{tab:latency} applies to
+the release setup.
+
+\begin{table}[!ht]
+\centering
+\caption{Current board-finder outcomes on the labeled boards and
+board-free controls.}
+\label{tab:finder}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Outcome & Count \\
+\midrule
+Exact, no review flag & 106 \\
+Exact, flagged for review & 40 \\
+Wrong, flagged for review & 9 \\
+Wrong, unflagged & 0 \\
+Missed or rejected labeled board & 0 \\
+\textbf{Total exact} & \textbf{146/155} \\
+Board-free inputs rejected & 25/25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The review flag identified all nine wrong placements for inspection and also
+appeared on 40 correct placements. Zero unflagged errors and zero false
+board detections describe this suite. Confidence scores still require
+human judgment on unfamiliar inputs.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.96\linewidth]{architecture.png}
+\caption{Activations from the released weights for one knight tile, with
+selected convolutional feature maps and the three highest output scores.}
+\label{fig:model}
+\end{figure}
+
+\subsection{Software names and reproducibility}
+
+Use \textbf{BetterTile} in prose. The classifier is published as
+\texttt{@advayc/chess-tile-cnn} on npm and as \texttt{@advayc/bettertile}
+in the v0.2.0 release tarball. The current board finder lives in the
+repository's \texttt{packages/bettertile} source. The
+\href{https://github.com/advayc/chess-classifier/tree/main/docs/vision}{benchmark documentation}
+lists the inputs, per-image results, and commands to reproduce the runs.
 
 \end{document}

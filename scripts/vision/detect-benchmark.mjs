@@ -83,7 +83,7 @@ for (const scene of negatives) {
   if (read?.reliable) rejected.readAsReliableBoard++
 }
 times.sort((a, b) => a - b)
-const total = Object.values(groups).reduce((sum, g) => ({ total: sum.total + g.total, exact: sum.exact + g.exact }), { total: 0, exact: 0 })
+const total = Object.values(groups).reduce((sum, g) => ({ total: sum.total + g.total, exact: sum.exact + g.exact + g.exactFlagged }), { total: 0, exact: 0 })
 const result = {
   note: 'Own board finder (packages/bettertile/detect.js) on the benchmark.mjs scene set. Accuracy only. Latency here is Node on this machine and is not comparable with the published Apple M3 numbers.',
   groups, all: total, negativeControls: rejected,

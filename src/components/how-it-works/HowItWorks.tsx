@@ -201,9 +201,9 @@ export function HowItWorks() {
             BetterTile matched 145 of 155 boards exactly.
           </p>
           <p className="how-links">
-            <a href="/docs/bettertile-report.pdf">LaTeX report (PDF)</a>
+            <a href="/docs/bettertile-report.pdf">BetterTile technical report (PDF)</a>
             {' · '}
-            <a href="https://github.com/advayc/chess-classifier/tree/feat/chess-tile-cnn/docs/vision">Benchmark notes</a>
+            <a href="https://github.com/advayc/chess-classifier/tree/main/docs/vision">Benchmark notes</a>
             {' · '}
             <a href="https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-bettertile-0.2.0.tgz">@advayc/bettertile</a>
           </p>

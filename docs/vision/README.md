@@ -1,8 +1,10 @@
 # BetterTile benchmarks
 
-[Model on Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier) · [Watch the timed comparison](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4) · [Install the Node package](../../packages/bettertile) · [Short report (PDF)](report.pdf) · [Per-image data](benchmark.json)
+[Model on Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier) · [Watch the timed comparison](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4) · [Install the Node package](../../packages/bettertile) · [Technical report (PDF)](report.pdf) · [Per-image data](benchmark.json)
 
 [![Fenshot and BetterTile stop their clocks after reading the same Chess.com screenshot](demo-poster.png)](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4)
+
+BetterTile is the classifier name. The v0.2.0 classifier is published as `@advayc/chess-tile-cnn` on npm and installs as `@advayc/bettertile` from the release tarball. The application uses a board finder from this repository.
 
 ## What the network reads
 
@@ -89,6 +91,10 @@ The browser build read all 64 squares correctly in each of these three uploads. 
 
 [Minimal Warmth, white king on e1](examples/minimal-warmth.png) · [Printed diagram, black pawn on h6](examples/book.png)
 
+## Current board finder
+
+The current app uses BetterTile's own finder. In a separate Node CPU run on the same suite, 146/155 boards were exact. Of those, 106 were unflagged and 40 were flagged for review. All nine wrong placements were flagged, and the finder rejected all 25 board-free inputs. The release timing comparison describes the earlier Fenshot-based setup.
+
 ## Reproduce
 
 Run from the repository root. The established model ships in the package. Train separately if you want a new checkpoint.
@@ -103,7 +109,7 @@ node packages/bettertile/training/fetch-themes.mjs /tmp/chess-vision-themes
   --samples 262144 --epochs 16 --seed 6084
 ```
 
-> Historical note: the tables, figures, and video here compare v0.2.0 with Fenshot 0.1.6. The application no longer uses Fenshot. Fixtures and the baseline still come from its MIT-licensed repository; see [NOTICES.md](NOTICES.md) (also served at `/third-party-notices.txt`). Reproducing the comparison needs `npm install --no-save @scoriiu/fenshot@0.1.6`. Current-finder results are in the root README.
+> Historical note: the tables, figures, and video here compare v0.2.0 with Fenshot 0.1.6. The application no longer uses Fenshot. Fixtures and the baseline still come from its MIT-licensed repository; see [NOTICES.md](NOTICES.md) (also served at `/third-party-notices.txt`). Reproducing the comparison needs `npm install --no-save @scoriiu/fenshot@0.1.6`.
 
 Use `--device cpu` without Apple Metal. Floating-point results can vary by device. The file hashes in the benchmark identify the exact weights used.
 
@@ -116,6 +122,9 @@ npm run benchmark:vision -- \
   --themes /tmp/chess-vision-themes \
   --legacy /tmp/chess-tile-cnn-v1.onnx \
   --images-dir /tmp/chess-vision-benchmark-images
+node scripts/vision/detect-benchmark.mjs \
+  --fixtures /tmp/chess-vision-reference/packages/fenshot/tests/fixtures \
+  --themes /tmp/chess-vision-themes
 npm run test:vision
 ```
 
@@ -132,4 +141,5 @@ The v0.1.0 ONNX file is also in the original [release tarball](https://github.co
 /tmp/chess-vision-env/bin/python scripts/vision/diagrams.py \
   --images-dir /tmp/chess-vision-benchmark-images --image chesscom-italian-white.png
 (cd docs/vision && tectonic report.tex)
+cp docs/vision/report.pdf public/docs/bettertile-report.pdf
 ```

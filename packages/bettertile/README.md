@@ -10,7 +10,7 @@ The released ONNX weights and model card are also available on [Hugging Face](ht
 npm install https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-bettertile-0.2.0.tgz
 ```
 
-The tarball installs as `@advayc/bettertile`. It includes ESM entry points, TypeScript declarations, and the tested weights. The same classifier is on npm as `@advayc/chess-tile-cnn` 0.2.0.
+The tarball installs as `@advayc/bettertile`. It includes ESM entry points, TypeScript declarations, and the tested weights. BetterTile is the classifier name. npm publishes the same v0.2.0 classifier as `@advayc/chess-tile-cnn`.
 
 > The board finder (`findBoards`, `readBoard`, `readRegion`, `orientPlacement`) is in this repository's source and is used by the web app. It is not in the published 0.2.0 tarball or npm package. Install the repository source to use it.
 

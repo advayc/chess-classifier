@@ -21,9 +21,9 @@ MODELS = [BASELINE, "chessTileCnnV1", CURRENT]
 LABELS = ["Fenshot 0.1.6", "BetterTile 0.1.0", "BetterTile 0.2.0"]
 COLORS = ["#444441", "#8a8a84", "#b42318"]
 COHORTS = {
-    "reference": "Upstream screenshots",
+    "reference": "Upstream fixtures",
     "familiar": "Familiar themes",
-    "prior-hard": "Prior weak themes",
+    "prior-hard": "Monarchy and Minimal Warmth",
     "style-regression": "Kiwen Suwi and XKCD",
     "unseen": "Held-out Chessboart",
 }
@@ -34,7 +34,7 @@ for otf in ("Inter-Regular.otf", "Inter-Bold.otf", "Inter-Medium.otf", "Inter-Se
     if path.exists():
         font_manager.fontManager.addfont(str(path))
 plt.rcParams.update({
-    "font.family": "Inter", "font.size": 10, "text.color": INK,
+    "font.family": ["Inter", "DejaVu Sans"], "font.size": 10, "text.color": INK,
     "figure.facecolor": PAPER, "axes.facecolor": PAPER, "axes.titlecolor": INK,
     "axes.labelcolor": MUTED, "axes.edgecolor": GRID, "grid.color": GRID,
     "xtick.color": MUTED, "ytick.color": MUTED, "axes.spines.top": False,
@@ -137,7 +137,7 @@ def latency(results):
     ticks = [t for t in (20, 50, 100, 200, 500, 1000, 2000, 5000) if left < t < right]
     paired.spines["left"].set_visible(True)
     paired.set(xscale="log", yscale="log", xlim=(left, right), ylim=(left, right),
-               xlabel="Fenshot scan (ms, log scale)", ylabel="BetterTile 0.2.0 scan (ms)")
+               xlabel="Fenshot scan (ms, log scale)", ylabel="BetterTile 0.2.0 scan (ms, log scale)")
     paired.set_xticks(ticks)
     paired.set_yticks(ticks)
     for axis in (paired.xaxis, paired.yaxis):
@@ -171,19 +171,24 @@ def write_results(results):
         rows.append((label, *(f"{score['exactBoards']}/{score['boards']}" for score in scores)))
     totals = [results["aggregate"][model]["all"] for model in MODELS]
     rows.extend([
-        ("Incorrect or missed", *(score["failedBoards"] for score in totals)),
-        ("Incorrect, passed confidence check", *(score["wrongAccepted"] for score in totals)),
+        ("All exact boards", *(f"\\textbf{{{score['exactBoards']}/{score['boards']}}}" for score in totals)),
+        ("Exact-board failure rate", *(f"{score['failedRate']:.1%}".replace("%", r"\%") for score in totals)),
+        ("Missed or rejected", *(score["missed"] for score in totals)),
+        ("Wrong, flagged for review", *(score["wrongFlagged"] for score in totals)),
+        ("Wrong, unflagged", *(score["wrongAccepted"] for score in totals)),
+        ("Tile accuracy with known bounds", *(f"{score['fixedTilesCorrect'] / (64 * score['fixedBoards']):.1%}".replace("%", r"\%") for score in totals)),
         ("Non-board inputs rejected", *(f"{results['aggregate'][model]['negativesRejected']}/{len(results['negativeControls'])}"
                                          for model in MODELS)),
     ])
-    lines = tex_table(r"Exact placement & Fenshot 0.1.6 & BetterTile 0.1.0 & BetterTile 0.2.0", rows)
-    lines.append("")
+    lines = [r"\newcommand{\accuracyresults}{%"] + tex_table(r"Exact placement & Fenshot 0.1.6 & BetterTile 0.1.0 & BetterTile 0.2.0", rows)
+    lines.extend(["}", "", r"\newcommand{\latencyresults}{%"])
     timings = results["latency"]
     sizes = results["models"]
-    lines += tex_table(r"Latency (ms) & Fenshot 0.1.6 & BetterTile 0.1.0 & BetterTile 0.2.0", [
+    lines += tex_table(r"Measure & Fenshot 0.1.6 & BetterTile 0.1.0 & BetterTile 0.2.0", [
         (label, *(f"{timings[model][key]['p50Ms']:.1f} / {timings[model][key]['p95Ms']:.1f}" for model in MODELS))
-        for label, key in [("CNN, median / p95", "inference"), ("Full scan, median / p95", "fullScan")]
+        for label, key in [("64-tile inference (ms), median / p95", "inference"), ("Full scan (ms), median / p95", "fullScan")]
     ] + [("ONNX weights (kB)", *(f"{sizes[model]['bytes'] / 1000:.0f}" for model in MODELS))])
+    lines.append("}")
     (ROOT / "results.tex").write_text("\n".join(lines) + "\n")
 
 

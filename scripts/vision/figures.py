@@ -10,15 +10,16 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, NullLocator, PercentFormatter
 
 ROOT = Path(__file__).resolve().parents[2] / "docs/vision"
-PAPER = "#faf9f6"
-INK = "#191919"
-MUTED = "#55514d"
-GRID = "#d7d3cd"
+FONT_DIR = Path(__file__).resolve().parents[2] / "out/vision/fonts"
+PAPER = "#f7f7f5"
+INK = "#111111"
+MUTED = "#6b6b67"
+GRID = "#e4e4e0"
 BASELINE = "fenshot"
 CURRENT = "chessTileCnn"
 MODELS = [BASELINE, "chessTileCnnV1", CURRENT]
 LABELS = ["Fenshot 0.1.6", "Tile CNN 0.1.0", "Tile CNN 0.2.0"]
-COLORS = ["#4c4b49", "#77736e", "#a32732"]
+COLORS = ["#444441", "#8a8a84", "#b42318"]
 COHORTS = {
     "reference": "Upstream screenshots",
     "familiar": "Familiar themes",
@@ -27,8 +28,13 @@ COHORTS = {
     "unseen": "Held-out Chessboart",
 }
 
+from matplotlib import font_manager
+for otf in ("Inter-Regular.otf", "Inter-Bold.otf", "Inter-Medium.otf", "Inter-SemiBold.otf"):
+    path = FONT_DIR / otf
+    if path.exists():
+        font_manager.fontManager.addfont(str(path))
 plt.rcParams.update({
-    "font.family": "DejaVu Sans", "font.size": 10, "text.color": INK,
+    "font.family": "Inter", "font.size": 10, "text.color": INK,
     "figure.facecolor": PAPER, "axes.facecolor": PAPER, "axes.titlecolor": INK,
     "axes.labelcolor": MUTED, "axes.edgecolor": GRID, "grid.color": GRID,
     "xtick.color": MUTED, "ytick.color": MUTED, "axes.spines.top": False,
@@ -37,8 +43,8 @@ plt.rcParams.update({
 
 
 def header(figure, title, subtitle):
-    figure.text(0.045, 0.93, title, weight="bold", fontsize=21)
-    figure.text(0.045, 0.865, subtitle, color=MUTED, fontsize=10.5)
+    figure.text(0.045, 0.93, title, weight="bold", fontsize=20)
+    figure.text(0.045, 0.865, subtitle, color=MUTED, fontsize=10)
 
 
 def save(figure, filename):

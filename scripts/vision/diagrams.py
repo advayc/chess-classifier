@@ -11,7 +11,7 @@ from onnx import TensorProto, helper
 from PIL import Image, ImageDraw, ImageOps
 
 from demo import (
-    DOCS, ROOT, BG, EDGE, ACCENT, INK, MUTED, SIZE,
+    DOCS, ROOT, BG, EDGE, ACCENT, INK, MUTED, SIZE, RED,
     header, prepare_case, squares, text, view,
 )
 
@@ -50,13 +50,13 @@ def plate(draw, center, y, width, depth, thick, map_values=None, grayscale=False
     # All four corners use the same parallel projection. Draw far plates first.
     left, right = center - width / 2, center + width / 2
     pts = [(left, y), (center, y - depth), (right, y), (center, y + depth)]
-    draw.polygon([pts[0], pts[3], (center, y + depth + thick), (left, y + thick)], fill="#cbc6bf", outline="#807a71")
-    draw.polygon([pts[3], pts[2], (right, y + thick), (center, y + depth + thick)], fill="#a9a39b", outline="#807a71")
-    draw.polygon(pts, fill="#e9e5df", outline="#aaa39a")
+    draw.polygon([pts[0], pts[3], (center, y + depth + thick), (left, y + thick)], fill="#d8d8d4", outline="#9a9a94")
+    draw.polygon([pts[3], pts[2], (right, y + thick), (center, y + depth + thick)], fill="#b8b8b2", outline="#9a9a94")
+    draw.polygon(pts, fill="#efefeb", outline="#c4c4be")
     if map_values is None:
         return
     size = len(map_values)
-    start, end = ((247, 242, 238), (151, 39, 50)) if not grayscale else ((17, 22, 24), (240, 244, 237))
+    start, end = ((245, 245, 242), (180, 35, 24)) if not grayscale else ((20, 20, 20), (245, 245, 242))
 
     def point(u, v):
         return center + (u - v) * width / 2, y + (u + v - 1) * depth
@@ -67,7 +67,7 @@ def plate(draw, center, y, width, depth, thick, map_values=None, grayscale=False
             level = float(map_values[yy, xx])
             tint = tuple(round(a + (b - a) * level) for a, b in zip(start, end))
             draw.polygon([point(u, v), point(u + step, v), point(u + step, v + step), point(u, v + step)], fill=tint)
-    draw.line([*pts, pts[0]], fill="#817a71", width=1)
+    draw.line([*pts, pts[0]], fill="#9a9a94", width=1)
 
 
 def connector(draw, x0, x1, y):
@@ -84,8 +84,8 @@ def label(score):
 def architecture(pixels, probs, selected, layers, square):
     image = Image.new("RGB", (SIZE[0], 482), BG)
     draw = ImageDraw.Draw(image)
-    header(draw, "Inside the tile classifier", f"Square {square} · actual feature maps")
-    draw.line((48, 120, 1232, 120), fill=EDGE, width=2)
+    header(draw, "Inside the tile classifier", f"Square {square}")
+    draw.line((48, 112, 1232, 112), fill=EDGE, width=1)
     centers = [150, 371, 571, 766]
     dims = [
         ("32 × 32", "Grayscale tile"),
@@ -129,14 +129,14 @@ def pipeline(case, gray, index):
     draw = ImageDraw.Draw(image)
     header(draw, "Screenshot to position")
     columns = [
-        (48, "Find the board", "Fenshot proposes an axis-aligned grid"),
-        (453, "Read 64 tiles", "A batch of 32 × 32 grayscale inputs"),
-        (858, "Check the placement", "Orient the grid and flag uncertain squares"),
+        (48, "Find the board", "Locate the 8 × 8 grid"),
+        (453, "Read 64 tiles", "32 × 32 grayscale batch"),
+        (858, "Label the pieces", "Boxes on occupied squares"),
     ]
     for x, title, subtitle in columns:
-        draw.line((x + 17, 128, x + 357, 128), fill=EDGE, width=2)
-        text(draw, (x + 17, 158), title, 24, INK, True)
-        text(draw, (x + 17, 196), subtitle, 14, MUTED)
+        draw.line((x + 17, 118, x + 357, 118), fill=EDGE, width=1)
+        text(draw, (x + 17, 146), title, 22, INK, True)
+        text(draw, (x + 17, 182), subtitle, 14, MUTED)
     image.paste(view(source, model, (340, 330), True, labels=False), (65, 231))
     connector(draw, 425, 449, 394)
     connector(draw, 831, 854, 394)
@@ -150,11 +150,11 @@ def pipeline(case, gray, index):
     image.paste(ImageOps.colorize(thumbnail, "#181818", "#ffffff"), (x, y))
     for line in range(9):
         offset = line * size // 8
-        draw.line((x + offset, y, x + offset, y + size), fill="#9d9891", width=1)
-        draw.line((x, y + offset, x + size, y + offset), fill="#9d9891", width=1)
+        draw.line((x + offset, y, x + offset, y + size), fill="#b0b0aa", width=1)
+        draw.line((x, y + offset, x + size, y + offset), fill="#b0b0aa", width=1)
     rank, col = divmod(index, 8)
     draw.rectangle((x + col * size // 8, y + rank * size // 8, x + (col + 1) * size // 8, y + (rank + 1) * size // 8),
-                   outline=ACCENT, width=3)
+                   outline=RED, width=3)
     image.paste(view(source, model, (340, 330), True), (875, 231))
     image.save(DOCS / "pipeline.png", optimize=True)
 
@@ -173,14 +173,20 @@ def main():
     row = next(row for row in results["entries"] if row["name"] == args.image)
     case = prepare_case(row, args.images_dir)
     model = row["models"]["chessTileCnn"]
-    index = squares(model["rawPlacement"]).index("N")
+    # Prefer a white knight tile when present; otherwise any knight.
+    placement = squares(model["rawPlacement"])
+    try:
+        index = placement.index("N")
+    except ValueError:
+        index = next(i for i, label in enumerate(placement) if label.upper() == "N")
     oriented_index = 63 - index if model["orientation"] == "black" else index
     square = "abcdefgh"[oriented_index % 8] + str(8 - oriented_index // 8)
     gray = np.asarray(case[1]) @ [0.299, 0.587, 0.114]
     pixels = tile_pixels(gray, model["bounds"], index)
     probs, channels, layers = trace(args.model, pixels)
-    if LABELS[int(probs.argmax())] != "N":
-        raise ValueError("Tile trace differs from the recorded prediction")
+    predicted = LABELS[int(probs.argmax())]
+    if predicted.upper() != "N":
+        raise ValueError(f"Tile trace differs from the recorded prediction ({predicted})")
     architecture(pixels, probs, channels, layers, square)
     pipeline(case, gray, index)
 

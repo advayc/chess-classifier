@@ -10,18 +10,17 @@ import tempfile
 import wave
 
 import numpy as np
-
-from matplotlib import font_manager
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/vision"
+FONTS = ROOT / "out/vision/fonts"
 SIZE = (1280, 720)
 FPS = 30
 SLOWDOWN = 5
-BG, EDGE = "#faf9f6", "#d7d3cd"
-INK, MUTED = "#191919", "#55514d"
-BASELINE, ACCENT, RED = "#55514d", "#a32732", "#a32732"
+BG, EDGE = "#f7f7f5", "#e4e4e0"
+INK, MUTED = "#111111", "#6b6b67"
+BASELINE, ACCENT, RED = "#444441", "#b42318", "#b42318"
 MODELS = [
     ("fenshot", "Fenshot 0.1.6", BASELINE),
     ("chessTileCnn", "Chess Tile CNN 0.2.0", ACCENT),
@@ -30,9 +29,15 @@ MODELS = [
 
 @lru_cache
 def font(size, bold=False, mono=False):
-    family = "DejaVu Sans Mono" if mono else "DejaVu Sans"
-    weight = "bold" if bold else "normal"
-    return ImageFont.truetype(font_manager.findfont(font_manager.FontProperties(family=family, weight=weight)), size)
+    if mono:
+        path = FONTS / ("Inter-SemiBold.otf" if bold else "Inter-Medium.otf")
+    elif bold:
+        path = FONTS / "Inter-Bold.otf"
+    else:
+        path = FONTS / "Inter-Regular.otf"
+    if not path.exists():
+        path = FONTS / "InterVariable.ttf"
+    return ImageFont.truetype(str(path), size)
 
 
 def text(draw, point, label, size, color=INK, bold=False, mono=False, anchor=None):
@@ -45,14 +50,14 @@ def new_frame():
 
 
 def header(draw, title, subtitle=""):
-    text(draw, (48, 26), title, 42, bold=True)
+    text(draw, (48, 28), title, 36, bold=True)
     if subtitle:
-        text(draw, (50, 81), subtitle, 18, MUTED)
+        text(draw, (50, 76), subtitle, 16, MUTED)
 
 
 def footer(draw, line):
     draw.line((50, 660, 1230, 660), fill=EDGE, width=1)
-    text(draw, (50, 674), line, 15, MUTED)
+    text(draw, (50, 674), line, 14, MUTED)
 
 
 def squares(placement):
@@ -71,37 +76,52 @@ def view(source, model, size, done, *, labels=True, crop=None):
     if crop:
         offset_x, offset_y = crop[:2]
         source = source.crop(crop)
-    source = ImageOps.grayscale(source).convert("RGB")
     image = ImageOps.contain(source, size, Image.Resampling.LANCZOS)
-    canvas = Image.new("RGB", size, "#e9e6e1")
+    canvas = Image.new("RGB", size, "#ecece8")
     left, top = (size[0] - image.width) // 2, (size[1] - image.height) // 2
     canvas.paste(image, (left, top))
     if not done or not model["bounds"]:
         return canvas
     scale_x, scale_y = image.width / source.width, image.height / source.height
     bounds = model["bounds"]
-    x1, y1 = left + (bounds["x0"] - offset_x) * scale_x, top + (bounds["y0"] - offset_y) * scale_y
-    x2, y2 = left + (bounds["x1"] - offset_x) * scale_x, top + (bounds["y1"] - offset_y) * scale_y
+    x1 = left + (bounds["x0"] - offset_x) * scale_x
+    y1 = top + (bounds["y0"] - offset_y) * scale_y
+    x2 = left + (bounds["x1"] - offset_x) * scale_x
+    y2 = top + (bounds["y1"] - offset_y) * scale_y
     draw = ImageDraw.Draw(canvas)
-    draw.rectangle((x1, y1, x2, y2), outline=INK if model["exact"] else RED, width=2)
+    draw.rectangle((x1, y1, x2, y2), outline=RED if not model["exact"] else ACCENT, width=2)
     if not labels or not model["placement"]:
         return canvas
-    label_size = min(14, max(9, int((x2 - x1) / 28)))
+    cell_w, cell_h = (x2 - x1) / 8, (y2 - y1) / 8
+    label_size = min(13, max(9, int(min(cell_w, cell_h) / 4.2)))
     wrong = mismatch_indices(model)
     positions = squares(model["rawPlacement"])
+    face = font(label_size, True)
     for i, label in enumerate(positions):
         rank, file = divmod(i, 8)
         uncertain = model["confidences"][(7 - rank) * 8 + file] < 0.7
         if label == "1" and i not in wrong and not uncertain:
             continue
-        x = x1 + file * (x2 - x1) / 8
-        y = y1 + rank * (y2 - y1) / 8
-        color = RED if i in wrong else ACCENT if uncertain else "#252525"
-        draw.rectangle((x + 2, y + 2, x + (x2 - x1) / 8 - 2, y + (y2 - y1) / 8 - 2), outline=color, width=1)
-        tag = "∅" if label == "1" else f"{'w' if label.isupper() else 'b'}{label.upper()}"
-        draw.rectangle((x + 2, y + 2, x + 7 + draw.textlength(tag, font=font(label_size, True)),
-                        y + label_size + 6), fill="#fdfcf9")
-        text(draw, (x + 4, y + 2), tag, label_size, color, True)
+        x = x1 + file * cell_w
+        y = y1 + rank * cell_h
+        color = RED if i in wrong else ACCENT if uncertain else "#1a1a1a"
+        inset = max(1.5, min(cell_w, cell_h) * 0.04)
+        box = (x + inset, y + inset, x + cell_w - inset, y + cell_h - inset)
+        if uncertain and i not in wrong:
+            draw.rectangle(box, outline=color, width=1)
+            # dashed feel via corner ticks
+            tick = min(cell_w, cell_h) * 0.18
+            for ax, ay in ((box[0], box[1]), (box[2], box[1]), (box[0], box[3]), (box[2], box[3])):
+                draw.line((ax, ay, ax + (tick if ax == box[0] else -tick), ay), fill=color, width=2)
+                draw.line((ax, ay, ax, ay + (tick if ay == box[1] else -tick)), fill=color, width=2)
+        else:
+            draw.rectangle(box, outline=color, width=2)
+        tag = "—" if label == "1" else f"{'w' if label.isupper() else 'b'}{label.upper()}"
+        tw = draw.textlength(tag, font=face)
+        tag_h = label_size + 5
+        tag_w = tw + 8
+        draw.rectangle((box[0], box[1], box[0] + tag_w, box[1] + tag_h), fill=color)
+        text(draw, (box[0] + 4, box[1] + 1), tag, label_size, "#ffffff", True)
     return canvas
 
 
@@ -111,7 +131,7 @@ def status(model):
         "exact-flagged": ("64/64 correct · Check board", ACCENT),
         "missed": ("No board returned", ACCENT),
         "wrong-flagged": (f'{model["tilesCorrect"]}/64 correct · Check board', ACCENT),
-        "wrong-accepted": (f'{model["tilesCorrect"]} / 64 correct  •  confidence passed', RED),
+        "wrong-accepted": (f'{model["tilesCorrect"]}/64 correct · confidence passed', RED),
     }[model["outcome"]]
 
 
@@ -138,21 +158,21 @@ def race_frame(case, caption, elapsed):
     row, _, raw, outputs = case
     image, draw = new_frame()
     header(draw, caption)
-    draw.line((640, 110, 640, 642), fill=EDGE)
+    draw.line((640, 108, 640, 642), fill=EDGE)
     for side, (name, label, color) in enumerate(MODELS):
         x = 48 + side * 604
-        text(draw, (x, 101), label, 23, color, True)
+        text(draw, (x, 100), label, 20, color, True)
         model = row["models"][name]
         scan_ms = model["scanMs"]
         done = elapsed >= scan_ms
-        image.paste(outputs[name] if done else raw, (x, 139))
-        draw.line((x, 587, x + 580, 587), fill=EDGE, width=2)
+        image.paste(outputs[name] if done else raw, (x, 136))
+        draw.line((x, 584, x + 580, 584), fill=EDGE, width=2)
         if elapsed > 0:
-            draw.line((x, 587, x + 580 * min(elapsed / scan_ms, 1), 587), fill=color, width=3)
-        text(draw, (x, 599), f"{min(elapsed, scan_ms):.1f} ms", 38, color, True, True)
+            draw.line((x, 584, x + 580 * min(elapsed / scan_ms, 1), 584), fill=color, width=3)
+        text(draw, (x, 596), f"{min(elapsed, scan_ms):.1f} ms", 34, color, True, True)
         if done:
             result, status_color = status(model)
-            text(draw, (x + 580, 619), result, 16, status_color, True, anchor="ra")
+            text(draw, (x + 580, 614), result, 15, status_color, True, anchor="ra")
     footer(draw, "Measured scan replay at ⅕ speed")
     return image
 
@@ -163,19 +183,19 @@ def end_frame(results):
     headers = ("", "Fenshot", "Chess Tile CNN")
     columns = (50, 680, 965)
     for x, label in zip(columns, headers):
-        text(draw, (x, 164), label, 24, INK, True)
+        text(draw, (x, 164), label, 22, INK, True)
     rows = [
         ("Median full scan", [f'{results["latency"][key]["fullScan"]["p50Ms"]:.1f} ms' for key, _, _ in MODELS]),
         ("Exact boards", [f'{results["aggregate"][key]["all"]["exactBoards"]}/{results["aggregate"][key]["all"]["boards"]}' for key, _, _ in MODELS]),
     ]
     for i, (label, values) in enumerate(rows):
         y = 229 + i * 100
-        draw.line((50, y - 16, 1230, y - 16), fill=EDGE, width=2)
-        text(draw, (50, y + 4), label, 28, INK, True)
+        draw.line((50, y - 16, 1230, y - 16), fill=EDGE, width=1)
+        text(draw, (50, y + 4), label, 26, INK, True)
         for x, value, (_, _, color) in zip(columns[1:], values, MODELS):
-            text(draw, (x, y), value, 32, color, True, True)
+            text(draw, (x, y), value, 30, color, True, True)
     ratio = results["paired"]["fenshot"]["fullScan"]["medianSpeedup"]
-    text(draw, (50, 475), f"{ratio:.2f}× faster on the median paired scan", 38, ACCENT, True)
+    text(draw, (50, 475), f"{ratio:.2f}× faster on the median paired scan", 34, ACCENT, True)
     footer(draw, "github.com/advayc/chess-classifier/pull/3")
     return image
 
@@ -188,10 +208,10 @@ def gallery(cases, captions):
         row, source, _, _ = case
         x = 48 + index * 400
         model = row["models"]["chessTileCnn"]
-        text(draw, (x, 104), caption, 18, INK, True)
+        text(draw, (x, 104), caption, 16, INK, True)
         image.paste(view(source, model, (382, 340), True), (x, 140))
         label, color = status(model)
-        text(draw, (x, 506), label, 16, color, True)
+        text(draw, (x, 506), label, 15, color, True)
     return image
 
 
@@ -201,6 +221,7 @@ def music(path, duration):
     mix = np.zeros(round(rate * duration))
     beat = 60 / 96
     chords = [(45, 57, 60, 64, 67), (41, 57, 60, 64, 65), (48, 55, 59, 64, 67), (43, 55, 59, 62, 69)]
+
     def note(start, pitch, length, gain):
         offset = round(start * rate)
         size = min(round(length * rate), len(mix) - offset)
@@ -210,6 +231,7 @@ def music(path, duration):
         phase = 2 * np.pi * 440 * 2 ** ((pitch - 69) / 12) * t
         envelope = np.minimum(t / .018, 1) * np.exp(-t * 3 / length) * np.minimum((length - t) / .05, 1)
         mix[offset:offset + size] += gain * envelope * (np.sin(phase) + .19 * np.sin(2 * phase))
+
     for bar in range(int(duration / (beat * 4)) + 1):
         chord = chords[bar % len(chords)]
         for i, degree in enumerate((1, 3, 2, 4, 1, 2, 3, 4)):
@@ -255,28 +277,35 @@ def showcase_gif(case, caption, destination, poster):
     model = row["models"]["chessTileCnn"]
     board = overlays["chessTileCnn"]
     frames = []
-    for step in range(15):
-        image = Image.new("RGB", (800, 476), BG)
+    for step in range(16):
+        image = Image.new("RGB", (880, 520), BG)
         draw = ImageDraw.Draw(image)
-        text(draw, (26, 20), "Chess screenshot to position", 31, bold=True)
+        text(draw, (28, 22), "Chess screenshot to position", 28, bold=True)
         preview = raw.copy()
-        revealed = round(board.height * max(0, min((step - 2) / 8, 1)))
+        # Progressive detection: wipe in labeled board from top
+        revealed = round(board.height * max(0, min((step - 1) / 10, 1)))
         if revealed:
             preview.paste(board.crop((0, 0, board.width, revealed)), (0, 0))
-        preview.thumbnail((530, 362), Image.Resampling.LANCZOS)
-        image.paste(preview, (26, 75))
-        text(draw, (534, 146), "Chess Tile CNN", 22, INK, True)
-        label = "Reading 64 squares"
-        if step >= 10:
+        preview.thumbnail((560, 400), Image.Resampling.LANCZOS)
+        image.paste(preview, (28, 78))
+        text(draw, (612, 120), "Chess Tile CNN", 20, INK, True)
+        if step < 3:
+            label = "Finding the board"
+        elif step < 12:
+            label = "Labeling occupied squares"
+        else:
             label = f'{model["tilesCorrect"]}/64 squares correct' if model["exact"] else "Check the position"
-        text(draw, (534, 188), label, 18, ACCENT if step >= 10 else MUTED)
-        if step >= 10:
-            text(draw, (534, 231), f'{model["scanMs"]:.1f} ms', 30, ACCENT, True, True)
-        text(draw, (26, 446), f"Measured replay · {caption}", 14, MUTED)
+        text(draw, (612, 156), label, 16, ACCENT if step >= 12 else MUTED)
+        if step >= 12:
+            text(draw, (612, 198), f'{model["scanMs"]:.1f} ms', 28, ACCENT, True, True)
+            text(draw, (612, 242), "Boxes mark each detected piece", 14, MUTED)
+        else:
+            text(draw, (612, 198), "wN  bK  wP  …", 15, MUTED)
+        text(draw, (28, 490), f"Measured replay · {caption}", 13, MUTED)
         frames.append(image)
     frames[-1].save(poster, optimize=True)
     frames[0].save(destination, save_all=True, append_images=frames[1:], loop=0,
-                   duration=[650] + [80] * 13 + [2300], optimize=True)
+                   duration=[700] + [90] * 14 + [2600], optimize=True)
 
 
 def main():
@@ -288,6 +317,8 @@ def main():
     args = parser.parse_args()
     if len(args.case) not in (3, 4):
         parser.error("Pass three or four --case IMAGE TITLE pairs")
+    if not (FONTS / "Inter-Regular.otf").exists() and not (FONTS / "InterVariable.ttf").exists():
+        raise SystemExit(f"Inter fonts missing under {FONTS}")
     results = json.loads(args.benchmark.read_text())
     names = {row["name"]: row for row in results["entries"]}
     cases = [prepare_case(names[name], args.images_dir) for name, _ in args.case]
@@ -308,7 +339,10 @@ def main():
         soundtrack = Path(directory) / "music.wav"
         music(soundtrack, frames / FPS)
         encode(args.output, cases, captions, results, soundtrack)
-    showcase_gif(cases[1], captions[1], DOCS / "chess-scan.gif", DOCS / "chess-scan.png")
+    social = ROOT / "out/vision/chess-tile-cnn-social.mp4"
+    if args.output.resolve() != social.resolve():
+        social.write_bytes(args.output.read_bytes())
+    showcase_gif(cases[0], captions[0], DOCS / "chess-scan.gif", DOCS / "chess-scan.png")
 
 
 if __name__ == "__main__":

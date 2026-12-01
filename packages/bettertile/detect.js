@@ -110,6 +110,65 @@ function agreement(sums, x, y, L) {
   return Math.abs(vote) / 112 + 0.1 * Math.max(0, flip * contrast) / (112 * 255)
 }
 
+// How sharply brightness flips across the 14 inner grid lines of a square board, in [0, 255].
+// The neighbour vote above is flat for any shift smaller than the corner inset, so it only places a
+// board to within a tenth of a square. Square edges are sharp, so this score peaks at the exact grid.
+// Each line is read in short strips beside the square corners, away from where pieces usually sit.
+function edgeScore(sums, x, y, L, axis) {
+  const side = L / 8
+  const strip = Math.max(1, Math.round(side * 0.06))
+  const near = side * 0.08, far = side * 0.3
+  let total = 0
+  for (let line = 1; line < 8; line++) {
+    const at = (axis ? y : x) + line * side
+    for (let k = 0; k < 8; k++) {
+      const start = (axis ? x : y) + k * side
+      const sign = (line + k) % 2 ? 1 : -1
+      for (const [a, b] of [[start + near, start + far], [start + side - far, start + side - near]]) {
+        const before = axis ? box(sums, a, at - strip, b, at) : box(sums, at - strip, a, at, b)
+        const after = axis ? box(sums, a, at, b, at + strip) : box(sums, at, a, at + strip, b)
+        total += sign * (before - after)
+      }
+    }
+  }
+  return total / (7 * 8 * 2)
+}
+
+// Search shifts and sizes within about a third of a square for the grid with the sharpest edges.
+function snapToGrid(sums, width, height, board, minSide) {
+  const reach = Math.max(2, Math.ceil(board.L / 8 * 0.55))
+  const fits = (x, y, L) => x >= 0 && y >= 0 && L >= minSide && x + L <= width && y + L <= height
+  let best = null
+  const consider = (x, y, L) => {
+    if (!fits(x, y, L)) return
+    const score = Math.abs(edgeScore(sums, x, y, L, 0)) + Math.abs(edgeScore(sums, x, y, L, 1))
+    if (!best || score > best.score) best = { x, y, L, score }
+  }
+  // Vertical lines depend on x and L, horizontal ones on y and L: search each axis on its own.
+  const coarse = Math.max(1, Math.floor(reach / 6))
+  for (const [step, span, center] of [[coarse, reach, board], [1, coarse, null]]) {
+    const origin = center ?? best
+    if (!origin) break
+    for (let dl = -span; dl <= span; dl += step) {
+      const L = origin.L + dl
+      let bx = origin.x, by = origin.y, sx = -Infinity, sy = -Infinity
+      for (let d = -span; d <= span; d += step) {
+        const nx = origin.x + d, ny = origin.y + d
+        if (fits(nx, origin.y, L)) {
+          const s = Math.abs(edgeScore(sums, nx, origin.y, L, 0))
+          if (s > sx) { sx = s; bx = nx }
+        }
+        if (fits(origin.x, ny, L)) {
+          const s = Math.abs(edgeScore(sums, origin.x, ny, L, 1))
+          if (s > sy) { sy = s; by = ny }
+        }
+      }
+      consider(bx, by, L)
+    }
+  }
+  return best ? { ...board, x: best.x, y: best.y, L: best.L, edge: best.score } : board
+}
+
 function overlap(a, b) {
   const w = Math.min(a.x + a.L, b.x + b.L) - Math.max(a.x, b.x)
   const h = Math.min(a.y + a.L, b.y + b.L) - Math.max(a.y, b.y)
@@ -117,11 +176,54 @@ function overlap(a, b) {
   return (w * h) / (a.L * a.L + b.L * b.L - w * h)
 }
 
+// Brightness jump from just inside the board to just outside it. A window shifted by a whole
+// file still looks like a checkerboard, but one of its four sides then sits on the grid instead
+// of the frame, so this score is what prefers the true 8 x 8 over a 7 x 8 crop of it.
+function frameContrast(sums, x, y, L, width, height) {
+  const t = Math.max(1, L / 8 * 0.1)
+  const pad = L * 0.08
+  const jump = (inside, outside) => Math.abs(inside - outside)
+  const sides = [
+    x >= t
+      ? jump(box(sums, x, y + pad, x + t, y + L - pad), box(sums, x - t, y + pad, x, y + L - pad))
+      : 80,
+    x + L + t <= width
+      ? jump(box(sums, x + L - t, y + pad, x + L, y + L - pad), box(sums, x + L, y + pad, x + L + t, y + L - pad))
+      : 80,
+    y >= t
+      ? jump(box(sums, x + pad, y, x + L - pad, y + t), box(sums, x + pad, y - t, x + L - pad, y))
+      : 80,
+    y + L + t <= height
+      ? jump(box(sums, x + pad, y + L - t, x + L - pad, y + L), box(sums, x + pad, y + L, x + L - pad, y + L + t))
+      : 80,
+  ]
+  return sides.reduce((sum, value) => sum + value, 0) / (sides.length * 255)
+}
+
+function rankBoard(sums, width, height, board) {
+  const agree = agreement(sums, board.x, board.y, board.L)
+  const frame = frameContrast(sums, board.x, board.y, board.L, width, height)
+  return { ...board, agree, frame, score: agree + 2.4 * frame }
+}
+
+function sizeVariants(board, width, height, minSide) {
+  const s = Math.round(board.L / 8)
+  return [
+    board,
+    { x: board.x + s, y: board.y, L: board.L - s },
+    { x: board.x, y: board.y + s, L: board.L - s },
+    { x: board.x, y: board.y, L: board.L - s },
+    { x: board.x - s, y: board.y, L: board.L + s },
+    { x: board.x, y: board.y - s, L: board.L + s },
+    { x: board.x - s, y: board.y - s, L: board.L + 2 * s },
+  ].filter(({ x, y, L }) => x >= 0 && y >= 0 && L >= minSide && x + L <= width && y + L <= height)
+}
+
 /**
  * Propose square board regions in a grayscale image, best first.
  * Returns { x0, y0, x1, y1, score } with exclusive right and bottom edges, in image pixels.
  */
-export function findBoards(image, { limit = 4, minSide = 64 } = {}) {
+export function findBoards(image, { limit = 6, minSide = 64 } = {}) {
   const { width, height } = image
   const factor = Math.max(1, Math.ceil(Math.max(width, height) / COARSE_SIDE))
   const small = shrink(image, factor)
@@ -129,46 +231,44 @@ export function findBoards(image, { limit = 4, minSide = 64 } = {}) {
   const smallMin = Math.max(40, Math.floor(minSide / factor))
   const found = []
   const top = Math.min(small.width, small.height)
+  const THRESH = 0.34
   for (let L = smallMin; L <= top; L += Math.max(1, Math.round(L * 0.04))) {
     const step = Math.max(2, Math.floor(L / 20))
     for (let y = 0; y + L <= small.height; y += step) {
       for (let x = 0; x + L <= small.width; x += step) {
         const score = agreement(coarse, x, y, L)
-        if (score > 0.45) found.push({ x, y, L, score })
+        if (score > THRESH) found.push({ x, y, L, score })
       }
     }
+  }
+  for (const frac of [0, 0.02, 0.05, 0.08, 0.12]) {
+    const L = Math.floor(top * (1 - 2 * frac))
+    if (L < smallMin) continue
+    const x = Math.floor((small.width - L) / 2)
+    const y = Math.floor((small.height - L) / 2)
+    found.push({ x, y, L, score: agreement(coarse, x, y, L) })
   }
   found.sort((a, b) => b.score - a.score)
   const kept = []
   for (const candidate of found) {
-    if (kept.length >= limit * 6) break
+    if (kept.length >= limit * 8) break
     if (kept.every(other => overlap(candidate, other) < 0.85)) kept.push(candidate)
   }
 
-  // Refine each survivor at full resolution.
   const fine = factor === 1 ? coarse : integral(image.data, width, height)
   const out = []
   for (const candidate of kept) {
-    const x = candidate.x * factor
-    const y = candidate.y * factor
-    const L = candidate.L * factor
-    let best = { x, y, L, score: agreement(fine, x, y, L) }
-    for (let step = Math.max(2, factor * 2); step >= 1; step = Math.floor(step / 2)) {
-      for (let moved = true; moved;) {
-        moved = false
-        for (let dl = -step; dl <= step; dl += step) {
-          for (let dy = -step; dy <= step; dy += step) {
-            for (let dx = -step; dx <= step; dx += step) {
-              const nx = best.x + dx, ny = best.y + dy, nL = best.L + dl
-              if (nx < 0 || ny < 0 || nL < minSide || nx + nL > width || ny + nL > height) continue
-              const score = agreement(fine, nx, ny, nL)
-              if (score > best.score + 1e-9) { best = { x: nx, y: ny, L: nL, score }; moved = true }
-            }
-          }
-        }
-      }
+    const scaled = { x: candidate.x * factor, y: candidate.y * factor, L: candidate.L * factor, score: candidate.score }
+    const snapped = snapToGrid(fine, width, height, scaled, minSide)
+    let best = rankBoard(fine, width, height, snapped)
+    for (const variant of sizeVariants(snapped, width, height, minSide)) {
+      const ranked = rankBoard(fine, width, height, variant)
+      if (ranked.agree > 0.3 && ranked.score > best.score) best = ranked
     }
-    if (best.score > 0.45) out.push(best)
+    if ((best.x !== snapped.x || best.y !== snapped.y || best.L !== snapped.L)) {
+      best = rankBoard(fine, width, height, snapToGrid(fine, width, height, best, minSide))
+    }
+    if (best.agree > 0.3) out.push(best)
   }
   out.sort((a, b) => b.score - a.score)
   const distinct = []
@@ -180,8 +280,16 @@ export function findBoards(image, { limit = 4, minSide = 64 } = {}) {
 
 const count = (placement, piece) => [...placement].filter(char => char === piece).length
 
+const expand = placement => placement.replace(/\//g, '').replace(/\d/g, digit => '1'.repeat(Number(digit)))
+
+const bothKings = placement => count(placement, 'K') === 1 && count(placement, 'k') === 1
+
 export function isPlausible(placement) {
-  return count(placement, 'K') === 1 && count(placement, 'k') === 1
+  if (!bothKings(placement)) return false
+  const white = [...placement].filter(char => /[KQRBNP]/.test(char))
+  const black = [...placement].filter(char => /[kqrbnp]/.test(char))
+  return white.length <= 16 && black.length <= 16 && white.length + black.length <= 32 &&
+    count(placement, 'P') <= 8 && count(placement, 'p') <= 8
 }
 
 /**
@@ -215,81 +323,130 @@ export function orientPlacement(placement) {
  * `classifier` is the object from createTileClassifier. Returns the best read, or null when no
  * candidate region looks like a board.
  */
-export async function readBoard(image, classifier, { limit = 4, onCandidate } = {}) {
-  const read = async bounds => {
-    const result = decodeBoard(await classifier.predict(extractTiles(image, bounds)))
+export async function readBoard(image, classifier, { limit = 6, onCandidate } = {}) {
+  const read = async (bounds, gridScore = 0) => {
+    const probabilities = await classifier.predict(extractTiles(image, bounds))
+    const result = { ...decodeBoard(probabilities), probabilities }
     const plausible = isPlausible(result.placement)
     const corners = { x0: bounds.x0, y0: bounds.y0, x1: bounds.x1, y1: bounds.y1 }
-    return { ...result, corners, plausible, reliable: plausible && result.minConfidence >= UNCERTAIN_BELOW }
-  }
-  // Candidates arrive best grid first. The first one that reads as a position (one king per side) wins:
-  // a shifted window further down the list can read confidently and still be the wrong place.
-  // If none is plausible, keep the read the CNN is surest about.
-  let best = null
-  for (const bounds of findBoards(image, { limit })) {
-    onCandidate?.(bounds)
-    const candidate = await read(bounds)
-    if (candidate.plausible) { best = candidate; break }
-    if (!best || candidate.meanConfidence > best.meanConfidence) best = candidate
-  }
-  if (!best?.plausible) return best
-
-  // The grid search lands within a few pixels. Nudge the square while the CNN gets more sure.
-  for (let step = 2; step >= 1; step--) {
-    for (let moved = true, rounds = 0; moved && rounds < 3; rounds++) {
-      moved = false
-      const { x0, y0, x1 } = best.corners
-      const side = x1 - x0
-      for (const [dx, dy, dl] of [[-step, 0, 0], [step, 0, 0], [0, -step, 0], [0, step, 0], [0, 0, -step], [0, 0, step]]) {
-        const nx = x0 + dx, ny = y0 + dy, nl = side + dl
-        if (nx < 0 || ny < 0 || nx + nl > image.width || ny + nl > image.height) continue
-        const candidate = await read({ x0: nx, y0: ny, x1: nx + nl, y1: ny + nl })
-        if (candidate.plausible && candidate.meanConfidence > best.meanConfidence + 1e-4) {
-          best = candidate
-          moved = true
-          break
-        }
-      }
+    return {
+      ...result, corners, plausible,
+      reliable: plausible && result.minConfidence >= UNCERTAIN_BELOW,
+      gridScore,
     }
   }
-  // A square whose label changes when the board moves a pixel or two is not one to trust: flag it.
-  if (best.plausible) {
+  // Score every CNN read. A colour-flip can turn a knight into a second king, so the true window may
+  // fail the both-kings test while a shifted window luckily has one king each. Grid score is the
+  // gap between those (true boards land near 2, shifts near 1); kings and confidence are tie-breaks.
+  let best = null
+  let bestQuality = -Infinity
+  for (const bounds of findBoards(image, { limit })) {
+    onCandidate?.(bounds)
+    const candidate = await read(bounds, bounds.score)
+    const quality = 3 * bounds.score + (bothKings(candidate.placement) ? 1 : 0) + candidate.meanConfidence
+    if (quality > bestQuality) {
+      best = candidate
+      bestQuality = quality
+    }
+    if (candidate.plausible && candidate.meanConfidence >= 0.92 && bounds.score >= 1.5) break
+  }
+  if (!best) return best
+
+  // snapToGrid already put the grid on the square edges, to the pixel. Moving it further to make the
+  // CNN more confident drifts it off the edges, so the grid stays where the finder put it.
+  // The final read averages the CNN over the grid and four one-pixel shifts of it, which settles
+  // squares the network is torn on. A square whose label changes under a shift is flagged.
+  if (bothKings(best.placement)) {
     const { x0, y0, x1 } = best.corners
     const side = x1 - x0
     const wobble = Math.max(1, Math.round(side / 200))
-    const expand = placement => placement.replace(/\//g, '').replace(/\d/g, digit => '1'.repeat(Number(digit)))
-    const labels = expand(best.placement)
-    const confidences = best.confidences.slice()
+    const reads = [best]
     for (const [dx, dy] of [[wobble, 0], [-wobble, 0], [0, wobble], [0, -wobble]]) {
       const nx = x0 + dx, ny = y0 + dy
       if (nx < 0 || ny < 0 || nx + side > image.width || ny + side > image.height) continue
-      const other = expand((await read({ x0: nx, y0: ny, x1: nx + side, y1: ny + side })).placement)
+      reads.push(await read({ x0: nx, y0: ny, x1: nx + side, y1: ny + side }, best.gridScore))
+    }
+    const mean = new Float32Array(best.probabilities.length)
+    for (const { probabilities } of reads) for (let i = 0; i < mean.length; i++) mean[i] += probabilities[i] / reads.length
+    const averaged = decodeBoard(mean)
+    const confidences = averaged.confidences.slice()
+    for (const { placement } of reads) {
+      const labels = expand(placement)
+      const settled = expand(averaged.placement)
       for (let i = 0; i < 64; i++) {
-        if (other[i] !== labels[i]) {
+        if (labels[i] !== settled[i]) {
           const tile = (7 - Math.floor(i / 8)) * 8 + (i % 8)
           confidences[tile] = Math.min(confidences[tile], UNSTABLE)
         }
       }
     }
+    const plausible = isPlausible(averaged.placement)
     const minConfidence = Math.min(...confidences)
-    best = { ...best, confidences, minConfidence, reliable: minConfidence >= UNCERTAIN_BELOW }
+    best = {
+      ...best, ...averaged, probabilities: mean, confidences, minConfidence, plausible,
+      reliable: plausible && minConfidence >= UNCERTAIN_BELOW,
+    }
   }
   return best
 }
 
-// Reads one grayscale image. When the image is a user crop and the finder is unsure, the whole crop
-// is read as the board, kept only if it holds exactly one king per side and the CNN is at least as
-// sure as the finder was. Returns null when no complete board is found. `viaCrop` marks the fallback.
-export async function readRegion(image, classifier, { cropped = false, limit, onCandidate } = {}) {
-  let scan = await readBoard(image, classifier, { limit, onCandidate })
-  if ((!scan || !scan.reliable) && cropped) {
-    const corners = { x0: 0, y0: 0, x1: image.width, y1: image.height }
-    const read = decodeBoard(await classifier.predict(extractTiles(image, corners)))
-    const plausible = isPlausible(read.placement)
-    if (!scan || (plausible && (!scan.plausible || read.meanConfidence >= scan.meanConfidence))) {
-      scan = { ...read, corners, plausible, reliable: plausible && read.minConfidence >= UNCERTAIN_BELOW, viaCrop: true }
+function autoGuesses(image) {
+  const { width, height } = image
+  const side = Math.min(width, height)
+  const guesses = []
+  const add = (x0, y0, L) => {
+    if (L >= 64 && x0 >= 0 && y0 >= 0 && x0 + L <= width && y0 + L <= height) {
+      guesses.push({ x0, y0, x1: x0 + L, y1: y0 + L })
     }
   }
-  if (!scan || (!scan.plausible && !cropped)) return null
+  for (const frac of [0, 0.02, 0.04, 0.07, 0.1, 0.14]) {
+    const L = Math.round(side * (1 - 2 * frac))
+    add(Math.round((width - L) / 2), Math.round((height - L) / 2), L)
+    add(0, Math.round((height - L) / 2), L)
+    add(Math.round((width - L) / 2), 0, L)
+    add(width - L, Math.round((height - L) / 2), L)
+    add(Math.round((width - L) / 2), height - L, L)
+  }
+  return guesses
+}
+
+// Reads one grayscale image. When the finder is unsure, try obvious crops: the inscribed square,
+// a few insets, and (for a user crop or a nearly square image) the whole frame. Kept only if the
+// CNN sees one king per side. Returns null when no complete board is found. `viaCrop` marks the fallback.
+export async function readRegion(image, classifier, { cropped = false, limit, onCandidate } = {}) {
+  let scan = await readBoard(image, classifier, { limit, onCandidate })
+  const consider = (read, corners, viaCrop = false) => {
+    const plausible = isPlausible(read.placement)
+    const kings = bothKings(read.placement)
+    const candidate = {
+      ...read, corners, plausible,
+      reliable: plausible && read.minConfidence >= UNCERTAIN_BELOW,
+      ...(viaCrop ? { viaCrop: true } : {}),
+    }
+    if (!scan) { scan = candidate; return }
+    const haveKings = bothKings(scan.placement)
+    const weakGrid = (scan.gridScore ?? 0) < 1.2
+    if (!kings) return
+    if ((!haveKings && weakGrid) || (viaCrop && cropped && candidate.meanConfidence > scan.meanConfidence + 1e-4)) {
+      scan = candidate
+    }
+  }
+  const nearSquare = Math.abs(image.width - image.height) / Math.min(image.width, image.height) < 0.22
+  const needsFallback = () => !scan || (!bothKings(scan.placement) && (scan.gridScore ?? 0) < 1.2)
+  if (needsFallback() && (cropped || nearSquare)) {
+    const corners = { x0: 0, y0: 0, x1: image.width, y1: image.height }
+    consider(decodeBoard(await classifier.predict(extractTiles(image, corners))), corners, true)
+  } else if (cropped && scan && !scan.reliable) {
+    const corners = { x0: 0, y0: 0, x1: image.width, y1: image.height }
+    consider(decodeBoard(await classifier.predict(extractTiles(image, corners))), corners, true)
+  }
+  if (needsFallback()) {
+    for (const bounds of autoGuesses(image)) {
+      onCandidate?.(bounds)
+      consider(decodeBoard(await classifier.predict(extractTiles(image, bounds))), bounds)
+      if (scan && bothKings(scan.placement)) break
+    }
+  }
+  if (!scan || (!bothKings(scan.placement) && !cropped && (scan.gridScore ?? 0) < 1.2 && scan.meanConfidence < 0.8)) return null
   return scan
 }

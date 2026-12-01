@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  createTileClassifier, decodeBoard, extractTiles, findBoards, isPlausible, LABELS, orientPlacement, rgbaToGray,
+  createTileClassifier, decodeBoard, extractTiles, findBoards, isPlausible, LABELS, orientPlacement, readRegion, rgbaToGray,
 } from '@advayc/bettertile'
 import { env } from 'onnxruntime-web'
 
@@ -105,10 +105,76 @@ test('orientation puts White at the bottom using pawn direction', () => {
   assert.deepEqual(orientPlacement(noPawns), { placement: noPawns, orientation: 'white' })
 })
 
-test('plausible placements have exactly one king per side', () => {
+test('plausible placements have exactly one king per side and legal piece counts', () => {
   assert.equal(isPlausible('4k3/8/8/8/8/8/8/4K3'), true)
   assert.equal(isPlausible('4k3/8/8/8/8/8/8/8'), false)
   assert.equal(isPlausible('4k2k/8/8/8/8/8/8/4K3'), false)
+  assert.equal(isPlausible('nnnnknnn/nnnnnnnn/nn6/8/8/8/PPPPPPPP/RNBQKBNR'), false)
+  assert.equal(isPlausible('4k3/pppppppp/p7/8/8/8/PPPPPPPP/4K3'), false)
+  assert.equal(isPlausible('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'), true)
+})
+
+test('board finding prefers the full board over a one-file shift when the frame is dark', () => {
+  const width = 500, height = 480, side = 320, left = 90, top = 80
+  const data = new Float32Array(width * height).fill(28)
+  const cell = side / 8
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      const dark = (Math.floor(x / cell) + Math.floor(y / cell)) % 2
+      data[(top + y) * width + left + x] = dark ? 118 : 214
+    }
+  }
+  const [found] = findBoards({ data, width, height })
+  assert.ok(found, 'expected a board')
+  for (const [got, want] of [[found.x0, left], [found.y0, top], [found.x1, left + side], [found.y1, top + side]]) {
+    assert.ok(Math.abs(got - want) <= 3, `edge ${got} is not near ${want}`)
+  }
+})
+
+test('readRegion keeps the top grid with both kings even when pawn counts are illegal', async () => {
+  const width = 500, height = 480, side = 320, left = 90, top = 80
+  const data = new Float32Array(width * height).fill(28)
+  const cell = side / 8
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      const dark = (Math.floor(x / cell) + Math.floor(y / cell)) % 2
+      data[(top + y) * width + left + x] = dark ? 118 : 214
+    }
+  }
+  const extraPawn = '4k3/pppppppp/p7/8/8/8/PPPPPPPP/4K3'
+  const legal = '4k3/8/8/8/8/8/8/4K3'
+  const probs = (placement, confidence) => {
+    const ranks = placement.split('/').map(rank => rank.replace(/\d/g, digit => '1'.repeat(Number(digit))))
+    const out = new Float32Array(64 * LABELS.length)
+    for (let tile = 0; tile < 64; tile++) {
+      const start = tile * LABELS.length
+      const label = LABELS.indexOf(ranks[7 - Math.floor(tile / 8)][tile % 8])
+      for (let i = 0; i < LABELS.length; i++) out[start + i] = 0.01
+      out[start + label] = confidence
+    }
+    return out
+  }
+  const classifier = {
+    predict: async tiles => {
+      let bright = 0
+      for (let tile = 0; tile < 64; tile++) {
+        let sum = 0
+        for (let i = 0; i < 1024; i++) sum += tiles[tile * 1024 + i]
+        if (sum / 1024 > 0.3) bright++
+      }
+      const near = bright >= 48
+      return probs(near ? extraPawn : legal, near ? 0.92 : 0.99)
+    },
+    dispose: async () => {},
+  }
+  const read = await readRegion({ data, width, height }, classifier)
+  assert.ok(read, 'expected a board read')
+  assert.equal(read.placement, extraPawn)
+  assert.equal(read.plausible, false)
+  assert.equal(read.reliable, false)
+  for (const [got, want] of [[read.corners.x0, left], [read.corners.y0, top], [read.corners.x1, left + side], [read.corners.y1, top + side]]) {
+    assert.ok(Math.abs(got - want) <= 6, `edge ${got} is not near ${want}`)
+  }
 })
 
 test('rgbaToGray weights channels and treats transparency as white', () => {

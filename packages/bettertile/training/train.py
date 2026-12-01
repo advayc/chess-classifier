@@ -3,19 +3,37 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import torch
 from torch import nn
 
 LABELS = "1KQRBNPkqrbnp"
 SIZE = 32
+
+
+def glyph_bank():
+    """Coverage masks for the small rank and file labels sites print inside edge squares."""
+    glyphs = []
+    for size in (5, 6, 7, 8, 9):
+        font = ImageFont.load_default(size=size + 2)
+        for char in "abcdefgh12345678":
+            canvas = Image.new("L", (12, 12))
+            ImageDraw.Draw(canvas).text((1, 0), char, fill=255, font=font)
+            box = canvas.getbbox()
+            if box:
+                glyphs.append(np.asarray(canvas.crop(box), dtype=np.float32) / 255)
+    return glyphs
+
+
+GLYPHS = glyph_bank()
 ROOT = Path(__file__).resolve().parents[3]
 HELD_OUT = {"lichess-disguised", "lichess-chessboart"}
 FOCUS_THEMES = {"lichess-horsey", "lichess-kiwen-suwi", "lichess-xkcd"}
 
 
 class TileCNN(nn.Sequential):
-    def __init__(self):
+    def __init__(self, width=1.0):
+        c1, c2, c3, c4, hidden = (round(n * width) for n in (16, 24, 40, 56, 48))
         def block(inputs, outputs, kernel=3, stride=1):
             return [
                 nn.Conv2d(inputs, outputs, kernel, stride, kernel // 2, bias=False),
@@ -25,17 +43,17 @@ class TileCNN(nn.Sequential):
 
         super().__init__(
             nn.Unflatten(1, (1, SIZE, SIZE)),
-            *block(1, 16, kernel=5, stride=2),
-            *block(16, 24),
+            *block(1, c1, kernel=5, stride=2),
+            *block(c1, c2),
             nn.MaxPool2d(2),
-            *block(24, 40),
+            *block(c2, c3),
             nn.MaxPool2d(2),
-            *block(40, 56),
+            *block(c3, c4),
             nn.Flatten(),
-            nn.Linear(56 * 4 * 4, 48),
+            nn.Linear(c4 * 4 * 4, hidden),
             nn.ReLU(),
             nn.Dropout(0.12),
-            nn.Linear(48, len(LABELS)),
+            nn.Linear(hidden, len(LABELS)),
         )
 
 
@@ -126,6 +144,43 @@ def render(bank, textures, count, rng, focus=None):
     premul, alpha = bank[labels[occupied] - 1, examples].transpose(1, 0, 2, 3)
     tiles[occupied] = tiles[occupied] * (1 - alpha) + premul
 
+    # Legal-move hints drawn by chess sites after a piece is picked up: a soft dot on empty squares
+    # (Chess.com, Lichess), a ring or tinted corners on capturable pieces. Without these the CNN
+    # reads a dot as a pawn or knight.
+    radius = np.hypot(x - 15.5, y - 15.5)
+    dotted = np.flatnonzero((labels == 0) & (rng.random(count) < 0.30))
+    if dotted.size:
+        n = dotted.size
+        cx = 15.5 + rng.uniform(-1.2, 1.2, (n, 1, 1))
+        cy = 15.5 + rng.uniform(-1.2, 1.2, (n, 1, 1))
+        size = rng.uniform(2.6, 7.4, (n, 1, 1))
+        soft = rng.uniform(0.4, 1.6, (n, 1, 1))
+        disk = np.clip((size - np.hypot(x - cx, y - cy)) / soft + 0.5, 0, 1)
+        opacity = rng.uniform(0.10, 0.65, (n, 1, 1))
+        shade = np.where(rng.random((n, 1, 1)) < 0.8, rng.uniform(0.0, 0.35, (n, 1, 1)), rng.uniform(0.35, 1.0, (n, 1, 1)))
+        tiles[dotted] = tiles[dotted] * (1 - disk * opacity) + disk * opacity * shade
+    ringed = np.flatnonzero(rng.random(count) < 0.07)
+    if ringed.size:
+        n = ringed.size
+        outer = rng.uniform(11.5, 16.5, (n, 1, 1))
+        width = rng.uniform(1.4, 4.2, (n, 1, 1))
+        ring = np.clip(np.minimum(outer - radius, radius - (outer - width)) + 0.5, 0, 1)
+        corners = rng.random((n, 1, 1)) < 0.35  # Lichess shades the corners outside a circle instead
+        ring = np.where(corners, np.clip(radius - outer - 0.5, 0, 1), ring)
+        opacity = rng.uniform(0.12, 0.6, (n, 1, 1))
+        shade = rng.uniform(0.0, 0.4, (n, 1, 1))
+        tiles[ringed] = tiles[ringed] * (1 - ring * opacity) + ring * opacity * shade
+
+    # Board coordinates printed inside the edge squares.
+    for index in np.flatnonzero(rng.random(count) < 0.12):
+        glyph = GLYPHS[int(rng.integers(0, len(GLYPHS)))]
+        h, w = glyph.shape
+        top = int(rng.integers(0, 3)) if rng.random() < 0.5 else SIZE - h - int(rng.integers(0, 3))
+        left = int(rng.integers(0, 3)) if rng.random() < 0.5 else SIZE - w - int(rng.integers(0, 3))
+        ink = float(rng.uniform(0.0, 1.0))
+        view = tiles[index, top:top + h, left:left + w]
+        view[:] = view * (1 - glyph) + glyph * ink
+
     highlighted = rng.random(count) < 0.12
     overlay = rng.uniform(0.10, 0.34, (int(highlighted.sum()), 1, 1))
     lightness = rng.uniform(0.23, 0.92, overlay.shape)
@@ -150,6 +205,26 @@ def render(bank, textures, count, rng, focus=None):
     return torch.from_numpy(images.reshape(count, -1)), torch.from_numpy(labels.astype(np.int64))
 
 
+def load_corpus(folder, validation_boards):
+    """Tiles cut from site-style boards by render-site-corpus.mjs; the last boards are held out."""
+    tiles = np.fromfile(folder / "site-tiles.u8", dtype=np.uint8).reshape(-1, SIZE * SIZE)
+    labels = np.fromfile(folder / "site-labels.u8", dtype=np.uint8).astype(np.int64)
+    split = len(labels) - validation_boards * 64
+    pick = lambda part: (torch.from_numpy(np.ascontiguousarray(tiles[part])), torch.from_numpy(labels[part]))
+    return pick(slice(0, split)), pick(slice(split, None))
+
+
+def evaluate(model, xs, ys, device, batch=2048):
+    with torch.inference_mode():
+        predicted = torch.cat([
+            model(chunk.to(device=device, dtype=torch.float32).div(255)).argmax(1).cpu()
+            for chunk in xs.split(batch)
+        ])
+    hits = predicted == ys
+    boards = hits[: len(hits) // 64 * 64].view(-1, 64).all(1).float().mean().item()
+    return hits.float().mean().item(), boards
+
+
 def run(args):
     torch.manual_seed(args.seed)
     torch.set_num_threads(6)
@@ -164,7 +239,12 @@ def run(args):
     print(f"Rendering {args.samples:,} tiles", flush=True)
     xs, ys = render(bank, textures, args.samples, rng, focus if len(focus) else None)
     vx, vy = render(bank, textures, 8192, np.random.default_rng(args.seed + 1))
-    model = TileCNN().to(device)
+    site_val = None
+    if args.corpus:
+        (cx, cy), site_val = load_corpus(args.corpus, args.corpus_val)
+        print(f"Site corpus {len(cy):,} training tiles, {len(site_val[1]):,} held out", flush=True)
+        xs, ys = torch.cat([xs, cx]), torch.cat([ys, cy])
+    model = TileCNN(args.width).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.002)
     batch = 768
     steps = (len(xs) + batch - 1) // batch
@@ -177,19 +257,23 @@ def run(args):
         model.train()
         for ids in torch.randperm(len(xs)).split(batch):
             pixels = xs[ids].to(device=device, dtype=torch.float32).div(255)
+            # Brightness, contrast and noise vary between screenshots, so vary them per tile.
+            gain = torch.empty(len(ids), 1, device=device).uniform_(0.75, 1.15)
+            bias = torch.empty(len(ids), 1, device=device).uniform_(-0.06, 0.06)
+            pixels = (pixels * gain + bias + torch.randn_like(pixels) * 0.01).clamp(0, 1)
             loss = nn.functional.cross_entropy(model(pixels), ys[ids].to(device), label_smoothing=0.02)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
             scheduler.step()
         model.eval()
-        with torch.inference_mode():
-            predicted = torch.cat([
-                model(chunk.to(device=device, dtype=torch.float32).div(255)).argmax(1).cpu()
-                for chunk in vx.split(batch)
-            ])
-        accuracy = (predicted == vy).float().mean().item()
-        print(f"Epoch {epoch + 1:2d}: render validation {accuracy:.2%}", flush=True)
+        accuracy, _ = evaluate(model, vx, vy, device)
+        line = f"Epoch {epoch + 1:2d}: render validation {accuracy:.2%}"
+        if site_val:
+            site_tiles, site_boards = evaluate(model, *site_val, device)
+            line += f", site tiles {site_tiles:.3%}, site boards exact {site_boards:.2%}"
+            accuracy = site_tiles
+        print(line, flush=True)
         if accuracy >= best:
             best = accuracy
             best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
@@ -221,4 +305,7 @@ if __name__ == "__main__":
     parser.add_argument("--epochs", type=int, default=16)
     parser.add_argument("--seed", type=int, default=6084)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--corpus", type=Path, help="directory written by render-site-corpus.mjs")
+    parser.add_argument("--corpus-val", type=int, default=600, help="site boards held out for validation")
+    parser.add_argument("--width", type=float, default=1.0, help="channel multiplier for the CNN")
     run(parser.parse_args())

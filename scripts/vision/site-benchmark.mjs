@@ -12,7 +12,13 @@ const [lichessRoot, count = '150'] = positionals
 if (!lichessRoot) throw new Error('Pass the Lichess themes directory')
 const classifier = await createTileClassifier(values.model ? await readFile(values.model) : undefined)
 const textures = boardTextures()
-const groups = { seen: pieceThemes(lichessRoot), 'held-out pieces': pieceThemes(lichessRoot, { heldOut: true }) }
+const seenThemes = pieceThemes(lichessRoot)
+// Busy boards carry most of a live game's clutter at once: dots, rings, arrows, badges, a cursor.
+const groups = {
+  seen: { themes: seenThemes, scenes: Number(count) },
+  busy: { themes: seenThemes, scenes: Math.ceil(Number(count) / 2), busy: true },
+  'held-out pieces': { themes: pieceThemes(lichessRoot, { heldOut: true }), scenes: Math.ceil(Number(count) / 3) },
+}
 const seed = Number(values.seed ?? 913)
 
 async function gray(buffer) {
@@ -25,11 +31,11 @@ async function gray(buffer) {
 }
 
 let failures = 0
-for (const [group, themes] of Object.entries(groups)) {
-  const scenes = group === 'seen' ? Number(count) : Math.ceil(Number(count) / 3)
+for (const [group, { themes, scenes, busy }] of Object.entries(groups)) {
   let exact = 0, flagged = 0, silentWrong = 0, missing = 0
   for (let i = 0; i < scenes; i++) {
-    const page = await renderPage(randomFromSeed(seed * 100003 + i * 7919 + (group === 'seen' ? 0 : 1)), { themes, textures })
+    const salt = { seen: 0, 'held-out pieces': 1, busy: 2 }[group]
+    const page = await renderPage(randomFromSeed(seed * 100003 + i * 7919 + salt), { themes, textures, ...(busy ? { busy } : {}) })
     const image = await gray(page.image)
     const scan = await readRegion(image, classifier)
     const want = placementOf(page.labels)
@@ -44,7 +50,7 @@ for (const [group, themes] of Object.entries(groups)) {
       console.log(`    want ${want}\n    got  ${scan?.placement}`)
     }
   }
-  if (group === 'seen') failures = scenes - exact
+  if (group !== 'held-out pieces') failures += scenes - exact
   console.log(`${group}: exact ${exact}/${scenes}, wrong but flagged ${flagged}, wrong and marked reliable ${silentWrong}, no board ${missing}`)
 }
 await classifier.dispose()

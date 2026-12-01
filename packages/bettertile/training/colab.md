@@ -1,36 +1,22 @@
 # Training BetterTile on a Colab GPU
 
-The model trains on a laptop (Apple MPS, about 2 minutes an epoch for the 1.5x model) and on a Colab GPU, which is faster for bigger runs.
-Paste each block into its own Colab cell. Use **Runtime → Change runtime type → T4 GPU** (or better).
+Train in Colab, not on a laptop. Open
+[train-colab.ipynb in Colab](https://colab.research.google.com/github/advayc/chess-classifier/blob/main/packages/bettertile/training/train-colab.ipynb),
+pick **Runtime → Change runtime type → T4 GPU**, then **Runtime → Run all**. On a free T4 it takes about 1.5 hours.
 
-```sh
-# 1. Code, Node 22 and the Lichess piece sets
-!git clone https://github.com/advayc/chess-classifier.git && cd chess-classifier && git log -1 --oneline
-!curl -fsSL https://deb.nodesource.com/setup_22.x | bash - > /dev/null && apt-get install -y nodejs > /dev/null
-%cd chess-classifier
-!npm ci --ignore-scripts && npm rebuild sharp
-!node packages/bettertile/training/fetch-themes.mjs /content/themes
-```
+The notebook:
 
-```sh
-# 2. Site-style training boards (Chess.com and Lichess boards with dots, rings, arrows, coordinates).
-#    About 2.5 minutes per 1,000 boards on Colab's CPUs. 24,000 boards = 1.5M tiles.
-!node packages/bettertile/training/render-site-corpus.mjs /content/corpus /content/themes 24000
-```
+1. clones this repository, installs Node 22 and downloads the Lichess piece sets;
+2. renders 30,000 site-style boards (`render-site-corpus.mjs`), with move dots, capture rings, arrows, review badges, highlights, a cursor and coordinates;
+3. trains `train.py` on the GPU (`--device cuda`). All of that clutter is labelled as the square underneath, so the model learns to report only pieces;
+4. runs `scripts/vision/site-benchmark.mjs` on unseen screenshots: seen piece sets, busy boards, and piece sets never used in training;
+5. downloads `chess-tile-cnn.onnx`.
 
-```sh
-# 3. Train. --width 1.5 is the shipped size; 2 is a little more accurate and 2x the file size.
-!pip install -q onnx==1.23.2 pillow numpy
-!python packages/bettertile/training/train.py --themes /content/themes --corpus /content/corpus \
-    --width 1.5 --epochs 24 --device cuda --output /content/chess-tile-cnn.onnx
-```
+To ship the new weights:
 
-The log prints `site boards exact` each epoch: the share of held-out site boards read with all 64 squares right.
+1. Copy the download over `packages/bettertile/model/chess-tile-cnn-v2.onnx`.
+2. Run `npm run test:vision`.
+3. Bump `packages/bettertile/package.json`.
+4. Publish to npm as `@advayc/chess-tile-cnn`, and upload the weights and model card to `advaycc/bettertile-chess-classifier` on Hugging Face.
 
-```sh
-# 4. Check it end to end on screenshots it has never seen (page chrome, eval bar, dots, arrows).
-!node scripts/vision/site-benchmark.mjs /content/themes 200 --seed 4242 --model /content/chess-tile-cnn.onnx
-```
-
-Download `/content/chess-tile-cnn.onnx`, then copy it over `packages/bettertile/model/chess-tile-cnn-v2.onnx`,
-run `npm run test:vision`, and follow `RELEASE.md` to publish.
+`train.py` prints `site boards exact` each epoch: the share of the 1,000 held-out site boards with all 64 squares right.

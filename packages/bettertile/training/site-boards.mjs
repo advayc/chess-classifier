@@ -41,6 +41,8 @@ export function pieceThemes(lichessRoot, { heldOut = false } = {}) {
   return themes
 }
 
+const badges = readdirSync(join(publicRoot, '../classes')).filter(f => f.endsWith('.webp')).map(f => join(publicRoot, '../classes', f))
+
 export const boardTextures = () =>
   readdirSync(join(publicRoot, 'boards')).filter(f => f.endsWith('.webp') && !f.includes('thumb')).map(f => join(publicRoot, 'boards', f))
 
@@ -79,7 +81,9 @@ const svg = (w, h, body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg"
  * One board as it appears on screen. `labels` lists the 64 squares top-left first (screen order),
  * using LABELS characters. Returns a PNG of `side` x `side` pixels.
  */
-export async function renderBoard(random, { themes, textures, side }) {
+export async function renderBoard(random, { themes, textures, side, busy = random() < 0.3 }) {
+  // A busy board has most of the clutter a live game or review shows at once.
+  const chance = p => random() < (busy ? Math.max(p, 0.75) : p)
   const flip = random() < 0.35
   let labels = position(random)
   if (flip) labels = labels.slice().reverse()
@@ -112,20 +116,23 @@ export async function renderBoard(random, { themes, textures, side }) {
     return `<rect x="${edge(c)}" y="${edge(r)}" width="${edge(c + 1) - edge(c)}" height="${edge(r + 1) - edge(r)}" fill="${fill}" fill-opacity="${opacity}"/>`
   }
   const centre = i => [(i % 8 + 0.5) * step, (Math.floor(i / 8) + 0.5) * step]
-  if (random() < 0.7) {
+  if (chance(0.7)) {
     const color = lichess ? pick(['#9bc700', '#cdd26a', '#14551e']) : pick(['#ffff33', '#f5f682', '#bbcb2b'])
     const opacity = lichess ? 0.25 + random() * 0.25 : 0.4 + random() * 0.15
     for (const i of [Math.floor(random() * 64), Math.floor(random() * 64)]) under += rect(i, color, opacity)
   }
-  if (random() < 0.1) for (let n = 1 + Math.floor(random() * 3); n > 0; n--) under += rect(Math.floor(random() * 64), pick(['#eb6150', '#e84b3c']), 0.8)
-  if (random() < 0.12) {
+  // Right-click marks and premoves (Chess.com red squares, Lichess blue premove squares).
+  if (chance(0.12)) for (let n = 1 + Math.floor(random() * 3); n > 0; n--) under += rect(Math.floor(random() * 64), pick(['#eb6150', '#e84b3c', '#14304f', '#3d6f9e']), 0.5 + random() * 0.35)
+  // Review tints: the square a classified move landed on takes the badge colour.
+  if (chance(0.15)) under += rect(Math.floor(random() * 64), pick(['#1baca6', '#5c8bb0', '#96bc4b', '#f7c631', '#e58f2a', '#ca3431', '#ff7769']), 0.5)
+  if (chance(0.12)) {
     const king = labels.findIndex(l => l === (random() < 0.5 ? 'K' : 'k'))
     if (king >= 0) {
       const [cx, cy] = centre(king)
       under += `<defs><radialGradient id="chk"><stop offset="0" stop-color="#ff0000" stop-opacity="1"/><stop offset="0.6" stop-color="#e70000" stop-opacity="0.6"/><stop offset="1" stop-color="#a50000" stop-opacity="0"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="${step * 0.62}" fill="url(#chk)"/>`
     }
   }
-  if (random() < 0.4) {
+  if (chance(0.4)) {
     const dot = lichess ? 'rgb(20,85,30)' : 'rgb(0,0,0)'
     const alpha = lichess ? 0.5 : 0.14 + random() * 0.06
     for (let n = 1 + Math.floor(random() * 12); n > 0; n--) {
@@ -147,12 +154,39 @@ export async function renderBoard(random, { themes, textures, side }) {
     }
   }
   let arrows = ''
-  if (random() < 0.15) {
-    for (let n = 1 + Math.floor(random() * 2); n > 0; n--) {
-      const [x1, y1] = centre(Math.floor(random() * 64)), [x2, y2] = centre(Math.floor(random() * 64))
-      const color = lichess ? pick(['#15781b', '#882020', '#003088']) : pick(['#ffaa00', '#f7a12f'])
-      arrows += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-opacity="${lichess ? 0.6 : 0.8}" stroke-width="${step * 0.17}" stroke-linecap="round"/>`
+  if (chance(0.2)) {
+    for (let n = 1 + Math.floor(random() * 3); n > 0; n--) {
+      const from = Math.floor(random() * 64)
+      const knight = random() < 0.25
+      const to = knight
+        ? Math.min(63, Math.max(0, from + pick([-17, -15, -10, -6, 6, 10, 15, 17])))
+        : Math.floor(random() * 64)
+      if (to === from) continue
+      const [x1, y1] = centre(from), [x2, y2] = centre(to)
+      const color = lichess ? pick(['#15781b', '#882020', '#003088', '#e68f00']) : pick(['#ffaa00', '#f7a12f', '#9fcf3f', '#48c1f9', '#eb6150'])
+      const opacity = lichess ? 0.5 + random() * 0.2 : 0.7 + random() * 0.2
+      const width = step * (0.14 + random() * 0.08)
+      // Knight arrows bend once, like Chess.com's.
+      const [mx, my] = knight ? [x2, y1] : [x1, y1]
+      const [ax, ay] = knight ? [mx, my] : [x1, y1]
+      const angle = Math.atan2(y2 - ay, x2 - ax), head = width * 2.2
+      const bx = x2 - Math.cos(angle) * head, by = y2 - Math.sin(angle) * head
+      const path = knight ? `M${x1} ${y1} L${mx} ${my} L${bx} ${by}` : `M${x1} ${y1} L${bx} ${by}`
+      arrows += `<g opacity="${opacity}"><path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="miter"/>` +
+        `<polygon points="${x2},${y2} ${bx + Math.sin(angle) * head * 0.8},${by - Math.cos(angle) * head * 0.8} ${bx - Math.sin(angle) * head * 0.8},${by + Math.cos(angle) * head * 0.8}" fill="${color}"/></g>`
     }
+  }
+  // Lichess right-click circles.
+  if (chance(0.12)) {
+    for (let n = 1 + Math.floor(random() * 3); n > 0; n--) {
+      const [cx, cy] = centre(Math.floor(random() * 64))
+      over += `<circle cx="${cx}" cy="${cy}" r="${step * 0.46}" fill="none" stroke="${pick(['#15781b', '#882020', '#003088', '#e68f00'])}" stroke-opacity="${0.5 + random() * 0.3}" stroke-width="${step * 0.0625}"/>`
+    }
+  }
+  // Chess.com hover outline on the square under a dragged piece.
+  if (chance(0.1)) {
+    const i = Math.floor(random() * 64), w = step * 0.05
+    over += `<rect x="${edge(i % 8) + w / 2}" y="${edge(Math.floor(i / 8)) + w / 2}" width="${step - w}" height="${step - w}" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="${w}"/>`
   }
 
   const scale = 0.86 + random() * 0.14
@@ -166,8 +200,27 @@ export async function renderBoard(random, { themes, textures, side }) {
     layers.push({ input, left: Math.max(0, Math.min(side - size, left)), top: Math.max(0, Math.min(side - size, top)) })
   }
   layers.push({ input: svg(side, side, over + arrows), left: 0, top: 0 })
+  // Move-classification badges from game review, overhanging the top-right corner of a square.
+  if (chance(0.2)) {
+    for (let n = 1 + Math.floor(random() * 2); n > 0; n--) {
+      const i = Math.floor(random() * 64)
+      const size = Math.max(6, Math.round(step * (0.32 + random() * 0.16)))
+      const badge = pick(badges)
+      const input = await cached(`${badge}@${size}`, () => sharp(badge).resize(size, size).png().toBuffer())
+      const left = Math.round(edge(i % 8 + 1) - size * 0.65), top = Math.round(edge(Math.floor(i / 8)) - size * 0.35)
+      layers.push({ input, left: Math.max(0, Math.min(side - size, left)), top: Math.max(0, Math.min(side - size, top)) })
+    }
+  }
+  // A mouse pointer somewhere over the board.
+  if (chance(0.15)) {
+    const size = Math.max(10, Math.round(step * (0.25 + random() * 0.25)))
+    const pointer = svg(size, size, `<path d="M1 1 L1 ${size * 0.8} L${size * 0.25} ${size * 0.6} L${size * 0.42} ${size * 0.95} L${size * 0.55} ${size * 0.88} L${size * 0.38} ${size * 0.55} L${size * 0.68} ${size * 0.55} Z" fill="${pick(['#ffffff', '#000000'])}" stroke="${pick(['#000000', '#ffffff'])}" stroke-width="1"/>`)
+    layers.push({ input: pointer, left: Math.floor(random() * (side - size)), top: Math.floor(random() * (side - size)) })
+  }
+  // Game-over and paused boards are dimmed under a modal.
+  if (random() < (busy ? 0.25 : 0.06)) layers.push({ input: svg(side, side, `<rect width="100%" height="100%" fill="#000" fill-opacity="${0.2 + random() * 0.3}"/>`), left: 0, top: 0 })
   const image = await sharp(base).composite(layers).png().toBuffer()
-  return { image, labels, flip, theme: theme.name }
+  return { image, labels, flip, busy, theme: theme.name }
 }
 
 // Placement field in screen order, as readBoard returns before orientation.

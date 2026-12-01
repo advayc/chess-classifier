@@ -244,6 +244,9 @@ def run(args):
         (cx, cy), site_val = load_corpus(args.corpus, args.corpus_val)
         print(f"Site corpus {len(cy):,} training tiles, {len(site_val[1]):,} held out", flush=True)
         xs, ys = torch.cat([xs, cx]), torch.cat([ys, cy])
+    if device.type == "cuda":
+        # A few GB of uint8 tiles fit on any Colab GPU; batches then never wait on host copies.
+        xs, ys = xs.to(device), ys.to(device)
     model = TileCNN(args.width).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.002)
     batch = 768
@@ -255,7 +258,7 @@ def run(args):
     best_state = None
     for epoch in range(args.epochs):
         model.train()
-        for ids in torch.randperm(len(xs)).split(batch):
+        for ids in torch.randperm(len(xs), device=xs.device).split(batch):
             pixels = xs[ids].to(device=device, dtype=torch.float32).div(255)
             # Brightness, contrast and noise vary between screenshots, so vary them per tile.
             gain = torch.empty(len(ids), 1, device=device).uniform_(0.75, 1.15)

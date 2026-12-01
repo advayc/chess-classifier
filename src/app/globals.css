@@ -342,43 +342,13 @@ h2 { font-size: 1rem; font-weight: 620; line-height: 1.25; }
   border-color: var(--accent);
   box-shadow: none;
 }
-.source-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 3px;
-  margin: .75rem 0;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.source-tabs button {
-  min-width: 0;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--secondary);
-  padding: .48rem .25rem;
-  font-size: .78rem;
-  font-weight: 650;
-}
-.source-tabs button[aria-selected='true'] {
-  color: var(--ink);
-  border-color: var(--accent);
-}
-.dropzone {
+.position-frame {
+  display: block;
   width: 100%;
-  min-height: 7.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: .35rem;
-  border: 1px dashed var(--input-border);
-  border-radius: 8px;
-  background: var(--page);
-  text-align: center;
+  min-height: calc(100vh - 6.5rem);
+  border: 0;
+  background: transparent;
 }
-.dropzone span { color: var(--secondary); font-size: .82rem; }
 .review-board-frame {
   --coordinate-size: 0rem;
   grid-template-columns: 1.75rem minmax(0, 1fr);

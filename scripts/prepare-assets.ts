@@ -25,6 +25,7 @@ await copyFile(new URL('node_modules/@mliebelt/pgn-parser/LICENSE', root), new U
 await build({
   absWorkingDir: fileURLToPath(root),
   entryPoints: {
+    'position-app': 'src/main.ts',
     'position-vision': 'src/vision.worker.ts',
     'pgn-reader': 'src/pgn.worker.ts',
   },

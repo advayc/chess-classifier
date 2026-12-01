@@ -6,6 +6,6 @@ export { decodeBoard, extractTiles, LABELS, TILE_SIZE } from './board.js'
 export { findBoards, isPlausible, orientPlacement, readBoard, readRegion, rgbaToGray, UNCERTAIN_BELOW } from './detect.js'
 
 export async function createTileClassifier(source) {
-  const model = source ?? await readFile(new URL(import.meta.resolve('@advayc/bettertile/model')))
+  const model = source ?? await readFile(new URL('./model/chess-tile-cnn-v2.onnx', import.meta.url))
   return startClassifier(ort, model)
 }

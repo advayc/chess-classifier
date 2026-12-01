@@ -182,3 +182,23 @@ test('rgbaToGray weights channels and treats transparency as white', () => {
   assert.ok(Math.abs(gray.data[0] - 76.245) < 1e-3)
   assert.equal(gray.data[1], 255)
 })
+
+test('site screenshots with move dots, arrows and coordinates read exactly', async () => {
+  const sharp = (await import('sharp')).default
+  const { boardTextures, pieceThemes, placementOf, randomFromSeed, renderPage } =
+    await import('../../packages/bettertile/training/site-boards.mjs')
+  const themes = pieceThemes(null)
+  const textures = boardTextures()
+  const classifier = await createTileClassifier()
+  try {
+    for (let i = 0; i < 12; i++) {
+      const page = await renderPage(randomFromSeed(20261201 + i * 7919), { themes, textures })
+      const { data, info } = await sharp(page.image).flatten({ background: '#fff' }).ensureAlpha().raw()
+        .toBuffer({ resolveWithObject: true })
+      const scan = await readRegion(rgbaToGray(data, info.width, info.height), classifier)
+      assert.equal(scan?.placement, placementOf(page.labels), `scene ${i} (${page.theme})`)
+    }
+  } finally {
+    await classifier.dispose()
+  }
+})

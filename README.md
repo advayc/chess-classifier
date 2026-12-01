@@ -6,9 +6,9 @@ Review a full game with Stockfish 19, or open **Position** to analyze a screensh
 
 [![BetterTile labels each piece on a Chess.com board](docs/vision/chess-scan.gif)](docs/vision)
 
-**npm:** [`@advayc/chess-engine`](https://www.npmjs.com/package/@advayc/chess-engine) · [`@advayc/chess-tile-cnn`](https://www.npmjs.com/package/@advayc/chess-tile-cnn) (published 0.2.0, tile classifier only) · [BetterTile v0.2.0 release tarball](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-bettertile-0.2.0.tgz) (same classifier, installs as `@advayc/bettertile`). The board finder described below is in this repository's `packages/bettertile` source and is not in either published 0.2.0 package.
+**npm:** [`@advayc/chess-engine`](https://www.npmjs.com/package/@advayc/chess-engine) · [`@advayc/chess-tile-cnn`](https://www.npmjs.com/package/@advayc/chess-tile-cnn) 0.3.0, classifier and board finder · [BetterTile v0.3.0 release tarball](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.3.0/advayc-bettertile-0.3.0.tgz) (same package, installs as `@advayc/bettertile`).
 
-**Model:** [BetterTile 0.2.0 on Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier) — ONNX weights, model card, and evaluation details.
+**Model:** [BetterTile 0.3.0 on Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier) — ONNX weights, model card, and evaluation details.
 
 ## Run from npm
 
@@ -40,6 +40,8 @@ In **Position**, a board screenshot is read in a browser worker before Stockfish
 3. **Classify each square** — The board is split into 64 tiles. Each tile is scored by [BetterTile](docs/vision) (the classifier in `packages/bettertile`) through onnxruntime-web (WASM, one thread). Softmax outputs become a piece letter or empty for every square. Occupied squares get a red detection box and a short label (`wN`, `bK`, …) in the UI.
 4. **Orient and check confidence** — The placement is rotated so White is at the bottom using pawn direction (with no pawns, the read stays as White at the bottom). Squares below the confidence floor are marked uncertain so you can correct them. If auto-find is weak but you cropped tightly, the worker classifies the crop as the full board when it still has exactly one white and one black king.
 5. **Hand off a position** — The resulting placement becomes the interactive board. Castling rights are inferred from the king and rook positions, while en passant starts empty. Check castling rights, set **side to move**, and fix any uncertain squares before analysis.
+
+**0.3.0 on site screenshots:** 397 of 400 unseen rendered Chess.com and Lichess screenshots, with move dots, arrows, highlights and coordinates, were read exactly. The 3 misses were flagged for review (`scripts/vision/site-benchmark.mjs`).
 
 **Historical result (v0.2.0 with Fenshot as the board finder):** on 155 labeled boards, BetterTile 0.2.0 read 145 exactly, compared with 123 for Fenshot 0.1.6, and had a 2.84× median per-image speedup on warm scans on an Apple M3. The application now uses BetterTile's own finder instead. With it, on the same 155 boards (Node, CPU, accuracy only, no timing comparison), 106 read exactly with no flagged squares, 40 more read exactly with some squares flagged for review, and 9 were wrong with at least one flagged square. None was wrong with every square above the confidence floor. None of 25 non-board images was read as a board. [Methods and reproduction commands](docs/vision#reproduce) · [BetterTile technical report](docs/vision/report.pdf) · [Timed video](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/chess-tile-cnn-social.mp4)
 

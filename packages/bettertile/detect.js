@@ -135,7 +135,19 @@ function edgeScore(sums, x, y, L, axis) {
 }
 
 // Search shifts and sizes within about a third of a square for the grid with the sharpest edges.
+// Repeats the search from where it landed: a start more than a third of a square off can stop on a
+// partial match, and searching again from there reaches the real grid.
 function snapToGrid(sums, width, height, board, minSide) {
+  let current = board
+  for (let round = 0; round < 4; round++) {
+    const next = snapOnce(sums, width, height, current, minSide)
+    if (next.x === current.x && next.y === current.y && next.L === current.L) return next
+    current = next
+  }
+  return current
+}
+
+function snapOnce(sums, width, height, board, minSide) {
   const reach = Math.max(2, Math.ceil(board.L / 8 * 0.55))
   const fits = (x, y, L) => x >= 0 && y >= 0 && L >= minSide && x + L <= width && y + L <= height
   let best = null
@@ -200,10 +212,66 @@ function frameContrast(sums, x, y, L, width, height) {
   return sides.reduce((sum, value) => sum + value, 0) / (sides.length * 255)
 }
 
+// How much the checker pattern continues past each side of a board, in [0, 4]. A window shifted by
+// a whole square has real squares just outside one side, which keep alternating in step with the
+// board; a true board edge has page background there. Patches sit near square corners, like in
+// `agreement`, so pieces rarely affect them.
+function continuation(sums, x, y, L, width, height) {
+  const side = L / 8
+  const patch = Math.max(1, side * 0.2)
+  const inset = side * 0.06
+  const cell = (r, c) => {
+    const top = y + r * side + inset, left = x + c * side + inset
+    const bottom = y + (r + 1) * side - inset - patch, right = x + (c + 1) * side - inset - patch
+    return (box(sums, left, top, left + patch, top + patch) + box(sums, right, top, right + patch, top + patch) +
+      box(sums, left, bottom, left + patch, bottom + patch) + box(sums, right, bottom, right + patch, bottom + patch)) / 4
+  }
+  // Orientation of the board: +1 when square (0, 0) is the brighter one.
+  let orient = 0
+  for (let k = 0; k < 7; k++) orient += (cell(0, k) - cell(0, k + 1)) * (k % 2 ? -1 : 1) + (cell(k, 0) - cell(k + 1, 0)) * (k % 2 ? -1 : 1)
+  const flip = orient < 0 ? -1 : 1
+  let total = 0
+  // Only pairs along the outside row count: page background next to a true edge is flat, so it
+  // casts no votes, while squares beyond a shifted window alternate just like the board does.
+  const sides = [
+    [k => [-1, k], y - side >= 0],
+    [k => [8, k], y + L + side <= height],
+    [k => [k, -1], x - side >= 0],
+    [k => [k, 8], x + L + side <= width],
+  ]
+  for (const [outside, fits] of sides) {
+    if (!fits) continue
+    let vote = 0
+    for (let k = 0; k < 7; k++) {
+      const [r, c] = outside(k)
+      const [nr, nc] = outside(k + 1)
+      const sign = ((r + c) % 2 + 2) % 2 ? -flip : flip
+      if ((cell(r, c) - cell(nr, nc)) * sign > NOISE) vote++
+    }
+    // Text and panels beside a board vary too; only a nearly unbroken checker pattern counts.
+    if (vote >= 6) total++
+  }
+  return total
+}
+
+// Edge rows and columns of the window that do not alternate at all, in [0, 4]. Reads `cells` as
+// left by the last `agreement` call. A window shifted by a square onto page chrome has one such row.
+function deadEdges() {
+  let dead = 0
+  for (const at of [(k) => k, (k) => 56 + k, (k) => k * 8, (k) => k * 8 + 7]) {
+    let alive = 0
+    for (let k = 0; k < 7; k++) if (Math.abs(cells[at(k)] - cells[at(k + 1)]) > NOISE) alive++
+    if (alive <= 2) dead++
+  }
+  return dead
+}
+
 function rankBoard(sums, width, height, board) {
   const agree = agreement(sums, board.x, board.y, board.L)
+  const dead = deadEdges()
   const frame = frameContrast(sums, board.x, board.y, board.L, width, height)
-  return { ...board, agree, frame, score: agree + 2.4 * frame }
+  const extends_ = continuation(sums, board.x, board.y, board.L, width, height)
+  return { ...board, agree, frame, extends: extends_, dead, score: agree + 2.4 * frame - 0.8 * extends_ - 0.5 * dead }
 }
 
 function sizeVariants(board, width, height, minSide) {
@@ -216,6 +284,10 @@ function sizeVariants(board, width, height, minSide) {
     { x: board.x - s, y: board.y, L: board.L + s },
     { x: board.x, y: board.y - s, L: board.L + s },
     { x: board.x - s, y: board.y - s, L: board.L + 2 * s },
+    { x: board.x + s, y: board.y, L: board.L },
+    { x: board.x - s, y: board.y, L: board.L },
+    { x: board.x, y: board.y + s, L: board.L },
+    { x: board.x, y: board.y - s, L: board.L },
   ].filter(({ x, y, L }) => x >= 0 && y >= 0 && L >= minSide && x + L <= width && y + L <= height)
 }
 

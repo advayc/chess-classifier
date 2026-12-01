@@ -1,6 +1,6 @@
 {
   "name": "@advayc/bettertile",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "BetterTile — a trained convolutional neural network for reading the pieces on a 2D chessboard",
   "type": "module",
   "types": "./index.d.ts",

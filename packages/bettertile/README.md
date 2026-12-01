@@ -2,17 +2,15 @@
 
 Read an axis-aligned 2D chessboard crop with a trained convolutional neural network. The package includes the ONNX weights and runs on the CPU through ONNX Runtime Web. The caller supplies the board bounds and can use the predicted placement as the first field of FEN.
 
-The released ONNX weights and model card are also available on [Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier).
+The ONNX weights and model card are also available on [Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier).
 
 ## Install
 
 ```sh
-npm install https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.2.0/advayc-bettertile-0.2.0.tgz
+npm install @advayc/chess-tile-cnn
 ```
 
-The tarball installs as `@advayc/bettertile`. It includes ESM entry points, TypeScript declarations, and the tested weights. BetterTile is the classifier name. npm publishes the same v0.2.0 classifier as `@advayc/chess-tile-cnn`.
-
-> The board finder (`findBoards`, `readBoard`, `readRegion`, `orientPlacement`) is in this repository's source and is used by the web app. It is not in the published 0.2.0 tarball or npm package. Install the repository source to use it.
+npm publishes BetterTile as `@advayc/chess-tile-cnn`. The [v0.3.0 release tarball](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.3.0/advayc-bettertile-0.3.0.tgz) is the same code and installs as `@advayc/bettertile`. Both include ESM entry points, TypeScript declarations, the weights, and, from 0.3.0, the board finder (`findBoards`, `readBoard`, `readRegion`, `orientPlacement`).
 
 ## Node.js
 
@@ -52,6 +50,15 @@ The same import selects the browser build in browser bundlers. Copy the file res
 
 ## Model
 
-Version 0.2.0 trains a smaller CNN from scratch. Four convolutions learn features of the piece silhouettes. Two pooling layers reduce the grid, and a 48-unit layer feeds the 13 class scores. Training uses rendered tiles with theme, background, brightness, and crop variation. Board detection (`findBoards`, `readBoard`) and orientation (`orientPlacement`) are in `detect.js` in this package.
+Version 0.3.0 is the same four-convolution design as 0.2.0 at 1.5x the channel width (689 kB). It was trained on two sources:
 
-The [benchmark and sample reads](https://github.com/advayc/chess-classifier/blob/chess-tile-cnn-v0.2.0/docs/vision/README.md) show where unfamiliar piece styles fail. Softmax scores can be high even when the label is wrong. The model reads piece placement. Side to move, castling rights, and en passant need game context.
+- 262,144 single tiles rendered from piece sprites over flat colours and board textures;
+- 1.47 million tiles cut from 23,000 rendered site boards (`training/site-boards.mjs`): Chess.com textures and Lichess colours, last-move highlights, check glow, legal-move dots, capture rings, arrows, and rank and file letters inside the edge squares. The tiles are cut with up to 7% grid error.
+
+Dots, rings, highlights, arrows and coordinates are always labelled as the square underneath them, so the model reports only pieces. 0.2.0 read a Chess.com move dot as a piece; 0.3.0 does not.
+
+`readBoard` snaps the grid to the square edges, then averages the CNN over that grid and four one-pixel shifts of it. Squares whose label changes under a shift are flagged.
+
+On 400 unseen site screenshots (`scripts/vision/site-benchmark.mjs`, seeds 4242 and 777), 397 were read exactly. The 3 misses were flagged; none was marked reliable. Each miss was a piece read as the wrong colour, from sets whose black pieces are blue or grey and look almost the same as white once converted to grayscale. Retrain with `training/train.py`; `training/colab.md` has the GPU steps.
+
+Softmax scores can be high even when the label is wrong. The model reads piece placement. Side to move, castling rights, and en passant need game context. It is meant for 2D screenshots, not photos or 3D boards.

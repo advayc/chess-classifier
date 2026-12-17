@@ -124,7 +124,7 @@ a { color: var(--accent-dark); text-underline-offset: .2em; }
   background: var(--paper);
 }
 .panel { padding: 1rem; min-width: 0; }
-.panel + .panel { border-top: 1px solid var(--border); }
+.analysis-rail > :not([hidden]) + .panel { border-top: 1px solid var(--border); }
 h2 { font-size: 1rem; font-weight: 620; line-height: 1.25; }
 .upload-panel h2, .setup-panel h2 { margin-bottom: .75rem; }
 
@@ -489,17 +489,13 @@ legend { color: var(--secondary); font-weight: 590; font-size: .875rem; margin-b
 .detection-tag { fill: var(--detection-label); fill-opacity: 0.72; }
 .detection-label { fill: var(--detection-text); fill-opacity: 0.95; font-weight: 700; pointer-events: none; }
 .detection-readout { margin-top: .6rem; min-height: 1.45em; }
-.game-history {
-  padding-top: .65rem;
-  margin-top: .55rem;
-  border-top: 1px solid var(--border);
-}
+.game-history { padding-bottom: .85rem; }
 .history-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .35rem; }
-.history-heading h3, #promotion h3 { margin: 0; font-size: .95rem; font-weight: 660; }
-.history-heading h3 { overflow-wrap: anywhere; }
+.history-heading h2, #promotion h3 { margin: 0; font-size: .95rem; font-weight: 660; }
+.history-heading h2 { overflow-wrap: anywhere; }
 .history-moves {
   position: relative;
-  max-height: 9rem;
+  max-height: min(22rem, 46vh);
   overflow-y: auto;
   padding: .15rem .25rem;
   font-family: ui-monospace, monospace;

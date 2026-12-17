@@ -558,6 +558,10 @@ const tiles = Array.from({ length: 64 }, (_, displayIndex) => {
   })
   tile.addEventListener('keydown', event => {
     if (!state.editing && !canPlay() && !canArrange()) return
+    if (!state.editing && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      const line = state.analysis?.lines[state.selected]?.line
+      if (state.game?.moves.length || (line && line.length)) return
+    }
     const row = Math.floor(displayIndex / 8)
     const col = displayIndex % 8
     const newIndex = {
@@ -636,6 +640,44 @@ window.addEventListener('keydown', event => {
   const id: Record<string, string> = { f: 'flip-board', e: 'edit-board', a: 'analyze', arrowleft: 'previous', arrowright: 'next' }
   const button = id[key] ? document.getElementById(id[key]) as HTMLButtonElement | null : null
   if (!button || button.disabled || button.closest('[hidden]')) return
+  event.preventDefault()
+  button.click()
+})
+
+window.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.repeat) return
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+  if (state.editing || state.cropping || state.scanning || state.pgnLoading) return
+  const target = event.target
+  if (target instanceof HTMLElement && target.isContentEditable) return
+  if (target instanceof Element && target.closest('input, textarea, select, .source-tabs, #detection-image')) return
+  if (document.querySelector('dialog[open]')) return
+
+  const direction = event.key === 'ArrowLeft' ? -1 : 1
+  if (state.ply > 0) {
+    const button = $<HTMLButtonElement>(direction < 0 ? 'previous' : 'next')
+    if (button.disabled || button.closest('[hidden]')) return
+    event.preventDefault()
+    button.click()
+    return
+  }
+
+  const game = state.game
+  if (game?.moves.length && !$('game-history').hidden) {
+    const at = game.ply ?? 0
+    const ply = at + direction
+    if (ply >= 0 && ply <= game.moves.length) {
+      event.preventDefault()
+      if (ply !== at) navigateGame(ply)
+      return
+    }
+  }
+
+  const line = state.analysis?.lines[state.selected]?.line
+  if (!line?.length) return
+  const button = $<HTMLButtonElement>(direction < 0 ? 'previous' : 'next')
+  if (button.disabled || button.closest('[hidden]')) return
   event.preventDefault()
   button.click()
 })

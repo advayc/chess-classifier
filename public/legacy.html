@@ -44,7 +44,7 @@
           <details class="keyboard-help">
             <summary>Keyboard shortcuts</summary>
             <p><kbd>Alt</kbd> + <kbd>B</kbd> Focus board · <kbd>Alt</kbd> + <kbd>F</kbd> Flip · <kbd>Alt</kbd> + <kbd>E</kbd> Edit · <kbd>Alt</kbd> + <kbd>A</kbd> Analyze</p>
-            <p><kbd>Alt</kbd> + <kbd>←</kbd> / <kbd>→</kbd> Previous / next move. On the board, use arrow keys to move and Enter or Space to select a square.</p>
+            <p><kbd>←</kbd> / <kbd>→</kbd> Previous / next played move. <kbd>Alt</kbd> + <kbd>←</kbd> / <kbd>→</kbd> Engine line. On the board in edit mode, arrow keys move between squares.</p>
             <p>In edit mode: K, Q, R, B, N, P or 1–6 select white pieces; hold Shift for black. E selects the eraser.</p>
           </details>
 
@@ -114,16 +114,6 @@
               </svg>
               <p id="detection-readout" class="detection-readout" role="status">Select a box to inspect its label and confidence.</p>
             </details>
-            <div id="game-history" class="game-history" hidden>
-              <div class="history-heading">
-                <h3 id="history-label">Moves</h3>
-                <div class="line-controls">
-                  <button id="history-previous" class="icon-button" type="button" aria-label="Previous game position" data-icon="chevron-left"></button>
-                  <button id="history-next" class="icon-button" type="button" aria-label="Next game position" data-icon="chevron-right"></button>
-                </div>
-              </div>
-              <div class="history-moves" id="history-moves" role="group" aria-labelledby="history-label"></div>
-            </div>
           </div>
 
           <div id="crop-editor" class="crop-editor" hidden>
@@ -150,6 +140,16 @@
         </section>
 
         <div class="analysis-rail">
+          <section id="game-history" class="panel game-history" aria-labelledby="history-label" hidden>
+            <div class="history-heading">
+              <h2 id="history-label">Moves</h2>
+              <div class="line-controls">
+                <button id="history-previous" class="icon-button" type="button" aria-label="Previous game position" aria-keyshortcuts="ArrowLeft" data-icon="chevron-left"></button>
+                <button id="history-next" class="icon-button" type="button" aria-label="Next game position" aria-keyshortcuts="ArrowRight" data-icon="chevron-right"></button>
+              </div>
+            </div>
+            <div class="history-moves" id="history-moves" role="group" aria-labelledby="history-label"></div>
+          </section>
           <section class="panel upload-panel" aria-labelledby="upload-heading">
             <h2 id="upload-heading">Load a position</h2>
             <div class="source-tabs" role="tablist" aria-label="Position source">

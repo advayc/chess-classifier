@@ -25,13 +25,6 @@ export function createHistoryView({ container, moves, heading, previous, next, n
 
   previous.addEventListener('click', () => navigate(current - 1))
   next.addEventListener('click', () => navigate(current + 1))
-  moves.addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
-    event.preventDefault()
-    const ply = current + (event.key === 'ArrowLeft' ? -1 : 1)
-    navigate(ply)
-    moves.querySelector<HTMLElement>(`[data-ply="${current}"]`)?.focus()
-  })
 
   return function render(game: GameRecord | null, hidden: boolean): void {
     container.hidden = !game?.moves.length || hidden

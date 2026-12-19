@@ -109,7 +109,9 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
     if (!scan) {
       throw new Error('Couldn’t find a complete board. Crop close to all 64 squares and try again.')
     }
-    const { placement, orientation } = orientPlacement(scan.placement, { image: gray, bounds: scan.corners })
+    const { placement, orientation, orientationUncertain } = orientPlacement(scan.placement, {
+      image: gray, bounds: scan.corners,
+    })
     // Keep a visual copy in screenshot order, independent of the inferred board orientation.
     const tiles = Array.from({ length: 64 }, (_, index) => {
       const confidence = scan.confidences[(7 - Math.floor(index / 8)) * 8 + index % 8]
@@ -126,7 +128,9 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
       width: (x1 - x0) * scaleX, height: (y1 - y0) * scaleY,
     }
     const detection = { source, bounds, placement: scan.placement, tiles }
-    if (current()) post({ type: 'result', id, result: { placement, orientation, uncertain, reliable: scan.reliable, detection } })
+    if (current()) post({
+      type: 'result', id, result: { placement, orientation, orientationUncertain, uncertain, reliable: scan.reliable, detection },
+    })
   } catch (error) {
     if (current()) post({ type: 'error', id, message: (error as Error).message || 'Couldn’t read this screenshot.' })
   } finally {

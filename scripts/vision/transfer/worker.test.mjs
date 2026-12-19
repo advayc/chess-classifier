@@ -28,8 +28,13 @@ test('worker errors, missed boards, uncertain squares and incorrect rotations st
   assert.deepEqual(summarize([rotated, incorrect, miss]), {
     boards: 3, rawExact: 1, rawErrors: 2, missed: 1, orientationCorrect: 0, orientedExact: 0,
     orientedErrors: 3, reliable: 1, reliableCorrect: 0, reliableWrongRaw: 0, reliableWrongOriented: 1,
+    orientationWarnings: 0, wrongWithoutWarning: 1,
     wrongFlagged: 1, rawTilesCorrect: 127, rawTileErrors: 65, totalTiles: 192,
   })
+  const reviewed = summarize([{ ...rotated, orientationUncertain: true }])
+  assert.equal(reviewed.orientationWarnings, 1)
+  assert.equal(reviewed.reliableWrongOriented, 1)
+  assert.equal(reviewed.wrongWithoutWarning, 0)
   assert.throws(() => score(row, image, { type: 'error', message: 'Model failed to start.' }))
 })
 

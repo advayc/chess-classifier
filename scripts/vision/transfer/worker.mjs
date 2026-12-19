@@ -63,6 +63,7 @@ export function score(row, image, reply) {
   return {
     id, file, sha256, width, height, ...raw, exact: raw.placement === row.raw, missed: miss,
     orientation: read?.orientation ?? null, orientationCorrect, orientedPlacement: read?.placement ?? null,
+    orientationUncertain: Boolean(read?.orientationUncertain),
     orientedExact: orientationCorrect && read.placement === row.placement, reliable: read?.reliable ?? false,
     uncertain: read?.uncertain ?? null, bounds: read?.detection.bounds ?? null, error: reply.message ?? null,
   }
@@ -78,6 +79,8 @@ export function summarize(rows) {
     reliable: count(r => r.reliable), reliableCorrect: count(r => r.reliable && r.orientedExact),
     reliableWrongRaw: count(r => r.reliable && !r.exact),
     reliableWrongOriented: count(r => r.reliable && !r.orientedExact),
+    orientationWarnings: count(r => r.orientationUncertain),
+    wrongWithoutWarning: count(r => r.reliable && !r.orientationUncertain && !r.orientedExact),
     wrongFlagged: count(r => !r.reliable && !r.missed && !r.orientedExact),
     rawTilesCorrect, rawTileErrors: rows.length * 64 - rawTilesCorrect, totalTiles: rows.length * 64,
   }

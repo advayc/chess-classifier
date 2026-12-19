@@ -27,11 +27,8 @@ function classify(patch, outputs) {
   return input
 }
 
-// Pass the same 64 normalized tiles as the board classifier. Return null for
-// missing, occluded, contradictory or weak labels. Tiles run A1 to H8 on screen.
-export function coordinateOrientation(tiles) {
-  const channels = tiles.length / (64 * 32 * 32)
-  if (channels !== 1 && channels !== 3) throw new RangeError('Expected 64 grayscale or RGB tiles')
+// Ranks and files can sit slightly farther inside the square than expected.
+function readCorners(tiles, channels, inset) {
   const patch = new Float32Array(81)
   const outputs = network.map(({ biases }) => new Float32Array(biases.length))
   const support = [0, 0]
@@ -45,7 +42,7 @@ export function coordinateOrientation(tiles) {
     let sum = 0, squareSum = 0
     for (let y = 0; y < 9; y++) {
       for (let x = 0; x < 9; x++) {
-        const pixel = y * 32 + x
+        const pixel = inset + y * 32 + x
         const k = (tile * 1024 + (axis === 0 ? pixel : 1023 - pixel)) * channels
         const value = 255 * (channels === 1 ? tiles[k]
           : 0.299 * tiles[k] + 0.587 * tiles[k + 1] + 0.114 * tiles[k + 2])
@@ -75,7 +72,28 @@ export function coordinateOrientation(tiles) {
   const side = support[0] < 0 ? 1 : 0
   const sign = side ? -1 : 1
   const ranks = matches[side * 2], files = matches[side * 2 + 1]
-  if (support[0] * sign < 1 || support[1] * sign < 1 || ranks < 3 || files < 3 ||
-      ranks + files < 8 || conflicts[side] > 2) return null
-  return side ? 'black' : 'white'
+  const strength = Math.min(support[0] * sign, support[1] * sign)
+  const certain = strength >= 1.5 && ranks >= 3 && files >= 3 &&
+    ranks + files >= 8 && conflicts[side] <= 2
+  const close = strength >= 1 && ranks >= 2 && files >= 2 && ranks + files >= 6
+  return { side, certain, close }
+}
+
+// Require a full matching set from one alignment. If the first reading narrowly
+// misses, try one pixel inward on each axis. Contradictory readings abstain.
+export function coordinateOrientation(tiles) {
+  const channels = tiles.length / (64 * 32 * 32)
+  if (channels !== 1 && channels !== 3) throw new RangeError('Expected 64 grayscale or RGB tiles')
+  const first = readCorners(tiles, channels, 0)
+  const hint = first.side ? 'black' : 'white'
+  if (first.certain) return hint
+  if (!first.close) return null
+  let confirmed = false
+  for (const inset of [1, 32, 33]) {
+    const other = readCorners(tiles, channels, inset)
+    if (!other.certain) continue
+    if (other.side !== first.side) return null
+    confirmed = true
+  }
+  return confirmed ? hint : null
 }

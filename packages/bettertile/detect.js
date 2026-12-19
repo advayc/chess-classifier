@@ -376,12 +376,35 @@ export function isPlausible(placement) {
     count(placement, 'P') <= 8 && count(placement, 'p') <= 8
 }
 
+// A lone advanced pawn can cross the opposing pawns. If the kings still
+// occupy opposite back ranks on a crowded board, use the distribution of
+// all pieces as a tiebreaker. Keep the warning even when both cues agree.
+function backRankHint(placement, rows) {
+  if (!bothKings(placement)) return null
+  const whiteBelow = rows[7].includes('K') && rows[0].includes('k')
+  if (!whiteBelow && !(rows[7].includes('k') && rows[0].includes('K'))) return null
+  const counts = [0, 0], totals = [0, 0]
+  for (const [rank, row] of rows.entries()) {
+    for (const piece of row) {
+      if (piece === '.') continue
+      const side = piece === piece.toUpperCase() ? 0 : 1
+      counts[side]++
+      totals[side] += rank
+    }
+  }
+  if (counts[0] + counts[1] < 16 || Math.min(...counts) < 6) return null
+  const gap = totals[0] / counts[0] - totals[1] / counts[1]
+  if ((whiteBelow ? gap : -gap) < 1) return null
+  return whiteBelow ? 'white' : 'black'
+}
+
 /**
  * Put White at the bottom. `placement` is the first FEN field as it appears on screen.
  * Pawns only move forward, so White's pawns sit on lower ranks than Black's in a normal position.
  * If they sit higher on screen, rotate 180 degrees. On sparse or ambiguous boards,
  * an optional screenshot lets printed rank and file labels settle the orientation.
- * With neither source of evidence the read stays as is.
+ * In image-assisted mode, orientationUncertain flags a weak pawn cue
+ * without a reliable reading of both sets of printed labels.
  */
 export function orientPlacement(placement, { image, bounds } = {}) {
   const rows = placement.split('/').map(rank => rank.replace(/\d/g, digit => '.'.repeat(Number(digit))))
@@ -398,11 +421,15 @@ export function orientPlacement(placement, { image, bounds } = {}) {
   // Screen rows grow downward: White at the bottom means White's mean row is the larger one.
   const gap = seen.P && seen.p ? total.P / seen.P - total.p / seen.p : 0
   const ambiguous = Math.min(seen.P, seen.p) < 2 || Math.abs(gap) < 1.5
-  const hint = ambiguous && image && bounds ? coordinateOrientation(sampleTiles(image, bounds)) : null
-  if ((hint ?? (gap < 0 ? 'black' : 'white')) === 'white') return { placement, orientation: 'white' }
+  const assisted = ambiguous && image && bounds
+  const hint = assisted ? coordinateOrientation(sampleTiles(image, bounds)) : null
+  const warning = assisted && !hint ? { orientationUncertain: true } : {}
+  const fallback = assisted && !hint && seen.P && seen.p ? backRankHint(placement, rows) : null
+  const side = hint ?? fallback ?? (gap < 0 ? 'black' : 'white')
+  if (side === 'white') return { placement, orientation: 'white', ...warning }
   const rotated = rows.slice().reverse().map(rank => [...rank].reverse().join('')).join('/')
     .replace(/\.+/g, run => String(run.length))
-  return { placement: rotated, orientation: 'black' }
+  return { placement: rotated, orientation: 'black', ...warning }
 }
 
 async function readCandidate(image, classifier, { x0, y0, x1, y1, score = 0 }) {

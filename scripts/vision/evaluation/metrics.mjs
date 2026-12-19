@@ -30,6 +30,7 @@ export function scoreRead(row, read, engine, includeConfidences, image) {
   return {
     ...raw, plausible, reliable, exact, missed, uncertain,
     pawnOrientation: pawnRule?.orientation ?? null,
+    orientationUncertain: Boolean(oriented?.orientationUncertain),
     orientation: oriented?.orientation ?? null, orientedPlacement: oriented?.placement ?? null,
     corners: read?.corners ?? null, minConfidence: read ? round(read.minConfidence) : null,
     ...(includeConfidences ? { confidences: confidences?.map(round) ?? null } : {}),
@@ -61,6 +62,10 @@ function side(rows, key) {
     rawExact: count(s => s.tilesCorrect === 64),
     orientedExact: rows.filter(oriented).length,
     reliableWrongOriented: rows.filter(r => r[key].reliable && !oriented(r)).length,
+    ...('orientationUncertain' in scans[0] ? {
+      orientationWarnings: count(s => s.orientationUncertain),
+      wrongWithoutWarning: rows.filter(r => r[key].reliable && !r[key].orientationUncertain && !oriented(r)).length,
+    } : {}),
     tilesCorrect: scans.reduce((sum, s) => sum + s.tilesCorrect, 0),
     orientationCorrect: rows.filter(r => r[key].orientation === r.expected.orientation).length,
     orientationFromPawnsCorrect: rows.filter(r => r[key].pawnOrientation === r.expected.orientation).length,

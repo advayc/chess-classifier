@@ -18,6 +18,7 @@ export type ScanRequest = { type: 'scan'; id: number; sourceId: number; file: Fi
 export type VisionRequest = ScanRequest | { type: 'prepare' } | { type: 'clear' }
 export type ScanResult = {
   orientation: 'white' | 'black'
+  orientationUncertain?: boolean
   uncertain: number[]
   placement: string
   detection: Detection

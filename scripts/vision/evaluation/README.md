@@ -47,6 +47,7 @@ node scripts/vision/compare.mjs --suite all \
 | `exact` | Site pages require all 64 labels from `readRegion` to match in screen order. An exact flagged placement still counts. Missing reads count as failures and contribute zero correct tiles. |
 | `orientedExact` | Both inferred orientation and the oriented placement match, independently of plausibility. The orientation score for positions with both pawn colors is also listed separately. |
 | `reliableWrongOriented` | The reader returned a confident placement, but a piece or the inferred viewing direction was wrong. The reliability flag evaluates pieces and plausible counts only. |
+| `orientationWarnings`, `wrongWithoutWarning` | Explicit requests to confirm a weak viewing-direction estimate, and incorrect oriented results with neither a piece warning nor this prompt. The 0.3 orientation rule never emits the prompt. |
 | `orientationFixed`, `orientationRegressed` | Changes from the pawn-only orientation rule when the reader also receives the screenshot and its own detected bounds. The 0.3 function ignores those arguments. Orientation runs outside the scan timer for both versions. |
 | `wrongFlagged`, `wrongReliable` | Returned incorrect reads split by the reader's reliability flag. Misses have their own count. |
 | `paired.errorReductionFactor` | Baseline failures divided by candidate failures on the same inputs. A null value means zero candidate failures, so there is no finite ratio to quote. |

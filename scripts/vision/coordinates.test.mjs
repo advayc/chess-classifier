@@ -14,7 +14,7 @@ const masks = [
   '00001645295708a600660000',
 ]
 
-function board({ ranks = '12345678', files = 'abcdefgh', offset = 0, right = false, pieces = false } = {}) {
+function board({ ranks = '12345678', files = 'abcdefgh', dx = 0, dy = 0, right = false, pieces = false } = {}) {
   const tiles = new Float32Array(64 * 1024)
   for (let t = 0; t < 64; t++) {
     const background = (Math.floor(t / 8) + t) % 2 ? 0.74 : 0.33
@@ -35,8 +35,8 @@ function board({ ranks = '12345678', files = 'abcdefgh', offset = 0, right = fal
     const tile = i < 8 ? i * 8 + (right ? 7 : 0) : i - 8
     const start = tile * 1024
     for (let j = 0; j < 24; j++) {
-      const y = Math.floor(j / 4) + offset
-      const x = j % 4 + offset
+      const y = Math.floor(j / 4) + dy
+      const x = j % 4 + dx
       const k = start + (i >= 8 ? 1023 - y * 32 - x : y * 32 + (right ? 31 - x : x))
       tiles[k] += (tiles[start] > 0.5 ? -0.6 : 0.6) * Number.parseInt(mask[j], 16) / 15
     }
@@ -51,6 +51,19 @@ test('coordinate labels agree on the bottom side in both orders', () => {
   const rgb = Float32Array.from({ length: black.length * 3 }, (_, i) => black[Math.floor(i / 3)])
   assert.equal(coordinateOrientation(rgb), 'black')
   assert.throws(() => coordinateOrientation(black.subarray(1024)), RangeError)
+})
+
+test('a one-pixel retry helps clipped labels only when the two axes agree', () => {
+  for (const [dx, dy] of [[1, 0], [0, 2], [2, 1]]) {
+    const read = (ranks, files) => coordinateOrientation(board({ dx, dy, ranks, files }))
+    assert.equal(read('12345678', 'abcdefgh'), 'white')
+    assert.equal(read('87654321', 'hgfedcba'), 'black')
+    assert.equal(read('12345678', ''), null)
+    assert.equal(read('', 'hgfedcba'), null)
+    assert.equal(read('8......1', 'h......a'), null)
+    assert.equal(read('12345678', 'hgfedcba'), null)
+    assert.equal(read('87654321', 'abcdefgh'), null)
+  }
 })
 
 test('an endgame can use the screenshot, while clear pawn direction stays authoritative', () => {
@@ -69,6 +82,14 @@ test('an endgame can use the screenshot, while clear pawn direction stays author
   })
   const pawns = 'K7/2pp4/8/8/4R3/8/4PP2/1k6'
   assert.equal(orientPlacement(pawns, { image, bounds }).orientation, 'white')
+  data.fill(127)
+  assert.deepEqual(orientPlacement(endgame, { image, bounds }), {
+    placement: endgame, orientation: 'white', orientationUncertain: true,
+  })
+  assert.equal(orientPlacement(pawns, { image, bounds }).orientationUncertain, undefined)
+  const weak = orientPlacement('8/3P4/8/4K3/2k5/8/1p6/8', { image, bounds })
+  assert.equal(weak.orientation, 'black')
+  assert.equal(weak.orientationUncertain, true)
 })
 
 test('sparse pieces, isolated marks and displaced or contradictory axes cannot force a rotation', () => {
@@ -80,6 +101,19 @@ test('sparse pieces, isolated marks and displaced or contradictory axes cannot f
     { files: 'hgfedcba' },
     { ranks: '87654321', files: '' },
     { ranks: '87654321', files: 'hgfedcba', right: true },
-    { offset: 7 },
+    { dx: 7, dy: 7 },
   ]) assert.equal(coordinateOrientation(board(options)), null, JSON.stringify(options))
+})
+
+test('weak pawn cues can use opposite home ranks without suppressing the warning', () => {
+  const image = { data: new Float32Array(256 * 256).fill(80), width: 256, height: 256 }
+  const bounds = { x0: 0, y0: 0, x1: 256, y1: 256 }
+  const placement = 'RNBKQBNR/1p6/8/8/8/8/2P5/rnbkqbnr'
+  assert.equal(orientPlacement(placement).orientation, 'white')
+  assert.deepEqual(orientPlacement(placement, { image, bounds }), {
+    placement: 'rnbqkbnr/5P2/8/8/8/8/6p1/RNBQKBNR', orientation: 'black', orientationUncertain: true,
+  })
+  for (const sparse of ['3K4/1p6/8/8/8/8/2P5/3k4', 'RNBKQBNR/1p6/8/8/8/8/2Pk4/rnb1qbnr']) {
+    assert.equal(orientPlacement(sparse, { image, bounds }).orientation, 'white')
+  }
 })

@@ -216,8 +216,14 @@ export function HowItWorks() {
           <p>
             If White’s pawns sit higher on average than Black’s, the reader normally rotates
             the placement 180°. If either side has fewer than two pawns or the average rows
-            are less than 1.5 squares apart, it also checks printed ranks and files. With no
-            usable clues, it keeps the screenshot’s orientation.
+            are less than 1.5 squares apart, it also checks printed ranks and files.
+            When a few labels are clipped, it tries reading them one pixel farther in.
+          </p>
+          <p>
+            If the pawn cue is weak and the labels are unclear, the app asks you to confirm
+            which side is at the bottom. On a crowded board, kings on opposite back ranks
+            and the positions of the other pieces can help settle the initial guess.
+            Without a usable cue, it keeps the screenshot’s orientation.
           </p>
           <p>
             For a reliable read, each side must have exactly one king, at most eight pawns

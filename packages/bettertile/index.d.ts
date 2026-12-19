@@ -48,7 +48,7 @@ export function isPlausible(placement: string): boolean
 export function orientPlacement(
   placement: string,
   options?: { image: GrayImage; bounds: BoardBounds },
-): { placement: string; orientation: 'white' | 'black' }
+): { placement: string; orientation: 'white' | 'black'; orientationUncertain?: boolean }
 export function readBoard(
   image: GrayImage,
   classifier: TileClassifier,

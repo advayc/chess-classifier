@@ -1,6 +1,7 @@
 """Small CPU-only checks for the training data and the exported model contract."""
 
 import argparse
+import hashlib
 from contextlib import redirect_stdout
 import io
 import json
@@ -14,7 +15,7 @@ import onnx
 import torch
 
 from train import LABELS, SIZE
-from manifest import describe
+from manifest import bind_model, describe
 from train_board import BoardCNN, batches, export, read_source, run, save_checkpoint, validation_score
 
 
@@ -102,6 +103,25 @@ class CorpusTest(unittest.TestCase):
         self.assertLess(score(2, 9, 2), score(3, 3, 0))
         self.assertLess(score(2, 3, 2), score(2, 4, 0))
         self.assertLess(score(2, 3, 0), score(2, 3, 1))
+
+    def test_onnx_names_exactly_one_training_manifest(self):
+        path = self.root / "reader.onnx"
+        data = b'{"train-a": {}, "val": {}}\n'
+        manifest = self.root / "training-tensors.json"
+        manifest.write_bytes(data)
+        export(BoardCNN(), path)
+        with self.assertRaisesRegex(ValueError, "changed"):
+            bind_model(path, data + b" ")
+        bind_model(path, data)
+        model = onnx.load(path)
+        self.assertEqual(model.metadata_props[0].value,
+                         "training-tensors.json sha256:" + hashlib.sha256(data).hexdigest())
+        saved = path.read_bytes()
+        bind_model(path, data)
+        manifest.write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "different"):
+            bind_model(path, b"{}")
+        self.assertEqual(path.read_bytes(), saved)
 
     def test_resume_restores_the_rng_optimizer_and_cycle(self):
         args = argparse.Namespace(

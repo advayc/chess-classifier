@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { audit, trainingPositions } from './positions.mjs'
+import { audit, checkManifest, trainingPositions } from './positions.mjs'
+
+test('dropping a training shard invalidates the overlap audit even with correct remaining labels', () => {
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+  const inputs = Buffer.from('{"val":{},"train-a":{},"train-hard":{}}')
+  const model = Buffer.from('training-tensors.json sha256:' + digest(inputs))
+  checkManifest(model, digest(model), inputs)
+  assert.throws(() => checkManifest(model, digest(inputs), inputs), /Different model/)
+  assert.throws(() => checkManifest(model, digest(model), Buffer.from('{"val":{},"train-a":{}}')), /manifest/)
+})
 
 test('novel placements exclude both views of a familiar position, preserving failed scans', () => {
   const labels = new Uint8Array(64)

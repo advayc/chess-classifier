@@ -46,11 +46,36 @@ def describe(folder, *, check_coordinates=False):
     return entry
 
 
+def bind_model(path, manifest):
+    """Record the digest of the checked inputs in the final ONNX bytes."""
+    import onnx
+    if (path.parent / "training-tensors.json").read_bytes() != manifest:
+        raise ValueError("Training inputs changed during the run")
+    model = onnx.load(path)
+    key = "bettertile.training"
+    value = "training-tensors.json sha256:" + hashlib.sha256(manifest).hexdigest()
+    for item in model.metadata_props:
+        if item.key == key:
+            if item.value != value:
+                raise ValueError("Model already records different training inputs")
+            return
+    model.metadata_props.add(key=key, value=value)
+    onnx.checker.check_model(model)
+    temporary = path.with_suffix(".tmp.onnx")
+    onnx.save(model, temporary)
+    temporary.replace(path)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--bind-model", type=Path, help="Check the original manifest and embed its digest")
     args = parser.parse_args()
-    print(json.dumps({
+    manifest = json.dumps({
         name: describe(args.directory / name, check_coordinates=name in ("train-a", "train-b"))
         for name in SHARDS
-    }, indent=2))
+    }, indent=2) + "\n"
+    if args.bind_model:
+        bind_model(args.bind_model, manifest.encode("utf-8"))
+    else:
+        print(manifest, end="")

@@ -50,10 +50,12 @@ def count(n, total):
     return f"{number(n)} / {number(total)}"
 
 
-def training_counts(directory, rows_hash):
+def training_counts(directory, summary):
     manifest = (directory / "training-tensors.json").read_bytes()
     audit = json.loads((directory / "positions.json").read_text())
-    if audit["rowsSha256"] != rows_hash or audit["manifestSha256"] != sha256(manifest).hexdigest():
+    if (audit["rowsSha256"] != summary["rowsSha256"]
+            or audit["modelSha256"] != summary["run"]["candidate"]["sha256"]
+            or audit["manifestSha256"] != sha256(manifest).hexdigest()):
         raise ValueError("The training manifest and placement audit do not match this run.")
     shards = json.loads(manifest)
     sprites = sum(shards.pop(name)["tiles"] for name in ("sprites", "raised"))
@@ -350,7 +352,7 @@ def main():
         parser.error("The chosen square was already correct")
     intervals = training = None
     if not args.draft:
-        training = training_counts(args.directory, summary["rowsSha256"])
+        training = training_counts(args.directory, summary)
         intervals = json.loads((args.directory / "intervals.json").read_text())
         if intervals["rowsSha256"] != summary["rowsSha256"]:
             parser.error("The intervals come from a different archive")

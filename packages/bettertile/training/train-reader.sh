@@ -33,5 +33,6 @@ mv "$output/training-tensors.tmp" "$output/training-tensors.json"
   "$data/train-a" "$data/train-b" "$data/train-c" "$data/train-raised" "$data/sprites" "$data/raised" \
   --validation "$data/val" --device "$device" --channels 3 --mono-rate 0.4 \
   --marks 0.106 --epochs 24 --batch 16 --seed 18047 --output "$model.onnx" "$@"
+"$python" "$scripts/manifest.py" "$data" --bind-model "$model.onnx"
 "$python" -u "$scripts/train_coordinates.py" "$data/train-a" "$data/train-b" \
   --output "$output/coordinate-weights.js"

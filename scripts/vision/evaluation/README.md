@@ -83,7 +83,9 @@ cp out/training/model/training-tensors.json "$RUN/final/"
 node scripts/vision/evaluation/positions.mjs "$RUN/final" out/training/data > "$RUN/final/positions.json"
 ```
 
-The script checks the label hashes and removes from this diagnostic any primary screenshot with the same 64 labels as a training or validation board, seen from either side. It counts images and distinct placements separately. Single-sprite examples have no board position. The comparison concerns the 0.4 training corpus only.
+The script checks the model hash, the training manifest digest stored inside the ONNX file and the individual label hashes. By default it reads the packaged model. If the benchmark used `--model`, pass that file as the third argument to `positions.mjs`. For a new training run, use the complete `train-reader.sh` recipe to record the digest.
+
+This diagnostic removes any primary screenshot with the same 64 labels as a training or validation board, seen from either side. It counts images and distinct placements separately. Single-sprite examples have no board position. The comparison concerns the 0.4 training corpus only.
 
 ## Replay the earlier renderer
 

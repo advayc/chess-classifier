@@ -36,6 +36,15 @@ node scripts/vision/compare.mjs --suite all \
 
 ## Interpret the results
 
+To check the published archive from the repository root, run these commands with Node 22.12 or newer.
+
+```sh
+node scripts/vision/evaluation/verify.mjs docs/vision/v4
+node scripts/vision/evaluation/release.mjs docs/vision/v4
+```
+
+The second command checks that the model, coordinate weights and reader code in the checkout match the benchmark. It also checks the digest of the training manifest inside the ONNX model, recomputes both checkpoint choices from the training logs and checks the result references. These checks require no training data. Recomputing the position overlap itself requires the original label arrays.
+
 `summary.json` contains the settings, environment, hashes and aggregates. `rows.jsonl.gz` contains a JSON object for each pair. Keep both files. The uncompressed `rows.jsonl` and `run.json` are local recovery files. To verify the compressed archive, per-image scores, timings and aggregates without rerunning the models, use `node scripts/vision/evaluation/verify.mjs "$RUN/final"`. Pass `"$RUN/final/images"` as a second argument to compare every saved image to its recorded hash. Resuming with `--images-dir` also checks the completed images before accepting new rows.
 
 | Field | Definition |

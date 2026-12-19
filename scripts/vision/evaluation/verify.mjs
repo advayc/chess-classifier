@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { checkImage, checkSource } from './archive.mjs'
+import { checkImage, checkPlacement, checkRead, checkSource, rotate } from './archive.mjs'
 import { aggregate, median, scorePlacement } from './metrics.mjs'
 
 const [dir, images] = process.argv.slice(2)
@@ -52,40 +52,31 @@ const regression = ['all', 'regression'].includes(run.suite)
 assert.equal(history.filter(r => r.expected).length, regression ? 155 : 0)
 assert.equal(history.filter(r => !r.expected).length, regression ? 25 : 0)
 
-const rotate = (placement, side) => side === 'black' ? [...placement].reverse().join('') : placement
-function checkRead(row, scan, cutoff) {
-  assert.equal(scan.missed, row.seed === undefined ? !scan.plausible : !scan.placement, row.id)
-  if (!scan.placement) {
-    assert.equal(scan.reliable, false, row.id)
-    assert.equal(scan.plausible, false, row.id)
-    assert.equal(scan.uncertain, null, row.id)
-    return
-  }
-  assert.ok(['white', 'black'].includes(scan.orientation), row.id)
-  assert.equal(rotate(scan.placement, scan.orientation), scan.orientedPlacement, row.id)
-  assert.equal(scan.reliable, scan.plausible && scan.uncertain.length === 0, row.id)
-  if (run.confidences) {
-    assert.equal(scan.confidences.length, 64, row.id)
-    assert.equal(Math.min(...scan.confidences), scan.minConfidence, row.id)
-    for (const [i, p] of scan.confidences.entries()) {
-      assert.ok(p >= 0 && p <= 1, row.id)
-      // The archived scores are rounded to four decimal places, the cutoff uses the full score.
-      if (p !== cutoff) assert.equal(scan.uncertain.includes(i), p < cutoff, row.id)
-    }
-  }
-}
-
 for (const [i, row] of rows.entries()) {
   checkSource(row, run)
   if (images) await checkImage(images, row)
   assert.equal(row.first, i % 2 ? 'candidate' : 'baseline', row.id)
-  if (row.expected) assert.equal(rotate(row.expected.placement, row.expected.orientation), row.expected.fen, row.id)
+  if (row.seed !== undefined) assert.ok(row.expected?.bounds, row.id)
+  if (row.expected) {
+    checkPlacement(row.expected.placement, row.id)
+    assert.ok(['white', 'black'].includes(row.expected.orientation), row.id)
+    assert.equal(rotate(row.expected.placement, row.expected.orientation), row.expected.fen, row.id)
+  }
   const rgb = Boolean(run.rgbShadow && row.id !== 'example-gray.u8.bin')
   assert.equal(Boolean(row.rgbShadow), rgb, row.id)
   for (const key of rgb ? ['baseline', 'candidate', 'rgbShadow'] : ['baseline', 'candidate']) {
     const scan = row[key]
     const reader = key === 'baseline' ? run.baseline : run.candidate
-    if (row.expected) checkRead(row, scan, reader.uncertainBelow ?? 0.7)
+    if (row.expected) {
+      checkRead(row, scan, reader.uncertainBelow ?? 0.7, run.confidences)
+      if (key === 'baseline') assert.equal(scan.orientation, scan.pawnOrientation, row.id)
+    } else {
+      for (const outcome of [scan, scan.region]) {
+        for (const field of ['returned', 'plausible', 'reliable']) assert.equal(typeof outcome[field], 'boolean', row.id)
+        assert.ok(!outcome.reliable || outcome.plausible, row.id)
+        assert.ok(!outcome.plausible || outcome.returned, row.id)
+      }
+    }
     assert.equal(Boolean(scan.known), Boolean(run.knownBounds && row.expected?.bounds), row.id)
     assert.equal(Boolean(scan.known?.independent), Boolean(run.schemaVersion >= 2 && scan.known && key !== 'baseline'), row.id)
     for (const result of [scan, scan.known, scan.known?.independent].filter(Boolean)) {
@@ -94,6 +85,7 @@ for (const [i, row] of rows.entries()) {
       assert.ok(times.every(ms => Number.isFinite(ms) && ms > 0), row.id)
       assert.equal(median(times), result.ms, row.id)
       if (!row.expected) continue
+      if (result !== scan) checkPlacement(result.placement, row.id)
       const raw = scorePlacement(result.placement, row.expected.placement)
       assert.deepEqual(raw.errors, result.errors, row.id)
       assert.equal(raw.tilesCorrect, result.tilesCorrect, row.id)

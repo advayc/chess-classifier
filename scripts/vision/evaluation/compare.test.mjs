@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { orientPlacement, rgbaToGray, UNCERTAIN_BELOW } from '../../../packages/bettertile/detect.js'
-import { checkSource, sourceName } from './archive.mjs'
+import { checkPlacement, checkRead, checkSource, sourceName } from './archive.mjs'
 import { aggregate, scoreRead } from './metrics.mjs'
 import { journal } from './run.mjs'
 import { prepare, sha256, siteCases } from './scenes.mjs'
@@ -52,7 +52,7 @@ test('preparing a site page keeps raw source bounds and scales the known crop on
 })
 
 test('error and warning indices use the same top-left screen origin', () => {
-  const confidences = [0.5, ...Array(62).fill(0.91), 0.6]
+  const confidences = [0.5, ...Array(62).fill(0.99), 0.6]
   const actual = { ...read, placement: 'r3k2N/7p/8/8/8/8/P7/p3K3', confidences, minConfidence: 0.5, reliable: false }
   const result = scoreRead(sample, actual, engine, true)
   assert.deepEqual(result.uncertain, [7, 56])
@@ -176,4 +176,25 @@ test('resume rejects changed inputs and ignores only an interrupted trailing row
   const packed = await readFile(join(dir, 'rows.jsonl.gz'))
   assert.equal(sha256(packed), summary.rowsSha256)
   assert.deepEqual(gunzipSync(packed).toString().trim().split('\n').map(s => JSON.parse(s)), rows)
+})
+
+test('archived misses have no orientation, and warnings must refer to actual squares', () => {
+  const validate = scan => checkRead(sample, scan, UNCERTAIN_BELOW, true)
+  const empty = scoreRead(sample, null, engine, true)
+  validate(empty)
+  for (const key of ['orientation', 'pawnOrientation', 'orientedPlacement', 'confidences']) {
+    assert.throws(() => validate({ ...empty, [key]: 'stale' }))
+  }
+  const exact = scoreRead(sample, read, engine, true)
+  validate(exact)
+  assert.throws(() => validate({ ...exact, pawnOrientation: 'black' }))
+  for (const uncertain of [[64], [1, 1], [21, 20], [-1], [0.5]]) {
+    assert.throws(() => checkRead(sample, { ...exact, reliable: false, uncertain }, UNCERTAIN_BELOW, false))
+  }
+  assert.throws(() => validate({
+    ...exact, reliable: false, uncertain: [0], confidences: exact.confidences.with(0, null), minConfidence: 0,
+  }))
+  for (const invalid of [placement + '9', '8/' + placement, placement.replace('P7', 'P6'), placement.replace('P7', 'X7')]) {
+    assert.throws(() => checkPlacement(invalid, sample.id))
+  }
 })

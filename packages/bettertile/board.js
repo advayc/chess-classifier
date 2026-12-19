@@ -4,8 +4,8 @@ const TILE_AREA = TILE_SIZE ** 2
 const BOARD_SIZE = 8 * TILE_SIZE
 
 function axis(start, end, limit) {
-  const low = new Float64Array(BOARD_SIZE)
-  const high = new Float64Array(BOARD_SIZE)
+  const low = new Int32Array(BOARD_SIZE)
+  const high = new Int32Array(BOARD_SIZE)
   const fraction = new Float64Array(BOARD_SIZE)
   for (let i = 0; i < BOARD_SIZE; i++) {
     const pixel = start + (i + 0.5) * (end - start) / BOARD_SIZE - 0.5
@@ -31,20 +31,21 @@ export function smoothTiles(image, bounds, indices, rgb = false) {
   if (Math.min(width, height) < 1.3) return sampleTiles(image, bounds, indices, rgb)
   const dx = Math.sqrt(width ** 2 - 1) / 4
   const dy = Math.sqrt(height ** 2 - 1) / 4
-  const view = (x, y) => sampleTiles(image, {
+  // Accumulate into one buffer. Round each sample as if the four views
+  // had been written to separate Float32Arrays before averaging.
+  const view = (x, y, out) => sampleTiles(image, {
     x0: x0 + x, y0: y0 + y, x1: x1 + x, y1: y1 + y,
-  }, indices, rgb)
+  }, indices, rgb, out)
   const mean = view(-dx, -dy)
-  for (const [x, y] of [[-dx, dy], [dx, -dy], [dx, dy]]) {
-    const next = view(x, y)
-    for (let i = 0; i < mean.length; i++) mean[i] += next[i]
-  }
+  view(-dx, dy, mean)
+  view(dx, -dy, mean)
+  view(dx, dy, mean)
   for (let i = 0; i < mean.length; i++) mean[i] *= 0.25
   return mean
 }
 
 // The second pass only needs the tiles whose initial prediction was uncertain.
-export function sampleTiles({ data, width, height, rgba }, { x0, y0, x1, y1 }, indices, rgb = false) {
+export function sampleTiles({ data, width, height, rgba }, { x0, y0, x1, y1 }, indices, rgb = false, out) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 ||
       height < 1 || data.length !== width * height ||
       (rgb && rgba?.length !== 4 * width * height) ||
@@ -55,7 +56,7 @@ export function sampleTiles({ data, width, height, rgba }, { x0, y0, x1, y1 }, i
   const rows = axis(y0, y1, height)
   const count = indices?.length ?? 64
   const channels = rgb ? 3 : 1
-  const tiles = new Float32Array(count * TILE_AREA * channels)
+  const tiles = out ?? new Float32Array(count * TILE_AREA * channels)
 
   // Write directly to the tile batch, in screenshot A1-to-H8 order.
   for (let index = 0; index < count; index++) {
@@ -84,13 +85,13 @@ export function sampleTiles({ data, width, height, rgba }, { x0, y0, x1, y1 }, i
           for (let k = 0; k < 3; k++) {
             const ink = wa * (255 - rgba[a + k]) + wb * (255 - rgba[b + k]) +
               wc * (255 - rgba[c + k]) + wd * (255 - rgba[d + k])
-            tiles[(firstTilePixel + column) * 3 + k] = 1 - ink / 65025
+            tiles[(firstTilePixel + column) * 3 + k] += Math.fround(1 - ink / 65025)
           }
           continue
         }
         const upper = data[top + left] * (1 - dx) + data[top + right] * dx
         const lower = data[bottom + left] * (1 - dx) + data[bottom + right] * dx
-        tiles[firstTilePixel + column] = (upper * (1 - dy) + lower * dy) / 255
+        tiles[firstTilePixel + column] += Math.fround((upper * (1 - dy) + lower * dy) / 255)
       }
     }
   }

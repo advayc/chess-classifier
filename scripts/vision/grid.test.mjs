@@ -87,6 +87,26 @@ test('RGB tiles match composited per-channel sampling, including transparent and
   assert.throws(() => sampleTiles({ ...image, rgba: undefined }, bounds, [53], true), RangeError)
 })
 
+test('in-place smoothing is identical to averaging four separate float32 samples', () => {
+  const width = 549, height = 538
+  const rgba = Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) => i * 53 % 239)
+  const image = rgbaToGray(rgba, width, height)
+  const bounds = { x0: -0.4, x1: 548.5, y0: 0.24, y1: 539.6 }
+  const dx = Math.sqrt(((bounds.x1 - bounds.x0) / 256) ** 2 - 1) / 4
+  const dy = Math.sqrt(((bounds.y1 - bounds.y0) / 256) ** 2 - 1) / 4
+  for (const rgb of [false, true]) {
+    const indices = [63, 0, 29, 56, 7, 0]
+    const sum = new Float32Array(indices.length * 1024 * (rgb ? 3 : 1))
+    for (const x of [-dx, dx]) for (const y of [-dy, dy]) {
+      const sample = sampleTiles(image, {
+        x0: bounds.x0 + x, x1: bounds.x1 + x, y0: bounds.y0 + y, y1: bounds.y1 + y,
+      }, indices, rgb)
+      for (let i = 0; i < sum.length; i++) sum[i] += sample[i]
+    }
+    assert.deepEqual(smoothTiles(image, bounds, indices, rgb), sum.map(v => v / 4))
+  }
+})
+
 function predictions(labels, uncertain = -1) {
   const result = new Float32Array(labels.length * LABELS.length)
   for (const [i, label] of labels.entries()) {

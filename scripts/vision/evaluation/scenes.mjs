@@ -20,6 +20,7 @@ const training = [
   [3031117609, 4096], // Compressed examples of the app's four shaded styles.
   [3537476369, 8192], // Smaller reposts, with extra coverage for low-contrast 8-bit pieces.
   [3278802594, 1024], // Independent 8-bit development diagnostic.
+  [3732291229, 6144], [3966111983, 4096], // Thin outlines sampled like the app, original and compressed.
   [916273111, 2048], [88751003, 160], // Validation and additional development boards.
 ]
 

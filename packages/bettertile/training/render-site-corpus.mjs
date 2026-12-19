@@ -4,7 +4,7 @@ import { mkdir, open, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import sharp from 'sharp'
-import { extractTiles, LABELS } from '../board.js'
+import { extractTiles, LABELS, smoothTiles } from '../board.js'
 import { rgbaToGray } from '../detect.js'
 import { boardTextures, pieceThemes, randomFromSeed, renderBoard } from './site-boards.mjs'
 
@@ -18,6 +18,7 @@ const { positionals, values } = parseArgs({
     raised: { type: 'boolean', default: false },
     transcode: { type: 'boolean', default: false },
     repost: { type: 'boolean', default: false },
+    smooth: { type: 'boolean', default: false },
     'focus-themes': {
       type: 'string',
       default: 'xkcd,celtic,kiwen-suwi,shapes,horsey,firi,shahi-ivory-brown',
@@ -89,11 +90,17 @@ async function sample(index) {
     x0: pad + left + jitter(), y0: pad + top + jitter(),
     x1: pad + left + side + jitter(), y1: pad + top + side + jitter(),
   }
-  const tiles = extractTiles(gray, bounds)
+  // Match the app's antialiasing on selected streams while keeping the
+  // original single-sample inputs for direct crops and earlier runs.
+  const tiles = values.smooth ? smoothTiles(gray, bounds) : extractTiles(gray, bounds)
   const pixels = Buffer.alloc(tiles.length)
   for (let i = 0; i < tiles.length; i++) pixels[i] = Math.max(0, Math.min(255, Math.round(tiles[i] * 255)))
   let rgb
-  if (values.rgb) {
+  if (values.rgb && values.smooth) {
+    const colors = smoothTiles(gray, bounds, undefined, true)
+    rgb = Buffer.alloc(colors.length)
+    for (let i = 0; i < colors.length; i++) rgb[i] = Math.round(colors[i] * 255)
+  } else if (values.rgb) {
     rgb = Buffer.alloc(3 * tiles.length)
     const channel = new Uint8Array(info.width * info.height)
     for (let c = 0; c < 3; c++) {
@@ -136,6 +143,6 @@ try {
 }
 await writeFile(join(destination, 'site.json'), JSON.stringify({
   seed, busyRate, focusRate, focusNames, rgb: values.rgb, raised: values.raised, transcode: values.transcode,
-  ...(values.repost ? { repost: true } : {}), boards,
+  ...(values.repost ? { repost: true } : {}), ...(values.smooth ? { smooth: true } : {}), boards,
 }) + '\n')
 console.error(`Wrote ${total} boards to ${destination}`)

@@ -28,7 +28,9 @@ export async function startClassifier(ort, source) {
         data.set(context)
         data.set(tiles, context.length)
       }
-      if (width === 3 * TILE_AREA && !rgb) {
+      // Interleave once here. For the dual-width model this also avoids
+      // broadcasting every grayscale pixel in the WASM graph.
+      if (supportsRgb && !rgb) {
         const mono = data
         data = new Float32Array(mono.length * 3)
         for (let i = 0; i < mono.length; i++) data[3 * i] = data[3 * i + 1] = data[3 * i + 2] = mono[i]

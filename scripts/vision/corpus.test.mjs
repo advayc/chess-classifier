@@ -62,12 +62,32 @@ test('resizing and re-encoding training boards preserves labels, artwork and ori
     return {
       meta: JSON.parse(await readFile(join(destination, 'site.json'))),
       pixels: await readFile(join(destination, 'site-rgb.u8')),
+      gray: await readFile(join(destination, 'site-tiles.u8')),
       labels: await readFile(join(destination, 'site-labels.u8')),
     }
   }
   const original = await load()
+  const smooth = await load('--smooth')
+  assert.equal(smooth.meta.smooth, true)
+  assert.deepEqual(smooth.meta.boards, original.meta.boards)
+  assert.deepEqual(smooth.labels, original.labels)
+  assert.ok(!smooth.pixels.equals(original.pixels))
+  assert.ok(!smooth.gray.equals(original.gray))
+  assert.ok(smooth.gray.every((v, i) => Math.abs(v - (
+    0.299 * smooth.pixels[3 * i] + 0.587 * smooth.pixels[3 * i + 1] + 0.114 * smooth.pixels[3 * i + 2]
+  )) <= 1))
   const compressed = await load('--transcode')
   const repost = await load('--transcode', '--repost')
+  const shared = await load('--transcode', '--repost', '--smooth')
+  assert.deepEqual(shared.meta.boards, repost.meta.boards)
+  assert.deepEqual(shared.labels, repost.labels)
+  for (const [i, board] of shared.meta.boards.entries()) {
+    // Boards at native resolution do not need the four-sample filter.
+    if (board.side > 300) continue
+    const stride = 64 * 1024
+    const samples = b => b.subarray(i * stride, (i + 1) * stride)
+    assert.deepEqual(samples(shared.gray), samples(repost.gray))
+  }
   assert.equal(repost.meta.repost, true)
   assert.deepEqual(repost.labels, original.labels)
   assert.equal(repost.pixels.length, original.pixels.length)

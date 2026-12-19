@@ -4,6 +4,7 @@ import {
   createTileClassifier, decodeBoard, extractTiles, findBoards, isPlausible, LABELS, orientPlacement, readRegion, rgbaToGray,
 } from '@advayc/bettertile'
 import { env } from 'onnxruntime-web'
+import { startClassifier } from '../../packages/bettertile/runtime.js'
 
 env.wasm.numThreads = 1
 
@@ -67,6 +68,36 @@ test('the Node entry loads the bundled model, which supports arbitrary batch siz
     await assert.rejects(classifier.predict(new Float32Array(1023)), RangeError)
   } finally {
     await classifier.dispose()
+  }
+})
+
+test('grayscale reference tiles reach color models as equal RGB channels and legacy readers unchanged', async () => {
+  const grid = Float32Array.from({ length: 64 * 1024 }, (_, i) => (i % 173) / 173)
+  const extra = grid.slice(31 * 1024, 32 * 1024)
+  for (const width of [1024, 'gray_or_rgb', 3072]) {
+    const color = width !== 1024
+    const output = new Float32Array(65 * LABELS.length)
+    output[64 * LABELS.length + 1] = 1
+    const model = await startClassifier({
+      Tensor: class {
+        constructor(type, data, shape) {
+          assert.equal(type, 'float32')
+          assert.deepEqual(shape, [65, color ? 3072 : 1024])
+          assert.ok(data.every((value, i) => {
+            const index = color ? Math.floor(i / 3) : i
+            return value === (index < grid.length ? grid[index] : extra[index - grid.length])
+          }))
+        }
+      },
+      InferenceSession: { create: async () => ({
+        inputMetadata: [{ shape: ['tile_count', width] }],
+        outputNames: ['probs', 'boardProbs'],
+        run: async () => ({ boardProbs: { data: output } }),
+      }) },
+    })
+    assert.equal(model.supportsRgb, color)
+    assert.deepEqual(await model.predict(extra, { context: grid }), output.slice(-LABELS.length))
+    if (!color) await assert.rejects(model.predict(extra, { rgb: true }), RangeError)
   }
 })
 

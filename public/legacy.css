@@ -827,7 +827,8 @@ html.embed .board-settings { margin-left: calc(1.75rem + .5rem); }
 .board-frame.image-board .square.light,
 .board-frame.image-board .square.dark { background: transparent; }
 .board-frame.image-board .square.last-move { --move-tint: rgb(255 255 51 / .45); background: var(--move-tint); }
-.board-frame .square img { position: relative; z-index: 2; width: 100%; height: 100%; }
+/* A tall sprite must fit the square without sizing its implicit grid row. */
+.board-frame .square img { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: contain; }
 .board-frame .board-coordinate { z-index: 3; }
 .board-frame .ranks,
 .board-frame .files { display: none; }

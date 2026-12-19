@@ -10,7 +10,9 @@ Review a full game with Stockfish 19, or open **Position** to analyze a screensh
 
 **BetterTile 0.4** read 6,136 of 6,144 rendered screenshots exactly in a paired grayscale test. Whole-board placement errors fell from 1,439 to 8. The median paired scan was 70.7× faster on an Apple M3, excluding image decoding and orientation.
 
-[Results and limitations](docs/vision/v4/) · [Reader API](packages/bettertile/) · [Training recipe](packages/bettertile/training/colab.md)
+In a separate test on 156 Chrome-rendered positions, the warmed browser worker was **25.6× faster** by the median of paired times. This includes decoding, resizing and orientation. The worker read 152 placements exactly, up from 129. Fitting tall piece images inside their squares fixed the other four on replay. Five viewing directions still needed correction.
+
+[Results and limitations](docs/vision/v4/) · [Technical report (PDF)](public/docs/bettertile-report.pdf) · [Reader API](packages/bettertile/) · [Training recipe](packages/bettertile/training/colab.md)
 
 This checkout contains the retrained reader. The published [Chess Engine](https://www.npmjs.com/package/@advayc/chess-engine) and [0.3 classifier](https://www.npmjs.com/package/@advayc/chess-tile-cnn) have separate releases. To try the new weights, run the checkout locally.
 

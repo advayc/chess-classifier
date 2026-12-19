@@ -14,6 +14,7 @@ test('only an explicit --cohort requests the 156-board run, always in full', () 
   const args = ['--baseline', 'base', '--out', 'results']
   assert.equal(options(args).suite, 'development')
   assert.equal(options([...args, '--cohort']).suite, 'cohort')
+  assert.equal(options([...args, '--original-layout'])['original-layout'], true)
   assert.throws(() => options(['--out', 'results']))
   assert.throws(() => options(['--baseline', 'base']))
   assert.throws(() => options([...args, '--cohort', '--count', '8']))
@@ -49,20 +50,29 @@ test('a reliable raw placement can still be oriented incorrectly', () => {
   assert.equal(all.changes.candidate.oriented.recovered, 1)
 })
 
-test('the eight development captures match the reference browser bytes', {
+test('the current and original layouts reproduce their respective development captures', {
   skip: !process.env.CHROME_BIN && 'Set CHROME_BIN to run the offline rendering test',
 }, async t => {
   const parent = fileURLToPath(new URL('../../../out/transfer-portable/', import.meta.url))
   await mkdir(parent, { recursive: true })
-  const out = await mkdtemp(join(parent, 'smoke-'))
-  t.after(() => rm(out, { recursive: true, force: true }))
-  const { images, browser } = await render(smoke, out)
-  assert.equal(images.length, 8)
-  for (const image of images) assert.equal(sha256(await readFile(join(out, 'images', image.file))), image.sha256)
-  const combined = sha256(images.map(image => image.sha256).join('\n'))
-  if (browser.product === 'Chrome/159.0.8154.110' && process.platform === 'darwin' && process.arch === 'arm64') {
-    assert.equal(combined, 'd28bedb12ae4a99d67614933e68d5ff77a1bc739114e62692043422015f66138')
-  } else {
-    t.diagnostic(`Validated DOM and files. Different rasterizer (${browser.product}). Encoded image digest ${combined}`)
+  const current = new Map()
+  for (const originalLayout of [false, true]) {
+    const out = await mkdtemp(join(parent, 'smoke-'))
+    t.after(() => rm(out, { recursive: true, force: true }))
+    const { images, browser } = await render(smoke, out, { originalLayout })
+    assert.equal(images.length, 8)
+    for (const [i, image] of images.entries()) {
+      assert.equal(sha256(await readFile(join(out, 'images', image.file))), image.sha256)
+      if (!originalLayout) current.set(image.id, image.sha256)
+      else if (!smoke.rows[i].pieces.startsWith('3d_')) assert.equal(image.sha256, current.get(image.id), image.id)
+    }
+    const combined = sha256(images.map(image => image.sha256).join('\n'))
+    if (browser.product === 'Chrome/159.0.8154.110' && process.platform === 'darwin' && process.arch === 'arm64') {
+      assert.equal(combined, originalLayout
+        ? 'd28bedb12ae4a99d67614933e68d5ff77a1bc739114e62692043422015f66138'
+        : 'cadea2a3c18de9cefd66c224ce12ea47353ae5babab3084b3568f75469042567')
+    } else {
+      t.diagnostic(`Validated DOM and files. Different rasterizer (${browser.product}). Encoded image digest ${combined}`)
+    }
   }
 })

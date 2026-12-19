@@ -1,4 +1,4 @@
-// Supplemental replay of the primary files in both app workers. See pages.md.
+// Supplemental replay of the primary files in the app worker(s). See pages.md.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -8,7 +8,7 @@ import { cpus } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { gunzipSync, gzipSync } from 'node:zlib'
+import { createGunzip, gunzipSync, gzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { checkPlacement, rotate, sourceName } from '../evaluation/archive.mjs'
 import { scorePlacement } from '../evaluation/metrics.mjs'
@@ -16,11 +16,12 @@ import { loadEngine } from '../evaluation/run.mjs'
 import { sha256 } from '../evaluation/scenes.mjs'
 import { addBaseline, pairedRows, pairedSummary } from './pair-worker.mjs'
 import { PAIR_WARMUPS, runWorker } from './worker-chrome.mjs'
-import { runtime, workerImage } from './worker.mjs'
+import { runtime, score, summarize, workerImage } from './worker.mjs'
 
 const batchSize = 192, batches = 32
 const digest = /^[0-9a-f]{64}$/
 const worker = new URL('../../../src/vision.worker.ts', import.meta.url)
+const model = 'f0e41421adc24ac008fc3b8f02c9bd707610776e1fb90691bb47524ddec70908'
 const lines = bytes => gunzipSync(bytes).toString('utf8').trimEnd().split('\n')
 
 export function page(row) {
@@ -33,6 +34,62 @@ export function page(row) {
   }
 }
 
+// Stop exactly at the last primary newline, even if a live journal has a partial tail.
+export async function prefix(stream, expectedHash, count = batches * batchSize) {
+  const parts = []
+  for await (const chunk of stream) {
+    let end = -1
+    while ((end = chunk.indexOf(10, end + 1)) !== -1) {
+      if (--count === 0) {
+        parts.push(chunk.subarray(0, end + 1))
+        const bytes = Buffer.concat(parts)
+        assert.equal(sha256(bytes), expectedHash, 'Changed primary rows')
+        return bytes.toString('utf8').slice(0, -1).split('\n')
+      }
+    }
+    parts.push(chunk)
+  }
+  throw new Error('Incomplete primary archive')
+}
+
+export function primaryPage(row, i) {
+  const group = i < 4096 ? 'seen' : 'busy'
+  const index = i < 4096 ? i : i - 4096
+  assert.equal(row.id, group + '-' + index)
+  assert.equal(row.group, group)
+  assert.equal(row.index, index)
+  assert.equal(row.seed, 17839 * 100003 + index * 7919 + (group === 'busy' ? 2 : 0))
+  assert.match(row.sha256, digest)
+  const p = page(row)
+  checkPlacement(p.raw, p.id)
+  assert.ok(['white', 'black'].includes(p.orientation))
+  assert.equal(rotate(p.raw, p.orientation), p.placement, p.id)
+  return p
+}
+
+async function accuracySource(input) {
+  const measurements = new URL('../../../docs/vision/v4/measurements.json', import.meta.url)
+  const { primaryRowsSha256 } = JSON.parse(await readFile(measurements))
+  const packed = join(input, 'rows.jsonl.gz')
+  const final = existsSync(packed) && existsSync(join(input, 'summary.json'))
+  const run = final ? JSON.parse(await readFile(join(input, 'summary.json'))).run
+    : JSON.parse(await readFile(join(input, 'run.json')))
+  assert.equal(run.suite, 'all')
+  assert.equal(run.siteSeed, 17839)
+  assert.equal(run.candidate.version, '0.4.0')
+  assert.equal(run.candidate.sha256, model)
+  const stream = final ? createReadStream(packed).pipe(createGunzip()) : createReadStream(join(input, 'rows.jsonl'))
+  const first = await prefix(stream, primaryRowsSha256)
+  const plan = first.map((line, i) => primaryPage(JSON.parse(line), i))
+  assert.equal(plan.length, 6144)
+  assert.equal(new Set(plan.map(p => p.sha256)).size, plan.length)
+  const settings = {
+    schemaVersion: 1, suite: 'primary', mode: 'candidate-only', primaryRowsSha256,
+    batches, batchSize, threadsPerWorker: 1, crop: false, timing: false,
+  }
+  return { plan, settings, run }
+}
+
 async function primary(input) {
   // The existing verifier checks all 7,860 records, the seed plan, labels and totals.
   const verifier = fileURLToPath(new URL('../evaluation/verify.mjs', import.meta.url))
@@ -42,14 +99,10 @@ async function primary(input) {
   assert.equal(run.suite, 'all')
   assert.equal(run.cases, 7860)
   assert.equal(run.candidate.version, '0.4.0')
-  assert.equal(run.candidate.sha256, 'f0e41421adc24ac008fc3b8f02c9bd707610776e1fb90691bb47524ddec70908')
+  assert.equal(run.candidate.sha256, model)
   const bytes = await readFile(join(input, 'rows.jsonl.gz'))
   assert.equal(sha256(bytes), rowsSha256)
-  const plan = lines(bytes).slice(0, batches * batchSize).map((line, i) => {
-    const row = JSON.parse(line)
-    assert.equal(row.id, i < 4096 ? 'seen-' + i : 'busy-' + (i - 4096))
-    return page(row)
-  })
+  const plan = lines(bytes).slice(0, batches * batchSize).map((line, i) => primaryPage(JSON.parse(line), i))
   assert.equal(plan.length, 6144)
   const settings = {
     suite: 'primary', sourceSuite: run.suite, sourceSummarySha256: sha256(source), sourceRowsSha256: rowsSha256,
@@ -60,9 +113,15 @@ async function primary(input) {
 }
 
 function checkReaders(protocol, run) {
-  assert.equal(protocol.baseline.revision, '93787747445eec7cad204208460a4be42f3c1848')
-  assert.equal(protocol.baseline.workerSourceSha256, '0ad51e607ea2d002ac9ed4fc8047768705a0cce682fea0720c693aa2e0c42248')
-  for (const key of ['baseline', 'candidate']) {
+  const solo = protocol.mode === 'candidate-only'
+  if (solo) {
+    assert.equal(protocol.baseline, undefined)
+    assert.equal(protocol.candidate.workerSourceSha256, 'b2f3c2a1eeffcd7fa63f876e73962269cc9bb5890816cceb0a48d0c01234fd49')
+  } else {
+    assert.equal(protocol.baseline.revision, '93787747445eec7cad204208460a4be42f3c1848')
+    assert.equal(protocol.baseline.workerSourceSha256, '0ad51e607ea2d002ac9ed4fc8047768705a0cce682fea0720c693aa2e0c42248')
+  }
+  for (const key of solo ? ['candidate'] : ['baseline', 'candidate']) {
     const { assets, workerSourceSha256, revision, ...metadata } = protocol[key]
     assert.deepEqual(metadata, run[key], 'Different ' + key + ' from the primary comparison')
     assert.match(workerSourceSha256, digest)
@@ -75,18 +134,38 @@ function checkReaders(protocol, run) {
   }
 }
 
+export function candidateRows(plan, images, replies, cutoff) {
+  assert.equal(replies.length, plan.length)
+  assert.equal(images.length, plan.length)
+  return replies.map((reply, i) => {
+    assert.equal(reply.id, i)
+    for (const tile of reply.result?.detection.tiles ?? []) {
+      assert.ok(Number.isFinite(tile.confidence) && tile.confidence >= 0 && tile.confidence <= 1)
+      assert.equal(tile.uncertain, tile.confidence < cutoff)
+    }
+    const { id, file, sha256, width, height, ...read } = score(plan[i], images[i], reply)
+    return { id, file, sha256, width, height, candidate: { ...read, sourceId: i } }
+  })
+}
+
 // Check the facts needed to recompute every aggregate from saved worker output.
-export function checkRows(plan, rows) {
+export function checkRows(plan, rows, solo = false) {
   assert.equal(rows.length, plan.length)
   for (const [i, expected] of plan.entries()) {
     const { id, file, sha256, width, height, raw, placement, orientation } = expected
     const { baseline, candidate, ...image } = rows[i]
     const first = i % 2 ? 'candidate' : 'baseline'
-    assert.deepEqual(image, { id, file, sha256, width, height, first }, id)
-    assert.equal(baseline.orientationUncertain, false, id)
-    for (const [key, read] of Object.entries({ baseline, candidate })) {
-      assert.equal(read.sourceId, 2 * (PAIR_WARMUPS + i % batchSize) + Number(key !== first), id)
-      assert.ok(Number.isFinite(read.ms) && read.ms > 0 && Number(read.ms.toFixed(4)) === read.ms, id)
+    assert.deepEqual(image, { id, file, sha256, width, height, ...(!solo && { first }) }, id)
+    if (solo) assert.equal(baseline, undefined, id)
+    else assert.equal(baseline.orientationUncertain, false, id)
+    for (const [key, read] of Object.entries(solo ? { candidate } : { baseline, candidate })) {
+      if (solo) {
+        assert.equal(read.sourceId, i % batchSize, id)
+        assert.equal(read.ms, undefined, id)
+      } else {
+        assert.equal(read.sourceId, 2 * (PAIR_WARMUPS + i % batchSize) + Number(key !== first), id)
+        assert.ok(Number.isFinite(read.ms) && read.ms > 0 && Number(read.ms.toFixed(4)) === read.ms, id)
+      }
       const missed = read.placement === null
       assert.equal(typeof read.reliable, 'boolean', id)
       assert.equal(typeof read.orientationUncertain, 'boolean', id)
@@ -115,7 +194,8 @@ export function checkRows(plan, rows) {
   }
 }
 
-export function summary(rows) {
+export function summary(rows, solo = false) {
+  if (solo) return { candidate: summarize(rows.map(row => row.candidate)) }
   const result = pairedSummary(rows)
   for (const [name, field] of [['raw', 'exact'], ['oriented', 'orientedExact']]) {
     const before = result.baseline[name + 'Errors'], after = result.candidate[name + 'Errors']
@@ -129,6 +209,7 @@ export function summary(rows) {
 }
 
 async function verify(out, { settings, plan, run }) {
+  const solo = settings.mode === 'candidate-only'
   const report = JSON.parse(await readFile(join(out, 'summary.json')))
   const { browser, ...protocol } = report.protocol
   for (const [key, value] of Object.entries(settings)) assert.deepEqual(protocol[key], value, key)
@@ -139,13 +220,13 @@ async function verify(out, { settings, plan, run }) {
   const bytes = await readFile(join(out, 'rows.jsonl.gz'))
   assert.equal(sha256(bytes), report.rowsSha256)
   const rows = lines(bytes).map(line => JSON.parse(line))
-  checkRows(plan, rows)
+  checkRows(plan, rows, solo)
   assert.equal(report.batchSha256.length, batches)
   for (let i = 0; i < batches; i++) {
     const batch = { browser, rows: rows.slice(i * batchSize, (i + 1) * batchSize) }
     assert.equal(batchHash(protocol, i, batch), report.batchSha256[i], 'Changed batch ' + i)
   }
-  assert.deepEqual(summary(rows), report.summary)
+  assert.deepEqual(summary(rows, solo), report.summary)
   return report.summary
 }
 
@@ -169,9 +250,10 @@ export function batchHash(protocol, index, { browser, rows }) {
 }
 
 async function replay({ input, out, baseline, resume, 'images-dir': images = join(input, 'images') }, { plan, settings, run }) {
-  const previous = (await loadEngine(baseline)).metadata
+  const solo = settings.mode === 'candidate-only'
+  const previous = !solo && (await loadEngine(baseline)).metadata
   const current = (await loadEngine()).metadata
-  assert.deepEqual(previous, run.baseline)
+  if (!solo) assert.deepEqual(previous, run.baseline)
   assert.deepEqual(current, run.candidate)
   const { assets, hashes } = await runtime()
   const scripts = ['pages.mjs', 'pair-worker.mjs', 'worker-chrome.mjs', 'worker.mjs', '../evaluation/metrics.mjs']
@@ -179,7 +261,7 @@ async function replay({ input, out, baseline, resume, 'images-dir': images = joi
     ...settings, platform: process.platform, arch: process.arch, cpu: cpus()[0].model,
     runnerSha256: sha256(Buffer.concat(await Promise.all(scripts.map(name => readFile(new URL(name, import.meta.url)))))),
     executableSha256: await executableHash(),
-    baseline: await addBaseline(assets, baseline, previous),
+    ...(!solo && { baseline: await addBaseline(assets, baseline, previous) }),
     candidate: { ...current, workerSourceSha256: sha256(await readFile(worker)), assets: hashes },
   }
   checkReaders(protocol, run)
@@ -208,22 +290,23 @@ async function replay({ input, out, baseline, resume, 'images-dir': images = joi
       batch = JSON.parse(await readFile(path))
       assert.equal(batch.sha256, batchHash(protocol, index, batch), 'Changed run or corrupted batch ' + index)
     } else {
-      const result = await runWorker(out, assets, inputs, { paired: true })
-      batch = { browser: result.browser, rows: pairedRows(pages, inputs, result.replies, protocol) }
+      const { browser, replies } = await runWorker(out, assets, inputs, { paired: !solo })
+      batch = { browser, rows: solo ? candidateRows(pages, inputs, replies, current.uncertainBelow)
+        : pairedRows(pages, inputs, replies, protocol) }
       batch.sha256 = batchHash(protocol, index, batch)
     }
     browser ??= batch.browser
     assert.match(browser, /Chrome\//)
     assert.equal(batch.browser, browser, 'Changed browser')
-    checkRows(pages, batch.rows)
+    checkRows(pages, batch.rows, solo)
     if (!reuse) await save(path, JSON.stringify(batch))
     batchSha256.push(batch.sha256)
     rows.push(...batch.rows)
     console.error(reuse ? 'Verified' : 'Completed', index + 1, 'of', batches, 'batches')
   }
-  checkRows(plan, rows)
+  checkRows(plan, rows, solo)
   const bytes = gzipSync(rows.map(row => JSON.stringify(row) + '\n').join(''), { level: 9 })
-  const report = { protocol: { ...protocol, browser }, batchSha256, rowsSha256: sha256(bytes), summary: summary(rows) }
+  const report = { protocol: { ...protocol, browser }, batchSha256, rowsSha256: sha256(bytes), summary: summary(rows, solo) }
   await save(join(out, 'rows.jsonl.gz'), bytes)
   await save(join(out, 'summary.json'), JSON.stringify(report, null, 2) + '\n')
   return report.summary
@@ -232,12 +315,14 @@ async function replay({ input, out, baseline, resume, 'images-dir': images = joi
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { values } = parseArgs({ options: {
     input: { type: 'string' }, out: { type: 'string' }, baseline: { type: 'string' },
-    'images-dir': { type: 'string' }, resume: { type: 'boolean' }, verify: { type: 'boolean' },
+    'images-dir': { type: 'string' }, resume: { type: 'boolean' }, verify: { type: 'boolean' }, 'candidate-only': { type: 'boolean' },
   } })
-  if (!values.input || !values.out || (values.verify ? values.resume || values.baseline || values['images-dir'] : !values.baseline)) {
-    throw new Error('Pass --input <all archive> --out <app directory> and either --verify or --baseline <0.3 package> [--images-dir <dir>] [--resume]')
+  const solo = values['candidate-only']
+  if (!values.input || !values.out || (values.verify ? values.resume || values.baseline || values['images-dir']
+    : solo ? values.baseline : !values.baseline)) {
+    throw new Error('Pass --input <archive> --out <app directory> [--candidate-only | --baseline <0.3 package>] [--images-dir <dir>] [--resume | --verify]')
   }
-  const source = await primary(values.input)
+  const source = await (solo ? accuracySource : primary)(values.input)
   const result = values.verify ? await verify(values.out, source) : await replay(values, source)
   console.log(JSON.stringify(result, null, 2))
 }

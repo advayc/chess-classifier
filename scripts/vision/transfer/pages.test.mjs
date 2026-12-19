@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { Readable } from 'node:stream'
+import { createGunzip, gzipSync } from 'node:zlib'
+import { sha256 } from '../evaluation/scenes.mjs'
 import { rotate } from '../evaluation/archive.mjs'
 import { pairedRows } from './pair-worker.mjs'
-import { batchHash, checkRows, page, summary } from './pages.mjs'
+import { batchHash, candidateRows, checkRows, page, prefix, primaryPage, summary } from './pages.mjs'
 
 const raw = '7k/8/8/8/8/8/8/K7'
 const wrong = '7k/8/8/8/8/8/P7/K7'
@@ -81,4 +84,59 @@ test('source IDs restart after each 192 pairs and the checkpoint binds the run a
   rows[192].candidate.sourceId += 384
   assert.notEqual(batchHash(readers, 1, batch), hash)
   assert.throws(() => checkRows(pages, rows), assert.AssertionError)
+})
+
+test('live and compressed archives bind the exact same leading lines, excluding the tail', async () => {
+  const bytes = Buffer.from('one\ntwo\n')
+  const part = Buffer.concat([bytes, Buffer.from('incomplete')])
+  const hash = sha256(bytes)
+  const live = Readable.from([part.subarray(0, 6), part.subarray(6)])
+  const packed = Readable.from([gzipSync(part)]).pipe(createGunzip())
+  for (const stream of [live, packed]) assert.deepEqual(await prefix(stream, hash, 2), ['one', 'two'])
+  await assert.rejects(prefix(Readable.from([part]), hash, 3), /Incomplete/)
+  await assert.rejects(prefix(Readable.from([Buffer.from('one\r\ntwo\n')]), hash, 2), /Changed/)
+})
+
+test('primary plan enforces exact group, order, seed and orientation at the boundary', () => {
+  const row = {
+    id: 'busy-0', group: 'busy', index: 0, seed: 17839 * 100003 + 2, sha256: 'b'.repeat(64),
+    sourceWidth: 2000, sourceHeight: 1400, jpeg: true,
+    expected: { placement: raw, fen: rotate(raw, 'black'), orientation: 'black' },
+  }
+  assert.equal(primaryPage(row, 4096).width, 2000)
+  assert.throws(() => primaryPage(row, 4095))
+  assert.throws(() => primaryPage({ ...row, seed: row.seed + 1 }, 4096))
+  assert.throws(() => primaryPage({ ...row, expected: { ...row.expected, fen: raw } }, 4096))
+})
+
+test('accuracy-only archives keep every board and contain no baseline, pair order or times', () => {
+  const pages = plan.slice(0, 2)
+  const replies = [
+    { id: 0, type: 'error', message: 'Couldn’t find a complete board.' },
+    { id: 1, type: 'result', result: {
+      orientation: 'white', placement: raw, orientationUncertain: true, reliable: true, uncertain: [],
+      detection: { source: { width: 2400, height: 1200 }, placement: raw,
+        tiles: Array.from({ length: 64 }, () => ({ confidence: 1, uncertain: false })),
+        bounds: { x: 0, y: 0, width: 500, height: 500 } },
+    } },
+  ]
+  const rows = candidateRows(pages, pages, replies, 0.98)
+  checkRows(pages, rows, true)
+  const totals = summary(rows, true)
+  assert.deepEqual(Object.keys(totals), ['candidate'])
+  assert.equal(totals.candidate.missed, 1)
+  assert.equal(totals.candidate.rawExact, 1)
+  assert.equal(totals.candidate.orientedExact, 0)
+  assert.equal(totals.candidate.orientationWarnings, 1)
+  assert.equal(totals.candidate.wrongWithoutWarning, 0)
+  for (const inject of [
+    r => { r.baseline = r.candidate }, r => { r.first = 'candidate' },
+    r => { r.candidate.ms = 1 }, r => { r.candidate.sourceId = 2 },
+  ]) {
+    const changed = structuredClone(rows)
+    inject(changed[0])
+    assert.throws(() => checkRows(pages, changed, true))
+  }
+  replies[1].result.detection.tiles[0].confidence = 0.97
+  assert.throws(() => candidateRows(pages, pages, replies, 0.98))
 })

@@ -14,9 +14,10 @@ import { render } from './render.mjs'
 export function options(args) {
   const { values } = parseArgs({ args, options: {
     baseline: { type: 'string' }, out: { type: 'string' }, model: { type: 'string' }, cohort: { type: 'boolean' },
+    'original-layout': { type: 'boolean' },
   } })
   if (!values.baseline || !values.out || values.model === '') {
-    throw new Error('Pass --baseline <0.3.0 package> --out <new directory> [--model <file.onnx>] [--cohort]')
+    throw new Error('Pass --baseline <0.3.0 package> --out <new directory> [--model <file.onnx>] [--cohort] [--original-layout]')
   }
   return { ...values, suite: values.cohort ? 'cohort' : 'development' }
 }
@@ -105,7 +106,7 @@ export function report(rows) {
   return { all: summarize(rows), groups }
 }
 
-async function main({ baseline, model, out, suite }) {
+async function main({ baseline, model, out, suite, 'original-layout': originalLayout = false }) {
   ort.env.wasm.numThreads = 1
   sharp.concurrency(1)
   sharp.cache(false)
@@ -113,7 +114,7 @@ async function main({ baseline, model, out, suite }) {
   const plan = makePlan(suite)
   await mkdir(out, { recursive: true })
   await writeFile(join(out, 'plan.json'), plan.text, { flag: 'wx' })
-  const { browser, images } = await render(plan, resolve(out))
+  const { browser, images } = await render(plan, resolve(out), { originalLayout })
   const rows = []
   try {
     for (const engine of Object.values(engines)) engine.session = await engine.start()
@@ -134,6 +135,7 @@ async function main({ baseline, model, out, suite }) {
     for (const engine of Object.values(engines)) await engine.session?.dispose()
   }
   const protocol = {
+    layout: originalLayout ? 'original' : 'contained',
     suite, planSha256: plan.hash, browser, node: process.version, platform: process.platform, arch: process.arch,
     ort: ort.env.versions.web, threads: ort.env.wasm.numThreads, sharp: sharp.versions.sharp,
     baseline: engines.baseline.metadata, candidate: engines.candidate.metadata,

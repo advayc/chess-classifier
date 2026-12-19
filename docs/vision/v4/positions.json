@@ -1,0 +1,35 @@
+{
+  "rowsSha256": "9d0267202bd33241e23709cba2ddde1ef6e0bd170d9d699f3769163c08072bf2",
+  "modelSha256": "f0e41421adc24ac008fc3b8f02c9bd707610776e1fb90691bb47524ddec70908",
+  "manifestSha256": "6cbc4803c012f4700a9bb9acfe2de9d6a9d4d08bcee1f014ccd82b13506702d4",
+  "shards": [
+    "train-a",
+    "train-b",
+    "train-c",
+    "train-raised",
+    "train-hard",
+    "train-raised-b",
+    "train-small",
+    "train-raised-small",
+    "train-repost",
+    "train-outlines",
+    "train-outlines-small",
+    "val"
+  ],
+  "corpusDistinctPlacements": 83431,
+  "primary": {
+    "images": 6144,
+    "distinctPlacements": 5726,
+    "repeatedFromCorpus": 662,
+    "novelImages": 5482,
+    "distinctNovelPlacements": 5478,
+    "novelFailures": {
+      "baseline": 1308,
+      "candidate": 7
+    },
+    "novelKnownCropFailures": {
+      "baseline": 1481,
+      "candidate": 7
+    }
+  }
+}

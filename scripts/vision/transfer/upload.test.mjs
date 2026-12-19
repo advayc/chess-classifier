@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 import { withChrome } from './chrome.mjs'
 
 // Runs against the real file input, board, crop editor and detection overlay in an offline tab.
-async function exerciseUpload(startApp) {
+async function exerciseUpload(startApp, chessKid) {
   const el = id => document.getElementById(id)
   function check(ok, message) {
     if (!ok) throw new Error(message)
@@ -195,9 +195,35 @@ async function exerciseUpload(startApp) {
   check(getComputedStyle(king, '::after').content.includes('!'), 'The check badge also remains visible')
   const title = document.querySelector('#detection .uncertain-box title').textContent
   check(title.includes('97.9%') && title.includes('flagged'), 'A borderline score stays below the 98% cutoff')
+
+  // A tall queen directly above a king used to overlap it and clip the king at the board edge.
+  await upload('tall-pieces.png')
+  succeed('7k/P7/8/8/8/8/4Q3/4K3')
+  el('board-settings').open = true
+  el('more-pieces').click()
+  el('piece-grid').querySelector('img[src*="/3d_chesskid/"]').closest('button').click()
+  el('board-settings').open = false
+  el('chessboard').style.width = '347px'
+  square('a7').click()
+  square('a8').click()
+  check(el('promotion').open, 'Promotion opens the piece picker')
+  el('promotion-pieces').querySelector('img[src$="/wq.webp"]').closest('button').click()
+  check(!el('promotion').open && square('a8').dataset.piece === 'Q', 'The promoted queen reaches the board')
+  for (const [name, code] of [['e2', 'wq'], ['e1', 'wk'], ['a8', 'wq']]) {
+    const cell = square(name)
+    const image = cell.querySelector('img')
+    check(image.getAttribute('src') === '/themes/pieces/3d_chesskid/' + code + '.webp', 'Expected ChessKid on ' + name)
+    image.src = chessKid[code]
+    await image.decode()
+    check(image.naturalHeight > image.naturalWidth && getComputedStyle(image).objectFit === 'contain',
+      'Preserve tall artwork proportions on ' + name)
+    const box = image.getBoundingClientRect(), target = cell.getBoundingClientRect()
+    check(box.width > 0 && box.height > 0 && ['left', 'top', 'right', 'bottom'].every(
+      edge => Math.abs(box[edge] - target[edge]) < 0.1), 'Image must fit its square on ' + name)
+  }
 }
 
-test('upload recovery preserves a corrected position until a replacement succeeds', {
+test('upload recovery preserves the corrected setup and tall promoted pieces fit their squares', {
   skip: !process.env.CHROME_BIN && 'Set CHROME_BIN to run the offline upload test',
 }, async t => {
   const folder = await mkdtemp(join(tmpdir(), 'chess-upload-'))
@@ -205,6 +231,11 @@ test('upload recovery preserves a corrected position until a replacement succeed
   const root = fileURLToPath(new URL('../../../', import.meta.url))
   const html = await readFile(join(root, 'public/legacy.html'), 'utf8')
   const css = await readFile(join(root, 'public/legacy.css'), 'utf8')
+  const chessKid = {}
+  for (const code of ['wk', 'wq']) {
+    const path = join(root, 'public/themes/pieces/3d_chesskid', code + '.webp')
+    chessKid[code] = 'data:image/webp;base64,' + await readFile(path, 'base64')
+  }
   const { outputFiles } = await build({
     entryPoints: [join(root, 'src/main.ts')], bundle: true, write: false,
     define: { 'location.origin': '"https://offline.invalid"' },
@@ -213,7 +244,8 @@ test('upload recovery preserves a corrected position until a replacement succeed
     const body = html.slice(html.indexOf('<body>'), html.lastIndexOf('<script'))
     await page('Page.setDocumentContent', { frameId, html: `<!doctype html><style>${css}</style>${body}` })
     const { exceptionDetails } = await page('Runtime.evaluate', {
-      expression: '(' + exerciseUpload.toString() + ')(() => {' + outputFiles[0].text + '})', awaitPromise: true,
+      expression: '(' + exerciseUpload.toString() + ')(() => {' + outputFiles[0].text + '},' + JSON.stringify(chessKid) + ')',
+      awaitPromise: true,
     })
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
   })

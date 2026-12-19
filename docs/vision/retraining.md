@@ -66,6 +66,6 @@ Across 8,718 development views, this configuration missed five placements. It as
 
 ## Supplementary browser replay
 
-After the primary grayscale pass, we added a check of the same 6,144 files through the two application workers. This measures how much of the improvement survives browser decoding, canvas resizing, color input, orientation and messaging. Use every original full page in order, with no manual crops. Process 32 batches of 192 pairs in separate Chrome profiles. Warm both workers on the first four pairs of each batch, then time one fresh scan per file and worker, alternating which version starts.
+After the primary grayscale pass, we added an accuracy check on the same 6,144 files in the 0.4 application worker. Use every original full page in order, with no manual crops. Process 32 batches of 192 files in separate Chrome profiles. The worker decodes each source file, resizes it, uses the color channels and estimates the orientation.
 
-This is an additional measurement on the same pages. Keep it separate from the original comparison and from the 156 positions drawn by Chrome. It does not affect the choice of weights or thresholds.
+The initial supplemental plan also timed the old worker on these 6,144 files. We dropped that extra timing pass to shorten the run. The [runner](../../scripts/vision/transfer/pages.md) supports it as an option. The 156 positions drawn by Chrome still provide the planned head-to-head browser timing. Neither browser check affects the choice of weights or thresholds.

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
@@ -29,7 +30,7 @@ function margins({ geometry: { x, y, side, width }, orientation, layout, san }) 
     <h3>Moves</h3><section>${moves.join('')}</section></aside>`
 }
 
-async function createPage(folder) {
+async function createPage(folder, originalLayout) {
   const outfile = join(folder, 'board.cjs')
   await build({
     entryPoints: [fileURLToPath(new URL('./board.mjs', import.meta.url))], outfile,
@@ -38,11 +39,17 @@ async function createPage(folder) {
   // Load the CommonJS bundle consistently under both Node and the tsx test runner.
   const { boardMarkup } = createRequire(import.meta.url)(resolve(outfile))
   const font = await read('node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2')
+  // Reproduce the frozen inputs even after the board fixed tall image sizing.
+  const settings = 'src/components/board-settings.css'
+  const boardCSS = originalLayout
+    ? execFileSync('git', ['show', '93787747445eec7cad204208460a4be42f3c1848:' + settings], { cwd: root })
+    : await read(settings)
+  if (originalLayout) assert.equal(sha256(boardCSS), 'a2a964c914a9d20df2c0537f804e12d86773c4d80a40bf94b0966e34ca7fc157')
   const css = `
     @font-face { font-family: 'Instrument Sans Variable'; font-style: normal; font-weight: 400 700;
       src: url(data:font/woff2;base64,${font.toString('base64')}) format('woff2') }
     ${await read('src/app/globals.css')}
-    ${await read('src/components/board-settings.css')}
+    ${boardCSS}
     ${await readFile(new URL('./frame.css', import.meta.url))}
   `
   return async row => {
@@ -61,7 +68,7 @@ async function createPage(folder) {
 }
 
 // Evaluated inside the isolated renderer. Check the actual DOM against the plan before capture.
-async function inspectBoard() {
+async function inspectBoard(checkPieces) {
   const board = document.querySelector('.chessboard')
   const texture = new Image()
   texture.src = getComputedStyle(board).backgroundImage.slice(5, -2)
@@ -70,6 +77,17 @@ async function inspectBoard() {
   await document.fonts.ready
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
   const squares = [...board.querySelectorAll('button.square')]
+  if (checkPieces) {
+    for (const square of squares) {
+      if (!square.dataset.piece) continue
+      const image = square.querySelector('img')
+      const box = image.getBoundingClientRect(), cell = square.getBoundingClientRect()
+      if (!image.naturalWidth || box.width <= 0 || box.height <= 0 || getComputedStyle(image).objectFit !== 'contain' ||
+          ['top', 'bottom', 'left', 'right'].some(edge => Math.abs(box[edge] - cell[edge]) > 0.1)) {
+        throw new Error('Piece image does not fit square ' + square.dataset.square)
+      }
+    }
+  }
   const grid = squares.map(square => square.dataset.piece || '1').join('')
   const placement = grid.match(/.{8}/g).map(rank => rank.replace(/1+/g, cells => String(cells.length))).join('/')
   const { left, top, right, bottom } = board.getBoundingClientRect()
@@ -82,12 +100,12 @@ async function inspectBoard() {
   }
 }
 
-async function capture(page, frameId, row, html) {
+async function capture(page, frameId, row, html, originalLayout) {
   const { x, y, side, width, height } = row.geometry
   await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: row.dpr, mobile: false })
   await page('Page.setDocumentContent', { frameId, html })
   const { result, exceptionDetails } = await page('Runtime.evaluate', {
-    expression: '(' + inspectBoard.toString() + ')()', awaitPromise: true, returnByValue: true,
+    expression: '(' + inspectBoard.toString() + ')(' + !originalLayout + ')', awaitPromise: true, returnByValue: true,
   })
   if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
   const bounds = [x, y, x + side, y + side].map(value => value * row.dpr)
@@ -104,15 +122,15 @@ async function capture(page, frameId, row, html) {
   return Buffer.from(data, 'base64')
 }
 
-export async function render(plan, out) {
+export async function render(plan, out, { originalLayout = false } = {}) {
   await mkdir(join(out, 'images'), { recursive: true })
   const folder = await mkdtemp(join(out, '.chrome-'))
   try {
-    const html = await createPage(folder)
+    const html = await createPage(folder, originalLayout)
     return await withChrome(folder, async (page, frameId, browser) => {
       const images = []
       for (const row of plan.rows) {
-        const bytes = await capture(page, frameId, row, await html(row))
+        const bytes = await capture(page, frameId, row, await html(row), originalLayout)
         const file = row.id.split('/').at(-1) + (row.format === 'png' ? '.png' : '.jpg')
         await writeFile(join(out, 'images', file), bytes, { flag: 'wx' })
         images.push({ id: row.id, file, sha256: sha256(bytes) })

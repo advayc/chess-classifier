@@ -43,7 +43,7 @@ node scripts/vision/evaluation/verify.mjs docs/vision/v4
 node scripts/vision/evaluation/release.mjs docs/vision/v4
 ```
 
-The second command checks that the model, coordinate weights and reader code in the checkout match the benchmark. It also checks the digest of the training manifest inside the ONNX model, recomputes both checkpoint choices from the training logs and checks the result references. The [position overlap check](#repeated-chess-positions) uses the labels included in the archive. None of these checks require a separate training download.
+The second command checks that the model, coordinate weights and reader code in the checkout match the benchmark. It checks the training manifest digest inside the ONNX model and recomputes both checkpoint choices from the training logs. It also matches the compact report, example image and original 6,144 rows to the complete archive. The [position overlap check](#repeated-chess-positions) uses the labels included in the archive. None of these checks require a separate training download.
 
 `summary.json` contains the settings, environment, hashes and aggregates. `rows.jsonl.gz` contains a JSON object for each pair. Keep both files. The uncompressed `rows.jsonl` and `run.json` are local recovery files. To verify the compressed archive, per-image scores, timings and aggregates without rerunning the models, use `node scripts/vision/evaluation/verify.mjs "$RUN/final"`. Pass `"$RUN/final/images"` as a second argument to compare every saved image to its recorded hash. Resuming with `--images-dir` also checks the completed images before accepting new rows.
 

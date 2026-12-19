@@ -24,10 +24,10 @@ export function randomFromSeed(seed) {
   }
 }
 
-export function pieceThemes(lichessRoot, { heldOut = false } = {}) {
+export function pieceThemes(lichessRoot, { heldOut = false, raised = false } = {}) {
   const themes = []
   const add = (dir, name, ext) => {
-    if (name.startsWith('3d_')) return
+    if (name.startsWith('3d_') !== raised) return
     if (HELD_OUT_PIECES.has(name) !== heldOut) return
     const files = {}
     for (const symbol of LABELS.slice(1)) {
@@ -220,7 +220,7 @@ export async function renderBoard(random, { themes, textures, side, busy = rando
   // Game-over and paused boards are dimmed under a modal.
   if (random() < (busy ? 0.25 : 0.06)) layers.push({ input: svg(side, side, `<rect width="100%" height="100%" fill="#000" fill-opacity="${0.2 + random() * 0.3}"/>`), left: 0, top: 0 })
   const image = await sharp(base).composite(layers).png().toBuffer()
-  return { image, labels, flip, busy, theme: theme.name }
+  return { image, labels, flip, coordinates: coordStyle < 0.8, busy, theme: theme.name }
 }
 
 // Placement field in screen order, as readBoard returns before orientation.

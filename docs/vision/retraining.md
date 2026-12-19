@@ -30,4 +30,6 @@ Keep the primary comparison in grayscale. If a model supports RGB, run it again 
 
 Match the 0.3 sprite pool for the final training run. The first two pilots omitted Monarchy and Minimal Warmth and struggled on both in development. Including them in the single-square training data again leaves both outside the 70 full-board styles. Chessboart stays outside both training sources.
 
+The app includes four additional shaded WebP piece sets with names beginning `3d_`. The original trainer skipped them. In development, neither 0.3 nor the first board-aware pilot got a single one of 160 known crops right on those sets. Add a separate training supplement of 2,048 boards and 65,536 sprites, preserving each sprite's aspect ratio as the app does. Keep the original 40,960 training boards, the 70 primary themes and all test seeds unchanged. Shaded sprites are still flat images on a square grid. This adds no perspective correction.
+
 The [comparison runner](../../scripts/vision/evaluation/README.md) checks the baseline files and generator seeds, warms both sessions and archives individual reads. The test split stays closed until the reader and its thresholds have been selected on development data.

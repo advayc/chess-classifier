@@ -1,0 +1,165 @@
+"""Small CPU-only checks for the training data and the exported model contract."""
+
+import argparse
+from contextlib import redirect_stdout
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+import onnx
+import torch
+
+from train import LABELS, SIZE
+from train_board import BoardCNN, batches, export, read_source, run, save_checkpoint, validation_score
+
+
+class CorpusTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def site(self, name, seed, rgb=False):
+        path = self.root / name
+        path.mkdir()
+        (path / "site.json").write_text(json.dumps({"seed": seed, "rgb": rgb, "boards": [{}, {}]}))
+        labels = np.repeat(np.array([3, 4], dtype=np.uint8), 64)
+        labels.tofile(path / "site-labels.u8")
+        pixels = np.repeat(labels, SIZE**2)
+        pixels.tofile(path / "site-tiles.u8")
+        if rgb:
+            np.stack([pixels + channel for channel in range(3)], axis=1).tofile(path / "site-rgb.u8")
+        return path
+
+    def test_shared_seeds_are_rejected_even_after_wraparound(self):
+        used = set()
+        read_source(self.site("validation", 2**32 - 6006), used, 1, validation=True)
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            read_source(self.site("train", 1), used, 1)
+
+    def test_partial_data_and_out_of_range_labels_are_rejected(self):
+        for filename, message in [("site-tiles.u8", "luminance"), ("site-rgb.u8", "color"),
+                                  ("site-labels.u8", "labels")]:
+            with self.subTest(filename=filename):
+                path = self.site(filename, 7, rgb=True)
+                (path / filename).write_bytes(bytes([len(LABELS)]) * 128)
+                with self.assertRaisesRegex(ValueError, message):
+                    read_source(path, set(), 3)
+
+    def test_sprite_batches_cannot_be_used_for_validation(self):
+        path = self.site("data", 8)
+        (path / "site.json").unlink()
+        (path / "sprites.json").write_text('{"samples": 128}')
+        read_source(path, set(), 1)
+        with self.assertRaisesRegex(ValueError, "complete boards"):
+            read_source(path, set(), 1, validation=True)
+        (path / "sprites.json").write_text('{"samples": 127}')
+        with self.assertRaisesRegex(ValueError, "multiples of 64"):
+            read_source(path, set(), 1)
+
+    def test_mixed_streams_preserve_channels_labels_and_board_boundaries(self):
+        used = set()
+        mono = read_source(self.site("mono", 81), used, 3)
+        color = read_source(self.site("color", 92, rgb=True), used, 3)
+        seen = []
+        for x, labels in batches([mono, color], 3, 3, np.random.default_rng(91)):
+            tiles = x.reshape(-1, 64, SIZE**2, 3)
+            self.assertTrue(torch.equal(tiles[:, :, 0, 0].ravel(), labels))
+            self.assertTrue((tiles == tiles[:, :1]).all())
+            seen.extend(tiles[:, 0, 0].tolist())
+        self.assertCountEqual(seen, [[3, 3, 3], [4, 4, 4], [3, 4, 5], [4, 5, 6]])
+        x, _ = next(batches([color], 2, 3, np.random.default_rng(18), 1))
+        self.assertTrue((x.view(-1, 3).amax(1) == x.view(-1, 3).amin(1)).all())
+
+    def test_checkpoint_selection_prioritizes_complete_boards(self):
+        def score(boards, tiles, silent):
+            return validation_score(dict(board_errors=boards, tile_errors=tiles, unflagged_errors=silent))
+
+        self.assertLess(score(2, 9, 2), score(3, 3, 0))
+        self.assertLess(score(2, 3, 2), score(2, 4, 0))
+        self.assertLess(score(2, 3, 0), score(2, 3, 1))
+
+    def test_resume_restores_the_rng_optimizer_and_cycle(self):
+        args = argparse.Namespace(
+            corpus=[self.site("training", 13)], validation=self.site("validation", 19),
+            device="cpu", channels=1, width=0.5, pool=False, batch=1, epochs=2,
+            lr=0.0025, seed=325, marks=0, mono_rate=0, resume=False,
+            output=self.root / "continuous.onnx",
+        )
+
+        def stop_after_checkpoint(state, path):
+            save_checkpoint(state, path)
+            if "history" in state:
+                raise InterruptedError("Interrupted after one epoch")
+
+        with redirect_stdout(io.StringIO()):
+            run(args)
+            args.output = self.root / "resumed.onnx"
+            with patch("train_board.save_checkpoint", stop_after_checkpoint):
+                with self.assertRaises(InterruptedError):
+                    run(args)
+            args.resume = True
+            run(args)
+            args.batch = 2
+            with self.assertRaisesRegex(ValueError, "Incompatible resume"):
+                run(args)
+
+        continuous = torch.load(self.root / "continuous.pt", weights_only=True)
+        resumed = torch.load(self.root / "resumed.pt", weights_only=True)
+        self.assertEqual(len(resumed["history"]), 2)
+        self.assertEqual(resumed["scheduler"], continuous["scheduler"])
+        for name, value in continuous["model"].items():
+            torch.testing.assert_close(value, resumed["model"][name])
+
+
+class NetworkTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        torch.set_num_threads(1)
+        torch.manual_seed(15)
+
+    @torch.inference_mode()
+    def test_tile_order_does_not_change_shared_style_or_independent_scores(self):
+        model = BoardCNN().eval()
+        tiles = torch.rand(128, SIZE**2)
+        local, pooled = model(tiles, 2)
+        shuffled = torch.randperm(64)
+        one, context = model(tiles[shuffled])
+        torch.testing.assert_close(one, local[shuffled])
+        torch.testing.assert_close(context, pooled[shuffled])
+        torch.testing.assert_close(model(tiles[63:64])[0], local[63:64])
+
+    @torch.inference_mode()
+    def test_recheck_views_share_context_without_changing_the_original_read(self):
+        model = BoardCNN().eval()
+        tiles = torch.rand(64, SIZE**2)
+        views = torch.cat([tiles[5:6], torch.zeros(32, SIZE**2), tiles[12:13]])
+        original = model(tiles)[1]
+        extended = model(torch.cat([tiles, views]))[1]
+        torch.testing.assert_close(extended[:64], original)
+        torch.testing.assert_close(extended[64], original[5])
+        torch.testing.assert_close(extended[-1], original[12])
+
+    def test_onnx_has_dynamic_tile_count_and_two_named_outputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for channels in (1, 3):
+                output = Path(folder) / "model.onnx"
+                export(BoardCNN(channels), output)
+                graph = onnx.load(output).graph
+                self.assertEqual([i.name for i in graph.input], ["tiles"])
+                self.assertEqual([i.name for i in graph.output], ["probs", "boardProbs"])
+                width = graph.input[0].type.tensor_type.shape.dim[1]
+                if channels == 1:
+                    self.assertEqual(width.dim_value, SIZE**2)
+                else:
+                    self.assertEqual(width.dim_param, "gray_or_rgb")
+                for value in [*graph.input, *graph.output]:
+                    self.assertEqual(value.type.tensor_type.shape.dim[0].dim_param, "tile_count")
+
+
+if __name__ == "__main__":
+    unittest.main()

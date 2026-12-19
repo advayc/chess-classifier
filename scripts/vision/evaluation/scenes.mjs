@@ -11,7 +11,11 @@ export const sha256 = data => createHash('sha256').update(data).digest('hex')
 export const TEST_SEED = 17839
 export const DEV_SEED = 9621
 // First seed and board count. Each stream advances in steps of 6007, as in render-site-corpus.
-const training = [[77031, 23000], [12000377, 8192], [240003113, 16384], [528539471, 16384], [916273111, 2048]]
+const training = [
+  [77031, 23000], [12000377, 8192], [240003113, 16384], [528539471, 16384],
+  [810033377, 2048], // Four shaded sets in the app, outside the 70-theme primary pool.
+  [916273111, 2048], [88751003, 160], // Validation and additional development boards.
+]
 
 export function siteCases(devCount) {
   const base = devCount ? DEV_SEED : TEST_SEED

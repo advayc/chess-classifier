@@ -35,3 +35,5 @@ The app includes four additional shaded WebP piece sets with names beginning `3d
 The [comparison runner](../../scripts/vision/evaluation/README.md) checks the baseline files and generator seeds, warms both sessions and archives individual reads. The test split stays closed until the reader and its thresholds have been selected on development data.
 
 The pilot also struggled with low-contrast silhouettes behind arrows, especially 8-bit and Pirouetti. Reserve another 8,192 independent training boards, starting at seed 1193450347, for a refinement experiment. These use the same 70 regular themes with extra weight on eight difficult styles. This stream is disjoint from the validation, development and test seeds. Report which training streams the selected weights used.
+
+On the separate 160-board development check of shaded artwork, a later model still confused pieces on ChessKid boards. Add 4,096 fresh examples of the four shaded styles at seed 1389031183 for the second training run. One quarter of the new draws explicitly select ChessKid and the remainder sample all four sets uniformly. Keep the primary and browser test cases unchanged.

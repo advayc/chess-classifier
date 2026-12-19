@@ -15,6 +15,7 @@ const training = [
   [77031, 23000], [12000377, 8192], [240003113, 16384], [528539471, 16384],
   [810033377, 2048], // Four shaded sets in the app, outside the 70-theme primary pool.
   [1193450347, 8192], // Additional difficult-style training stream for the refinement experiment.
+  [1389031183, 4096], // More examples of the app's shaded sprites.
   [916273111, 2048], [88751003, 160], // Validation and additional development boards.
 ]
 

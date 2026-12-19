@@ -52,7 +52,10 @@ def portrait(manifest, folder, knight):
     if not (result["exact"] and result["reliable"] and row["expected"]["orientation"] == result["orientation"] == "white"):
         raise ValueError("The reconstruction needs a verified, unflagged White-side example")
     shot = Shot(folder, row, 848, ("candidate",))
-    detail = [(s["id"], 3, 2.98, [(0.1, "select", 0), (1.05, "reveal", 0)]) for s in spec["details"]]
+    # Each close-up lasts 90 frames. still_at selects the storyboard pose within the shot.
+    closeup_seconds, still_at = 3, 2.98
+    detail = [(s["id"], closeup_seconds, still_at, [(0.1, "select", 0), (1.05, "reveal", 0)])
+              for s in spec["details"]]
     shots = detail + [
         ("labels", 4, 1.82, [(0.65, "sweep", 0), (1.42, "reveal", 0)]),
         ("position", 4, 1.7, [(0.65, "sweep", 0), (1.3, "reveal", 0)]),

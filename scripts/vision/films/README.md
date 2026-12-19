@@ -43,6 +43,8 @@ python scripts/vision/films/render.py out/films/v03/prep out/films --version v03
 
 Omit `--images` to regenerate the selected inputs from their seeds. Text rasterization can differ across platforms. The importer checks the encoded image hashes and stops on a mismatch. It also verifies the archive hash, primary seeds and summary.
 
+Run `python -m unittest discover -s scripts/vision/films` to check the encoder frame counts and durations without rendering the artwork. Each portrait close-up runs for 90 frames. The storyboard samples a still at 2.98 seconds within that three-second shot.
+
 ## Results figure
 
 Run `node scripts/vision/films/results.mjs "$RUN/final" out/films/v03` with just the summary and compressed rows. The script runs the archive verifier and draws `results.svg` and `results-mobile.svg` from the same grayscale measurements. Use the narrow layout below 700 px. Add `--draft` to preview a development run.

@@ -467,3 +467,29 @@ test('a small grid in a larger image needs enough contrast to outrank page furni
   assert.equal(projectedGrid(image), null)
   assert.equal(projectedGrid(image, 280), null)
 })
+
+test('a supported inset can displace a false second king in a padded manual crop', async () => {
+  const image = checker({ x: 13, y: 13, side: 283, width: 308, height: 308 })
+  const attempts = []
+  const scan = await readRegion(image, {
+    async predict(input, { board }) {
+      const labels = Array(input.length / 1024).fill(board ? '1' : 'k')
+      const aligned = attempts.at(-1).x0 === 13 && attempts.at(-1).y0 === 13
+      if (board) {
+        labels[4] = 'K'
+        labels[12] = 'P'
+        if (!aligned) labels[60] = 'k'
+      }
+      const p = predictions(labels)
+      for (const [i, label] of labels.entries()) {
+        if (label !== 'k') continue
+        p[i * LABELS.length + LABELS.indexOf('k')] = 0.72
+        p[i * LABELS.length] = 0.28
+      }
+      return p
+    },
+  }, { cropped: true, limit: 0, onCandidate: bounds => attempts.push(bounds) })
+  assert.equal(scan?.placement, '8/8/8/8/8/8/4P3/4K3')
+  assert.equal(scan.corners.x0, 13)
+  assert.equal(scan.reliable, false)
+})

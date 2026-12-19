@@ -670,12 +670,12 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
     if (viaCrop) candidate.viaCrop = true
     if (!scan) { scan = candidate; return }
     if (!supportedPieces(candidate)) return
-    // A padded crop can show both kings while hiding other pieces. In that
-    // case require the inset to read both kings with better overall support.
+    // Padding can also create a false king. Trust an inset missing a king
+    // only if its grid aligns and the manual crop already needs review.
     const kings = bothKings(candidate.placement)
     const clearer = candidate.meanConfidence > scan.meanConfidence + 1e-4
     if (bothKings(scan.placement)) {
-      if (kings && clearer) scan = candidate
+      if (clearer && (kings || (cropped && aligned && !scan.reliable))) scan = candidate
     } else if (kings || clearer || !supportedPieces(scan)) scan = candidate
   }
   const nearSquare = Math.abs(image.width - image.height) / Math.min(image.width, image.height) < 0.22

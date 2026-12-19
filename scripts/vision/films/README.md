@@ -14,7 +14,7 @@ The selected examples show correct 0.4 placements. The importer checks the orien
 
 Both films use the 6,144 primary rows, comprising 4,096 ordinary pages followed by 2,048 forced busy pages. The [published measurements](../../../docs/vision/v4/measurements.json) record the SHA-256 of those uncompressed JSON lines, including their line endings, as `primaryRowsSha256`. The four source images retain their own hashes in the rows.
 
-For a rebuild, give the collector the complete evaluation archive. It verifies the full plan and summary before selecting the primary rows. The supplemental pages have no effect on either film. The figure also displays errors on the separate piece themes.
+For a rebuild, give the collector the complete evaluation archive. Both the collector and the results figure check the primary rows against the published hash, summary and environment. Another run can produce different timings even on identical images. Use `--draft` to preview that run. The supplemental pages have no effect on either film. The figure also displays errors on the separate piece themes.
 
 ## Shot list
 

@@ -5,6 +5,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { gunzipSync } from 'node:zlib'
+import { checkRelease } from './published.mjs'
 
 const { positionals, values: { draft } } = parseArgs({
   allowPositionals: true, options: { draft: { type: 'boolean' } },
@@ -13,9 +15,11 @@ const [source, destination] = positionals
 if (!destination) throw new Error('Pass a paired evaluation directory and an output directory')
 const verifier = fileURLToPath(new URL('../evaluation/verify.mjs', import.meta.url))
 execFileSync(process.execPath, [verifier, source], { stdio: 'inherit' })
-const { run, primary, groups, separate } = JSON.parse(await readFile(join(source, 'summary.json')))
+const summary = JSON.parse(await readFile(join(source, 'summary.json')))
+const { run, primary, groups, separate } = summary
 assert.ok(run.warmups && run.primaryInput === 'grayscale', 'Expected warmed grayscale scans')
 if (!draft) {
+  await checkRelease(gunzipSync(await readFile(join(source, 'rows.jsonl.gz'))), summary)
   assert.ok(['all', 'site'].includes(run.suite), 'Development data requires --draft')
   assert.match(run.baseline.version, /^0\.3\.\d+$/)
   assert.match(run.candidate.version, /^0\.4\.\d+$/)

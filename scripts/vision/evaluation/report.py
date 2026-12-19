@@ -10,6 +10,7 @@ import subprocess
 
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
+from reportlab import rl_config
 from reportlab.lib.colors import HexColor
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
@@ -30,6 +31,7 @@ def fonts():
     for name, weight in [("Body", 420), ("Medium", 570), ("Title", 700)]:
         font = instantiateVariableFont(TTFont(FONT), {"wght": weight})
         font.flavor = None
+        font.recalcTimestamp = False
         for platform, encoding, language in ((3, 1, 1033), (1, 0, 0)):
             font["name"].setName("InstrumentSans-" + name, 6, platform, encoding, language)
         buffer = BytesIO()
@@ -85,8 +87,11 @@ def piece(placement, index):
 
 
 class Report:
-    def __init__(self, path, draft):
+    def __init__(self, path, draft, revision):
         self.draft = draft
+        self.revision = revision
+        # Store binary image streams directly to keep the file small.
+        rl_config.useA85 = 0
         self.pdf = Canvas(str(path), pagesize=PAGE, invariant=1, pageCompression=1)
         self.pdf.setTitle("BetterTile 0.4 | Reading chess positions from screenshots")
         self.pdf.setAuthor("Advay Chandorkar")
@@ -190,9 +195,12 @@ class Report:
             "orientation, drawing and Stockfish.", end=512)
         self.rule(531)
         self.text(LEFT, 559, "What changed on the same pages", 15, "Title")
+        regressions = pair["regressions"]
+        changes = ("It kept every previously correct read." if regressions == 0 else
+                   f"It introduced {number(regressions)} new {'error' if regressions == 1 else 'errors'}.")
         self.paragraph(LEFT, 582, 515,
-            f"The new reader fixed {number(pair['fixed'])} previous failures. It introduced {number(pair['regressions'])} "
-            f"new errors. The 95th percentile of scan time went from {old['p95Ms']:,.2f} ms to "
+            f"The new reader fixed {number(pair['fixed'])} previous failures. {changes} "
+            f"The 95th percentile of scan time went from {old['p95Ms']:,.2f} ms to "
             f"{new['p95Ms']:,.2f} ms. The speedup above is the median of the per-page time ratios, so it can differ "
             "from the ratio of the two medians.", end=637)
         if intervals:
@@ -283,7 +291,7 @@ class Report:
         groups = [("Ordinary pages", data["groups"]["seen"]), ("Forced busy pages", data["groups"]["busy"])]
         for key, group in sorted(data["separateThemes"].items()):
             groups.append((key.removeprefix("lichess-").replace("-", " ").title(), group))
-        self.table(204, ["Page group", "Tested", "0.3 exact", "0.4 exact", "Wrong, no piece flag"],
+        self.table(204, ["Page group", "Tested", "0.3 exact", "0.4 exact", "0.4 unflagged errors"],
                    [[label, number(group["boards"]), number(group["baseline"]["exact"]),
                      number(group["candidate"]["exact"]), number(group["candidate"]["wrongReliable"])]
                     for label, group in groups], [LEFT, 232, 324, 423, RIGHT], space=24)
@@ -296,23 +304,25 @@ class Report:
         self.text(LEFT, 427, "Warnings and orientation", 14, "Title")
         self.paragraph(LEFT, 448, 523,
             f"Before rotation, 0.4 flagged {number(n['exactFlagged'])} correct and {number(n['wrongFlagged'])} incorrect "
-            f"placements. It missed {number(n['missed'])} boards and returned {number(n['wrongReliable'])} wrong placements "
+            f"placements. It missed {number(n['missed'])} {'board' if n['missed'] == 1 else 'boards'} "
+            f"and returned {number(n['wrongReliable'])} wrong placements "
             f"without a piece warning. The review threshold rose from 0.70 to "
             f"{data['run']['candidate'].get('uncertainBelow', 0.7):.2f}.", size=10.5, leading=14, end=489)
+        silent = n.get("wrongWithoutWarning", n["reliableWrongOriented"])
+        warning = (f"{number(silent)} incorrect results passed both checks." if silent else
+                   "Every incorrect result returned to the user triggered a warning.")
         self.paragraph(LEFT, 507, 518,
-            f"Including orientation, {number(n['orientedExact'])} reads were exact. The image-assisted rule corrected "
+            f"Including orientation, {number(n['orientedExact'])} reads were exact. Reading coordinate marks corrected "
             f"{number(n['orientationFixed'])} guesses and introduced {number(n['orientationRegressed'])} errors "
-            f"compared with pawn direction alone. {number(n.get('wrongWithoutWarning', n['reliableWrongOriented']))} "
-            "results had a wrong piece or orientation without a warning.",
+            f"compared with using pawns alone. {warning}",
             size=10.5, leading=14, end=550)
         self.text(LEFT, 576, "Beyond the primary test", 14, "Title")
         if not self.draft:
             hist, controls = data["regression"], data["negatives"]
-            extra = (f"On {number(hist['boards'])} historical cases including orientation, 0.4 got "
-                     f"{hist['candidate']['exact']} right and 0.3 got {hist['baseline']['exact']}. "
-                     f"On {controls['total']} board-free grayscale inputs, 0.4 returned "
-                     f"{controls['candidate']['regionReturned']} positions and marked "
-                     f"{controls['candidate']['regionReliable']} reliable.")
+            returned = controls["candidate"]["regionReturned"]
+            extra = (f"On {number(hist['boards'])} historical cases including orientation, correct reads rose from "
+                     f"{hist['baseline']['exact']} to {hist['candidate']['exact']}. On {controls['total']} board-free "
+                     f"grayscale inputs, 0.4 returned {number(returned) if returned else 'no'} positions.")
             if "rgbShadow" in data:
                 rgb = data["rgbShadow"]["primary"]
                 extra += (f" On original color pixels, 0.4 read {number(rgb['rgb']['exact'])} of "
@@ -322,9 +332,9 @@ class Report:
             "Use a complete, flat board. Verify whose turn it is, castling rights and en passant before analysis. "
             "These tests do not establish an accuracy rate for photographs, perspective views or arbitrary new art.",
             size=10.4, leading=14, end=702)
-        self.link(LEFT, 717, "Measurement protocol", REPO + "/tree/main/scripts/vision/evaluation")
-        self.link(176, 717, "Training recipe", REPO + "/blob/main/packages/bettertile/training/colab.md")
-        self.link(278, 717, "Individual results", REPO + "/tree/main/docs/vision/v4")
+        self.link(LEFT, 717, "Measurement protocol", f"{REPO}/tree/{self.revision}/scripts/vision/evaluation")
+        self.link(176, 717, "Training recipe", f"{REPO}/blob/{self.revision}/packages/bettertile/training/colab.md")
+        self.link(278, 717, "Individual results", f"{REPO}/tree/{self.revision}/docs/vision/v4")
         self.text(RIGHT, 717, "Model SHA-256   " + data["run"]["candidate"]["sha256"][:12], 8.9, "Medium", GRAY, True)
         self.pdf.save()
 
@@ -335,9 +345,12 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--image", type=Path, required=True, help="Original encoded source for the chosen correction")
     parser.add_argument("--case", required=True)
+    parser.add_argument("--revision", default="main", help="Pin GitHub links to the commit containing the measurements")
     parser.add_argument("--index", type=int, help="Square counting from the upper left, starting at zero")
     parser.add_argument("--draft", action="store_true", help="Allow the smaller development suite")
     args = parser.parse_args()
+    if args.revision != "main" and not re.fullmatch(r"[0-9a-f]{40}", args.revision):
+        parser.error("--revision must be main or a full Git commit hash")
     subprocess.run(["node", Path(__file__).with_name("verify.mjs"), args.directory], check=True)
     summary = json.loads((args.directory / "summary.json").read_text())
     if summary["run"]["suite"] != ("dev" if args.draft else "all"):
@@ -361,7 +374,7 @@ def main():
                 parser.error("Intervals and summary differ")
     fonts()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    report = Report(args.output, args.draft)
+    report = Report(args.output, args.draft, args.revision)
     report.first(summary, intervals)
     report.second(summary, selected, idx, args.image, training)
     report.third(summary)

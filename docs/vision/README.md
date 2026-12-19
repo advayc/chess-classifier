@@ -2,7 +2,7 @@
 
 BetterTile turns a square-on chessboard screenshot into the piece-placement field of a FEN. The browser worker finds the grid, scores all 64 squares together and marks uncertain reads for review. The app keeps the image and inference on the device.
 
-[0.4 results and model card](v4/) · [Package API](../../packages/bettertile/) · [Evaluation plan](retraining.md)
+[0.4 results and model card](v4/) · [Technical report (PDF)](../../public/docs/bettertile-report.pdf) · [Package API](../../packages/bettertile/) · [Evaluation plan](retraining.md)
 
 [![Three timed reads of the same board images with BetterTile 0.3 and 0.4](films/comparison.webp)](films/comparison.mp4)
 
@@ -30,6 +30,7 @@ The paired times measure warmed Node WebAssembly scans. They exclude file decodi
 - [Build the training data and retrain on Metal, CUDA or CPU](../../packages/bettertile/training/colab.md)
 - [Run a paired comparison, inspect per-square errors or audit the published archive](../../scripts/vision/evaluation/)
 - [Render the app in an isolated Chrome profile and check the worker](../../scripts/vision/transfer/)
+- [Replay the 6,144 primary files through the app worker](../../scripts/vision/transfer/pages.md)
 
 The test pages are synthetic. They exercise varied piece styles, textures, overlays and crops, and cannot predict the accuracy of arbitrary screenshots or camera photos. Confirm the orientation, side to move, castling rights and en passant target before analysis.
 

@@ -18,6 +18,8 @@ const training = [
   [1389031183, 4096], // More examples of the app's shaded sprites.
   [2416203181, 12288], // Screenshots downscaled and re-encoded for the small-board experiment.
   [3031117609, 4096], // Compressed examples of the app's four shaded styles.
+  [3537476369, 8192], // Smaller reposts, with extra coverage for low-contrast 8-bit pieces.
+  [3278802594, 1024], // Independent 8-bit development diagnostic.
   [916273111, 2048], [88751003, 160], // Validation and additional development boards.
 ]
 

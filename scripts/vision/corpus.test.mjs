@@ -67,6 +67,17 @@ test('resizing and re-encoding training boards preserves labels, artwork and ori
   }
   const original = await load()
   const compressed = await load('--transcode')
+  const repost = await load('--transcode', '--repost')
+  assert.equal(repost.meta.repost, true)
+  assert.deepEqual(repost.labels, original.labels)
+  assert.equal(repost.pixels.length, original.pixels.length)
+  assert.ok(!repost.pixels.equals(compressed.pixels))
+  assert.deepEqual((await load('--transcode', '--repost')).pixels, repost.pixels)
+  assert.ok(repost.meta.boards.some(b => b.fromJpeg) && repost.meta.boards.some(b => !b.fromJpeg))
+  for (const [i, row] of repost.meta.boards.entries()) {
+    assert.equal(row.side, compressed.meta.boards[i].side)
+    assert.ok(row.left > 0 && row.left <= 16 && row.top > 0 && row.top <= 16)
+  }
   assert.equal(compressed.meta.transcode, true)
   assert.deepEqual(compressed.labels, original.labels)
   assert.equal(compressed.pixels.length, original.pixels.length)

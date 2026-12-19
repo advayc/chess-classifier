@@ -17,6 +17,7 @@ const { positionals, values } = parseArgs({
     rgb: { type: 'boolean', default: false },
     raised: { type: 'boolean', default: false },
     transcode: { type: 'boolean', default: false },
+    repost: { type: 'boolean', default: false },
     'focus-themes': {
       type: 'string',
       default: 'xkcd,celtic,kiwen-suwi,shapes,horsey,firi,shahi-ivory-brown',
@@ -25,6 +26,7 @@ const { positionals, values } = parseArgs({
 })
 const [destination, lichessRoot, count = '6000'] = positionals
 if (!destination || !lichessRoot) throw new Error('Usage: render-site-corpus.mjs <out dir> <lichess themes dir> [boards]')
+if (values.repost && !values.transcode) throw new Error('--repost requires --transcode')
 const total = Number(count), seed = Number(values.seed)
 const busyRate = Number(values.busy), focusRate = Number(values.focus)
 if (!Number.isSafeInteger(total) || total < 1 || !Number.isSafeInteger(seed) ||
@@ -47,13 +49,26 @@ async function sample(index) {
   // Shrinking an already drawn board changes its outlines differently from
   // rendering a small board directly. Simulate shared, compressed screenshots.
   let side = sourceSide, buffer = board.image
+  let left = 0, top = 0, fromJpeg = false
   const jpeg = random() < (values.transcode ? 0.7 : 0.35)
   if (values.transcode) {
     const cap = random() < 0.58 ? 128 + random() * 133 : 260 + random() * 270
     side = Math.min(sourceSide, Math.round(cap))
+    if (values.repost && random() < 0.5) {
+      fromJpeg = true
+      buffer = await sharp(buffer).jpeg({ quality: 58 + Math.floor(random() * 37) }).toBuffer()
+    }
     const scaled = sharp(buffer).resize(side, side)
     if (random() < 0.25) scaled.blur(0.35 + 0.4 * random())
     if (random() < 0.22) scaled.linear(0.55 + random() * 0.38, Math.round(10 + 40 * random()))
+    if (values.repost) {
+      // A page's board rarely starts on a codec block boundary. Move it
+      // before the lossy pass and restore the exact origin when sampling.
+      left = 1 + Math.floor(random() * 16)
+      top = 1 + Math.floor(random() * 16)
+      const shade = Math.floor(random() * 256)
+      scaled.extend({ left, top, right: 17 - left, bottom: 17 - top, background: { r: shade, g: shade, b: shade } })
+    }
     const quality = 43 + Math.floor(random() * 44)
     buffer = jpeg ? await scaled.jpeg({ quality }).toBuffer()
       : await scaled.webp({ quality, effort: 1 }).toBuffer()
@@ -70,7 +85,10 @@ async function sample(index) {
   const square = side / 8
   const err = random() < 0.6 ? 0.01 : 0.07
   const jitter = () => (random() - 0.5) * 2 * square * err
-  const bounds = { x0: pad + jitter(), y0: pad + jitter(), x1: pad + side + jitter(), y1: pad + side + jitter() }
+  const bounds = {
+    x0: pad + left + jitter(), y0: pad + top + jitter(),
+    x1: pad + left + side + jitter(), y1: pad + top + side + jitter(),
+  }
   const tiles = extractTiles(gray, bounds)
   const pixels = Buffer.alloc(tiles.length)
   for (let i = 0; i < tiles.length; i++) pixels[i] = Math.max(0, Math.min(255, Math.round(tiles[i] * 255)))
@@ -90,6 +108,7 @@ async function sample(index) {
   return {
     pixels, labels, rgb, theme: board.theme, busy: board.busy, flip: board.flip,
     coordinates: board.coordinates, side, jpeg, ...(values.transcode ? { sourceSide } : {}),
+    ...(values.repost ? { left, top, fromJpeg } : {}),
   }
 }
 
@@ -116,6 +135,7 @@ try {
   await Promise.all([pixels.close(), labels.close(), colors && colors.close()])
 }
 await writeFile(join(destination, 'site.json'), JSON.stringify({
-  seed, busyRate, focusRate, focusNames, rgb: values.rgb, raised: values.raised, transcode: values.transcode, boards,
+  seed, busyRate, focusRate, focusNames, rgb: values.rgb, raised: values.raised, transcode: values.transcode,
+  ...(values.repost ? { repost: true } : {}), boards,
 }) + '\n')
 console.error(`Wrote ${total} boards to ${destination}`)

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { appendFile, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { orientPlacement, rgbaToGray, UNCERTAIN_BELOW } from '../../../packages/bettertile/detect.js'
+import { checkSource, sourceName } from './archive.mjs'
 import { aggregate, scoreRead } from './metrics.mjs'
 import { journal } from './run.mjs'
 import { prepare, sha256, siteCases } from './scenes.mjs'
@@ -13,7 +14,7 @@ import { prepare, sha256, siteCases } from './scenes.mjs'
 const engine = { orientPlacement, UNCERTAIN_BELOW }
 const placement = 'r3k3/7p/8/8/8/8/P7/4K3'
 const expected = { placement, fen: placement, orientation: 'white' }
-const sample = { id: 'seen-0', group: 'seen', seed: 962128863, expected, sha256: 'a' }
+const sample = { id: 'seen-0', group: 'seen', seed: 962128863, expected, sha256: sha256('image') }
 const read = { placement, plausible: true, reliable: true, confidences: Array(64).fill(0.99), minConfidence: 0.99 }
 
 test('development seeds preserve the renderer offsets and avoid overlap across cohorts', () => {
@@ -136,6 +137,21 @@ test('optional color and independent scores cannot replace either primary graysc
   assert.equal(report.rgbShadow.primary.known.rgb.independent.exact, 1)
 })
 
+test('check source digests and reject orientation warnings attributed to the 0.3 API', () => {
+  const run = { schemaVersion: 3 }
+  const data = scoreRead(sample, read, engine)
+  const row = { ...sample, baseline: data, candidate: data }
+  assert.equal(sourceName(sample), 'seen-0.png')
+  assert.equal(sourceName({ ...sample, jpeg: true }), 'seen-0.jpg')
+  assert.equal(sourceName({ id: 'example-gray.u8.bin' }), 'example-gray.u8.bin')
+  checkSource(row, run)
+  assert.throws(() => checkSource({ ...row, sha256: 'short' }, run), /Invalid source digest/)
+  const warning = { ...data, orientationUncertain: true }
+  assert.throws(() => checkSource({ ...row, baseline: warning }, run), /Unexpected 0.3/)
+  assert.throws(() => checkSource({ ...row, rgbShadow: {} }, run), /Missing orientation/)
+  checkSource({ ...row, candidate: warning }, run)
+})
+
 test('resume rejects changed inputs and ignores only an interrupted trailing row', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'bettertile-eval-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
@@ -149,7 +165,11 @@ test('resume rejects changed inputs and ignores only an interrupted trailing row
   await assert.rejects(first.finish(), /incomplete/)
   await assert.rejects(journal(dir, { candidate: { sha256: 'changed' } }, cases, true), /inputs changed/)
   await assert.rejects(journal(dir, info, cases.toReversed(), true), /Unexpected result/)
-  const resumed = await journal(dir, info, cases, true)
+  const image = join(dir, sourceName(sample))
+  await writeFile(image, 'modified')
+  await assert.rejects(journal(dir, info, cases, true, dir), /Changed image/)
+  await writeFile(image, 'image')
+  const resumed = await journal(dir, info, cases, true, dir)
   assert.equal(resumed.offset, 1)
   await resumed.record(rows[1])
   const summary = await resumed.finish()

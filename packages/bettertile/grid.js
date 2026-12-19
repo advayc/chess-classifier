@@ -131,6 +131,40 @@ function lineProfile(image, x, y, side, vertical) {
   return { start: start + at, score: best / (7 * offsets.length) }
 }
 
+function alignGrid(image, startX, startY, side, refined = false) {
+  // A neighboring panel can supply several regularly spaced peaks. Search
+  // translations of up to half a board while keeping the fitted line spacing.
+  let x0, y0, score = -1, bestAlignment = -1
+  for (let r = -4; r <= 4; r++) {
+    const y = startY + Math.round(side * r / 8)
+    if (y < 0 || y + side > image.height) continue
+    for (let c = -4; c <= 4; c++) {
+      const x = startX + Math.round(side * c / 8)
+      if (x < 0 || x + side > image.width) continue
+      // Textures and coordinates can cover every sample at a fixed inset.
+      // Try a second radius instead of relaxing the checkerboard threshold.
+      const near = checker(image, x, y, side, 0.08), far = checker(image, x, y, side, 0.16)
+      const strongest = Math.max(near, far)
+      // Unless the line profiles agree, weak signals need support from both
+      // probes or the original inset.
+      let vote = strongest
+      if (refined || strongest < 1) {
+        vote = Math.max(refined ? strongest : (near + far) / 2, checker(image, x, y, side, 0.12))
+      }
+      // Favor a translation that works at both radii. Keep this bonus out
+      // of the detection threshold so a weak grid still gets a wider search.
+      const alignment = vote + 0.25 * Math.min(near, far)
+      if (alignment > bestAlignment) {
+        x0 = x
+        y0 = y
+        score = vote
+        bestAlignment = alignment
+      }
+    }
+  }
+  return { x0, y0, score }
+}
+
 export function projectedGrid(image, minSide = 64) {
   const max = Math.min(image.width, image.height)
   // Small thumbnails leave much more room for unrelated lines to line up.
@@ -149,43 +183,28 @@ export function projectedGrid(image, minSide = 64) {
     }
   }
   if (!side) return null
-  // A neighboring panel can supply several regularly spaced peaks. Search
-  // translations of up to half a board while keeping the fitted line spacing.
-  let x0, y0, score = -1, bestAlignment = -1
-  for (let r = -4; r <= 4; r++) {
-    const y = rows.starts[side] + Math.round(side * r / 8)
-    if (y < 0 || y + side > image.height) continue
-    for (let c = -4; c <= 4; c++) {
-      const x = cols.starts[side] + Math.round(side * c / 8)
-      if (x < 0 || x + side > image.width) continue
-      // Textures and coordinates can cover every sample at a fixed inset.
-      // Try a second radius instead of relaxing the checkerboard threshold.
-      const near = checker(image, x, y, side, 0.08), far = checker(image, x, y, side, 0.16)
-      const strongest = Math.max(near, far)
-      // Weak signals need support from both probes or the original inset.
-      const vote = strongest >= 1 ? strongest : Math.max((near + far) / 2, checker(image, x, y, side, 0.12))
-      // Favor a translation that works at both radii. Keep this bonus out
-      // of the detection threshold so a weak grid still gets a wider search.
-      const alignment = vote + 0.25 * Math.min(near, far)
-      if (alignment > bestAlignment) {
-        x0 = x
-        y0 = y
-        score = vote
-        bestAlignment = alignment
-      }
-    }
-  }
   const strength = Math.sqrt(best) * step / (8.6 * side)
-  if (strength < 10 || x0 === undefined) return null
+  if (strength < 10) return null
+  let { x0, y0, score } = alignGrid(image, cols.starts[side], rows.starts[side], side)
+  if (x0 === undefined) return null
   // Busy gutters and repeated piece outlines can pull a weak peak slightly
   // off the board. Require independent evidence along both sets of lines.
   if (side >= 160 && (score < 1.05 || strength < 19)) {
     const cx = lineProfile(image, x0, y0, side, true)
     const cy = lineProfile(image, x0, y0, side, false)
     if (Math.min(cx.score, cy.score) >= 6) {
-      const improved = Math.max(...[0.08, 0.12, 0.16].map(inset =>
-        checker(image, cx.start, cy.start, side, inset)))
-      if (improved >= Math.max(0.85, score - 0.12)) { x0 = cx.start; y0 = cy.start; score = improved }
+      // Moving the ranks can change which files agree with the checkerboard
+      // and vice versa. Reconsider both axes only when a line actually moved.
+      if (cx.start !== x0 || cy.start !== y0) {
+        const next = alignGrid(image, cx.start, cy.start, side, true)
+        if (next.score >= Math.max(0.85, score - 0.12)) {
+          x0 = next.x0
+          y0 = next.y0
+          score = next.score
+        }
+      } else {
+        score = Math.max(...[0.08, 0.12, 0.16].map(inset => checker(image, x0, y0, side, inset)))
+      }
     }
   }
   const combined = score + Math.min(1, strength / 32)

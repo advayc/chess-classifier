@@ -30,6 +30,13 @@ class PairedTests(unittest.TestCase):
         for key in ["errorReductionFactor", "knownCropErrorReductionFactor"]:
             self.assertEqual(report[key], dict.fromkeys(["point", "lower95", "upper95"]))
 
+    def test_exact_half_steps_round_like_the_paired_javascript_summary(self):
+        group = np.tile([1, 1, 33 / 32, 1, 1], (33, 1))
+        group[0, 1] = group[0, 4] = 0
+        report = bootstrap([group], draws=16)
+        for key in ["errorReductionFactor", "knownCropErrorReductionFactor", "medianSpeedup"]:
+            self.assertEqual(report[key]["point"], 1.0313)
+
     def test_modified_archive_is_rejected_before_resampling(self):
         with tempfile.TemporaryDirectory() as path:
             directory = Path(path)

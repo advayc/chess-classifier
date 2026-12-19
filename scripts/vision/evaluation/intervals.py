@@ -1,5 +1,6 @@
 """Paired bootstrap intervals for the primary screenshot benchmark."""
 import argparse
+from decimal import Decimal, ROUND_HALF_UP
 import gzip
 from hashlib import sha256
 import json
@@ -51,7 +52,10 @@ def bootstrap(groups, seed=10047, draws=10000):
     low, high = np.quantile(samples, [0.025, 0.975], axis=0, method="inverted_cdf")
 
     def rounded(value):
-        return round(float(value), 4) if np.isfinite(value) else None
+        # Match Number.toFixed(4) in metrics.mjs, including exact half steps.
+        if not np.isfinite(value):
+            return None
+        return float(Decimal.from_float(float(value)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
 
     result = {"seed": seed, "draws": draws}
     for i, name in enumerate(["errorReductionFactor", "medianSpeedup", "knownCropErrorReductionFactor"]):

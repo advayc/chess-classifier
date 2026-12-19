@@ -279,7 +279,7 @@ class Report:
             f"{number(n['wrongReliable'])} wrong placements without a warning. Exact placement counts the pieces "
             "in screen order, before rotation.", size=10.5, leading=14, end=489)
         self.paragraph(LEFT, 507, 518,
-            f"Including orientation, {number(n['orientedExact'])} reads were exact. Printed ranks and files corrected "
+            f"Including orientation, {number(n['orientedExact'])} reads were exact. The image-assisted rule corrected "
             f"{number(n['orientationFixed'])} guesses and introduced {number(n['orientationRegressed'])} errors "
             f"compared with pawn direction alone. {number(n['reliableWrongOriented'])} confident placements had "
             "a wrong piece or orientation. Check which side is at the bottom.",

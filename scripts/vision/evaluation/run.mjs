@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import * as ort from 'onnxruntime-web/wasm'
 import sharp from 'sharp'
+import { checkImage, checkSource } from './archive.mjs'
 import { aggregate } from './metrics.mjs'
 import { sha256 } from './scenes.mjs'
 
@@ -52,10 +53,10 @@ export async function runInfo(settings, engines, assets, fixtures, cases) {
   const scripts = [
     'package-lock.json', 'packages/bettertile/training/site-boards.mjs', 'scripts/vision/scenes.mjs',
     'scripts/vision/compare.mjs', 'scripts/vision/evaluation/scenes.mjs', 'scripts/vision/evaluation/metrics.mjs',
-    'scripts/vision/evaluation/run.mjs',
+    'scripts/vision/evaluation/run.mjs', 'scripts/vision/evaluation/archive.mjs',
   ]
   return {
-    schemaVersion: 2, ...settings, cases: cases.length, planSha256: sha256(JSON.stringify(cases)),
+    schemaVersion: 3, ...settings, cases: cases.length, planSha256: sha256(JSON.stringify(cases)),
     environment: {
       node: process.version, platform: process.platform, arch: process.arch, cpu: cpus()[0].model,
       ort: ort.env.versions.web, wasmThreads: ort.env.wasm.numThreads, sharp: sharp.versions.sharp, vips: sharp.versions.vips,
@@ -67,7 +68,7 @@ export async function runInfo(settings, engines, assets, fixtures, cases) {
 
 // One line is a complete pair, written only after both models, all timing rounds and the
 // optional direct classifier runs finish. A partial last line can safely be discarded.
-export async function journal(out, info, cases, resume) {
+export async function journal(out, info, cases, resume, images) {
   await mkdir(out, { recursive: true })
   const manifest = join(out, 'run.json'), file = join(out, 'rows.jsonl')
   const header = JSON.stringify(info, null, 2) + '\n'
@@ -83,8 +84,10 @@ export async function journal(out, info, cases, resume) {
           !row.baseline || !row.candidate || !(row.baseline.ms > 0) || !(row.candidate.ms > 0)) {
         throw new Error(`Unexpected result at row ${i + 1}`)
       }
+      checkSource(row, info)
       return row
     })
+    if (images) for (const row of rows) await checkImage(images, row)
     if (end !== data.length) await truncate(file, end)
   } else {
     await writeFile(manifest, header, { flag: 'wx' })
@@ -93,6 +96,7 @@ export async function journal(out, info, cases, resume) {
   return {
     offset: rows.length,
     async record(row) {
+      checkSource(row, info)
       await appendFile(file, JSON.stringify(row) + '\n')
       rows.push(row)
     },

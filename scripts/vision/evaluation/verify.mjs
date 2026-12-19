@@ -4,10 +4,11 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { checkImage, checkSource } from './archive.mjs'
 import { aggregate, median, scorePlacement } from './metrics.mjs'
 
-const dir = process.argv[2]
-if (!dir) throw new Error('Pass the directory containing summary.json and rows.jsonl.gz')
+const [dir, images] = process.argv.slice(2)
+if (!dir) throw new Error('Pass the results directory and optionally the source image directory')
 const { run, rowsSha256, ...summary } = JSON.parse(await readFile(join(dir, 'summary.json')))
 const packed = await readFile(join(dir, 'rows.jsonl.gz'))
 assert.equal(createHash('sha256').update(packed).digest('hex'), rowsSha256, 'Wrong or incomplete row archive')
@@ -71,6 +72,8 @@ function checkRead(row, scan) {
 }
 
 for (const [i, row] of rows.entries()) {
+  checkSource(row, run)
+  if (images) await checkImage(images, row)
   assert.equal(row.first, i % 2 ? 'candidate' : 'baseline', row.id)
   if (row.expected) assert.equal(rotate(row.expected.placement, row.expected.orientation), row.expected.fen, row.id)
   const rgb = Boolean(run.rgbShadow && row.id !== 'example-gray.u8.bin')
@@ -98,4 +101,4 @@ for (const [i, row] of rows.entries()) {
   }
 }
 assert.deepEqual(aggregate(rows), summary, 'Aggregate metrics differ from row data')
-console.log(`Verified ${rows.length} paired rows and all summary metrics (${run.suite}).`)
+console.log(`Verified ${rows.length} paired rows, ${images ? 'source images and ' : ''}all summary metrics (${run.suite}).`)

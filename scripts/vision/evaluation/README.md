@@ -36,7 +36,7 @@ node scripts/vision/compare.mjs --suite all \
 
 ## Interpret the results
 
-`summary.json` contains the settings, environment, hashes and aggregates. `rows.jsonl.gz` contains a JSON object for each pair. Keep both files. The uncompressed `rows.jsonl` and `run.json` are local recovery files. To verify the compressed archive, per-image scores, timings and aggregates without rerunning the models, use `node scripts/vision/evaluation/verify.mjs "$RUN/final"`.
+`summary.json` contains the settings, environment, hashes and aggregates. `rows.jsonl.gz` contains a JSON object for each pair. Keep both files. The uncompressed `rows.jsonl` and `run.json` are local recovery files. To verify the compressed archive, per-image scores, timings and aggregates without rerunning the models, use `node scripts/vision/evaluation/verify.mjs "$RUN/final"`. Pass `"$RUN/final/images"` as a second argument to compare every saved image to its recorded hash. Resuming with `--images-dir` also checks the completed images before accepting new rows.
 
 | Field | Definition |
 | --- | --- |
@@ -83,6 +83,16 @@ node scripts/vision/evaluation/positions.mjs "$RUN/final" out/training/data
 ```
 
 The script checks the label hashes and removes from this diagnostic any primary screenshot with the same 64 labels as a training or validation board, seen from either side. It counts images and distinct placements separately. Single-sprite examples have no board position. The comparison concerns the 0.4 training corpus only.
+
+## Replay the earlier renderer
+
+The release that reported 397 of 400 ordinary pages used an earlier renderer. Run two checks with that renderer and the current Node and Sharp installation. The first uses its default seed 913 for 400 ordinary pages. The second uses 200 pages apiece from 4242 and 777, the seeds listed in the 0.3 README. Their original split and the encoded image hashes are unknown. The script verifies the archived renderer source and records the new image hashes, labels and two grayscale reads. These pages are separate from the primary benchmark. The archived renderer needs to be below the repository root to resolve npm dependencies.
+
+```sh
+mkdir -p "$RUN/earlier"
+git archive 5946763b5cbcc9b6da83c57895cbfc081e3cb6ec packages/bettertile public/themes | tar -x -C "$RUN/earlier"
+node scripts/vision/evaluation/earlier.mjs "$RUN/earlier" "$RUN/baseline/packages/bettertile" "$RUN/themes" > "$RUN/earlier.json"
+```
 
 ## Rebuild the technical report
 

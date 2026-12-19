@@ -1,7 +1,8 @@
 // Paired evaluation of the shipped and retrained screenshot readers. See evaluation/README.md.
 import { mkdir, writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { sourceName } from './evaluation/archive.mjs'
 import { median, scorePlacement, scoreRead } from './evaluation/metrics.mjs'
 import { journal, loadEngine, runInfo } from './evaluation/run.mjs'
 import { DEV_SEED, prepare, regressionCases, renderer, siteCases, TEST_SEED } from './evaluation/scenes.mjs'
@@ -122,7 +123,7 @@ const make = async spec => {
 try {
   for (const engine of Object.values(engines)) engine.session = await engine.start()
   info.rgbShadow = Boolean(engines.candidate.session.supportsRgb)
-  const results = await journal(opt.out, info, cases, opt.resume)
+  const results = await journal(opt.out, info, cases, opt.resume, opt['images-dir'])
   if (results.offset < cases.length) {
     console.error(`${suite} • ${cases.length} pairs • starting at ${results.offset + 1} • ${rounds} round(s) • RGB shadow: ${info.rgbShadow}`)
     // A separate set of development pages warms the WASM sessions and the JS finder on every restart.
@@ -135,8 +136,7 @@ try {
       const sample = await make(cases[i])
       const row = await compare(sample, i)
       if (opt['images-dir']) {
-        const suffix = row.id.endsWith('.png') || row.id.endsWith('.bin') ? '' : row.jpeg ? '.jpg' : '.png'
-        await writeFile(join(opt['images-dir'], basename(row.id) + suffix), sample.image)
+        await writeFile(join(opt['images-dir'], sourceName(row)), sample.image)
       }
       await results.record(row)
       if ((i + 1) % 32 === 0 || i + 1 === cases.length) {

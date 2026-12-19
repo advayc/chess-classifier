@@ -49,16 +49,18 @@ test('the projected grid works at all four image edges and passes ambiguous imag
 
 test('compressed screenshots with aligned sidebars retain all eight files', async () => {
   const textures = boardTextures()
-  for (const [theme, seed, scale, busy] of [
-    ['space', 962659438, 0.8, true],
-    ['newspaper', 963680987, 0.85, undefined],
+  for (const { theme, seed, scale, busy, blur, quality } of [
+    { theme: 'space', seed: 962659438, scale: 0.8, busy: true, blur: 0.7, quality: 45 },
+    { theme: 'newspaper', seed: 963680987, scale: 0.85 },
+    // Refining the ranks reveals that the initial file alignment was one square off.
+    { theme: 'wood', seed: 970364623, scale: 0.8866, blur: 0.614, quality: 66 },
   ]) {
     const themes = pieceThemes(null).filter(t => t.name === theme)
     const { image, bounds } = await renderPage(randomFromSeed(seed), { textures, themes, busy })
     const page = sharp(image).flatten({ background: '#fff' }).toColourspace('srgb')
     const { width, height } = await page.metadata()
     page.resize(Math.round(width * scale), Math.round(height * scale))
-    const compressed = busy ? await page.blur(0.7).jpeg({ quality: 45 }).toBuffer()
+    const compressed = blur ? await page.blur(blur).jpeg({ quality }).toBuffer()
       : await page.linear(0.64, 39).png().toBuffer()
     const { data, info } = await sharp(compressed).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
     const result = projectedGrid(rgbaToGray(data, info.width, info.height))

@@ -79,6 +79,14 @@ export function createDetectionView({ details, reveal, svg, photo, outline, squa
     readout.textContent = boxes[index] ? describe(boxes[index]) : initialReadout
   }
 
+  // Hide the last accepted overlay while a replacement or crop is being read.
+  // Restoring it keeps the selected square, zoom and corrected orientation.
+  function setSource(url: string | null) {
+    if (url && image) photo.setAttribute('href', url)
+    else photo.removeAttribute('href')
+    details.hidden = reveal.hidden = !url || !image
+  }
+
   zoom.addEventListener('click', () => {
     if (!image) return
     zoomed = !zoomed
@@ -104,12 +112,13 @@ export function createDetectionView({ details, reveal, svg, photo, outline, squa
   })
 
   return {
+    setSource,
     show(url: string, detection: Detection, boardOrientation: string): void {
       image = detection
       orientation = boardOrientation
       zoomed = false
       const { source, bounds, placement, tiles } = image
-      attributes(photo, { href: url, width: source.width, height: source.height })
+      attributes(photo, { width: source.width, height: source.height })
       attributes(outline, bounds)
       const pieces = fromPlacement(placement)
       const tileWidth = bounds.width / 8
@@ -146,9 +155,8 @@ export function createDetectionView({ details, reveal, svg, photo, outline, squa
       count.textContent = `${piecesRead} ${piecesRead === 1 ? 'piece' : 'pieces'}${uncertain ? ` · ${uncertain} to check` : ''}`
       updateViewport()
       select(-1)
-      details.hidden = false
+      setSource(url)
       details.open = true
-      reveal.hidden = false
     },
     rotate(): void {
       if (!image) return
@@ -159,9 +167,7 @@ export function createDetectionView({ details, reveal, svg, photo, outline, squa
     clear(): void {
       image = null
       boxes = []
-      details.hidden = true
-      reveal.hidden = true
-      photo.removeAttribute('href')
+      setSource(null)
       squares.replaceChildren()
     },
   }

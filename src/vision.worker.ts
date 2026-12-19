@@ -2,6 +2,7 @@ import {
   createTileClassifier, orientPlacement, readRegion, rgbaToGray, UNCERTAIN_BELOW, type TileClassifier,
 } from '@advayc/bettertile'
 import * as ort from 'onnxruntime-web/wasm'
+import { MIN_CROP_SIZE } from './crop'
 import type { ScanRequest, VisionRequest, VisionResponse } from './screenshot'
 
 let sessionPromise: Promise<TileClassifier> | null = null
@@ -30,7 +31,7 @@ function toGray(bitmap: ImageBitmap, crop?: Crop | null) {
   const y = crop ? Math.round(crop.y * bitmap.height) : 0
   const width = crop ? Math.round(crop.w * bitmap.width) : bitmap.width
   const height = crop ? Math.round(crop.h * bitmap.height) : bitmap.height
-  if (Math.min(width, height) < 80) throw new Error('The board area is too small. Try a larger screenshot or crop.')
+  if (Math.min(width, height) < MIN_CROP_SIZE) throw new Error('The board area is too small. Try a larger screenshot or crop.')
   const scale = Math.min(1, 1600 / Math.max(width, height))
   const canvas = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale))
   const ctx = canvas.getContext('2d', { willReadFrequently: true })

@@ -1,6 +1,6 @@
 /**
  * BetterTile inspection bench — isometric explainer for the screenshot CNN.
- * Object: a tile sorter with board stage, gantry, filter stack, and label drawers.
+ * Object: a tile sorter with a shared board reference and a recheck dial.
  */
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -32,15 +32,16 @@ const HEAD = { x: -10, y: -10, w: 20, d: 20, r: 2.5 };
 const STACK_X = 58;
 const STACK_Y = -18;
 const FILTERS = [
-  { z: 18, r: 18, label: "5×5" },
-  { z: 36, r: 15, label: "3×3" },
-  { z: 52, r: 12, label: "3×3" },
-  { z: 66, r: 9, label: "3×3" },
+  { z: 18, r: 18, kernel: 5 },
+  { z: 36, r: 15, kernel: 3 },
+  { z: 52, r: 12, kernel: 3 },
+  { z: 66, r: 12, kernel: 3 },
 ];
 
-const DIAL = [118, 8];
+const CONTEXT = { x: 76, y: 0, w: 46, d: 46, r: 2 };
+const DIAL = [118, -38];
 const DIAL_R = 16;
-const DIAL_Z = 78;
+const DIAL_Z = 66;
 
 const BINS = 13;
 const BIN_W = 10;
@@ -106,6 +107,7 @@ function boardStage() {
         S(k.slabOf({ x, y, w: WELL - 1.2, d: WELL - 1.2, r: 0.6 }, STAGE_Z + 1.2, dark ? 1.4 : 0.7, P, 2, 0.2), {
           tone: dark ? "lo" : "hi",
           crease: "none",
+          className: dark ? "dark-cell" : undefined,
         }),
       );
     }
@@ -157,16 +159,33 @@ function filterStack() {
     const plan = { x: STACK_X - filter.r, y: STACK_Y - filter.r, w: filter.r * 2, d: filter.r * 2, r: 2 };
     out.push(S(k.slabOf(plan, filter.z, 3.2, P, 6, 0.5), { tone: index === 0 ? "hi" : "mid" }));
     out.push(L(k.planOutline(k.insetPlan(plan, 2.2), filter.z + 3.2, P), { tone: "faint" }));
-    // Etch lines on the glass
-    const inset = filter.r * 0.45;
-    out.push(L(k.lineOnTop([STACK_X - inset, STACK_Y], [STACK_X + inset, STACK_Y], filter.z + 3.2, P), { tone: "lo", free: true }));
-    out.push(L(k.lineOnTop([STACK_X, STACK_Y - inset], [STACK_X, STACK_Y + inset], filter.z + 3.2, P), { tone: "lo", free: true }));
+    out.push(etchGrid(STACK_X, STACK_Y, filter.z + 3.2, filter.r - 3, filter.kernel));
     out.push(D([at([STACK_X + filter.r - 3, STACK_Y + filter.r - 3, filter.z + 3.2])], { size: 0.35, tone: "lo" }));
   });
   // Lit subject: top aperture
   out.push(S(k.cylinder(STACK_X, STACK_Y, 5, 78, 4, P, 28), { tone: "lit" }));
   out.push(D([at([STACK_X, STACK_Y, 82])], { size: 0.55, tone: "lit" }));
   return out.join("");
+}
+
+function etchGrid(x, y, z, radius, cells) {
+  const lines = [];
+  for (let i = 0; i <= cells; i++) {
+    const offset = radius * (2 * i / cells - 1);
+    lines.push(k.lineOnTop([x - radius, y + offset], [x + radius, y + offset], z, P));
+    lines.push(k.lineOnTop([x + offset, y - radius], [x + offset, y + radius], z, P));
+  }
+  return L(lines.join(""), { tone: "mid" });
+}
+
+function boardContext() {
+  const x = CONTEXT.x + CONTEXT.w / 2, y = CONTEXT.y + CONTEXT.d / 2;
+  return [
+    S(k.slabOf(CONTEXT, 0, 6, P, 5, 0.5), { tone: "hi" }),
+    S(k.slabOf(k.insetPlan(CONTEXT, 2), 6, 1, P, 4), { tone: "mid" }),
+    etchGrid(x, y, 7, 18, 8),
+    L(k.planOutline(k.insetPlan(CONTEXT, 3), 7, P), { tone: "red" }),
+  ].join("");
 }
 
 function dial() {
@@ -176,7 +195,7 @@ function dial() {
   out.push(S(k.cylinder(DIAL[0], DIAL[1], 4, 10, DIAL_Z - 10, P, 24), { tone: "mid", crease: "none" }));
   out.push(S(k.cylinder(DIAL[0], DIAL[1], DIAL_R, DIAL_Z, 8, P, 40), { tone: "hi" }));
   out.push(L(k.ring(DIAL[0], DIAL[1], DIAL_R - 2, DIAL_Z + 8, P, 36), { tone: "lo" }));
-  const ticks = k.radialTicks(DIAL[0], DIAL[1], DIAL_R - 2.5, DIAL_Z + 8, 12, 5, [2, 3.5], P);
+  const ticks = k.radialTicks(DIAL[0], DIAL[1], DIAL_R - 2.5, 36, 3, DIAL_Z + 8, [2, 3.5], P);
   out.push(L(ticks.minor, { tone: "lo" }), L(ticks.major, { tone: "mid" }));
   out.push(D([at([DIAL[0], DIAL[1], DIAL_Z + 8])], { size: 0.55, tone: "lit" }));
   return out.join("");
@@ -209,6 +228,10 @@ function gantryBody() {
   out.push(D([at([0, 0, 34])], { size: 0.5, tone: "lit" }));
   // Knurled focus ring
   out.push(L(k.knurl(0, 0, 5, 24, 30, 24, P), { tone: "lo" }));
+  for (const [i, tone] of ["red", "green", "blue"].entries()) {
+    const [cx, cy] = at([7, 4 - i * 4, 24]);
+    out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="1.7" fill="var(--anatomy-${tone})"/>`);
+  }
   return out.join("");
 }
 
@@ -221,25 +244,47 @@ const needleAt = (turn) => {
   return k.lineOnTop([x1, y1], [x2, y2], DIAL_Z + 8, P);
 };
 
-const staticSvg = [
+function callout(label, text, start, target, anchor = "start") {
+  return [
+    k.wireSvg(start, at(target), { tone: "mid", ends: "to", size: 2.3 }),
+    `<text x="${text[0]}" y="${text[1]}" text-anchor="${anchor}">${label}</text>`,
+  ].join("");
+}
+
+const diagram = [
+  `<style>
+    .bench { --anatomy-weight: .8px }
+    .dark-cell > .iso-top { fill: ${theme === "light" ? "#dfdfdb" : "#383836"} }
+    .bench text { fill: var(--anatomy-strong); font: 500 20px system-ui, sans-serif }
+    .bench .iso-wire .iso-line, .bench .iso-wire-end { stroke: var(--anatomy-text); stroke-width: 1 }
+    .bench .needle { stroke-width: 1.8 }
+    @media (max-width: 480px) { .bench text { font-size: 26px } }
+    @media (max-width: 320px) { .bench text { font-size: 29px } }
+  </style>`,
   plate(),
   boardStage(),
   rails(),
   gantryStatic(),
+  gantryBody(),
   drawers(),
   dial(),
+  L(needleAt(0.08), { tone: "red", className: "needle" }),
   filterStack(),
+  boardContext(),
+  callout("64 tiles", [48, 58], [159, 51], [-94, -13, 5]),
+  callout("4 convolutions", [466, 43], [468, 54], [STACK_X, STACK_Y, 82], "middle"),
+  callout("Recheck", [682, 100], [633, 110], [DIAL[0] + 6, DIAL[1] - 9, DIAL_Z + 8], "end"),
+  callout("13 labels", [48, 327], [167, 296], [-20, 69, 12]),
+  callout("Board context", [686, 414], [560, 384], [CONTEXT.x + 32, CONTEXT.y + 20, 7], "end"),
 ].join("");
-
-const gantrySvg = gantryBody();
-const needle0 = needleAt(0.08);
 
 const svg = k.figureSvg({
   width: WIDTH,
   height: HEIGHT,
-  label: "Isometric BetterTile inspection bench",
+  label: "BetterTile reads 64 tiles through four convolutions, combines them with board context, scores 13 labels and rechecks uncertain tiles.",
   standalone: theme,
-  body: staticSvg + `<g id="gantry">${gantrySvg}</g><path class="iso-line iso-lit" d="${needle0}"/>`,
+  className: "bench",
+  body: diagram,
 });
 writeFileSync(join(OUT, theme === "light" ? "bench-light.svg" : "bench.svg"), svg);
 console.log("wrote", theme, "bench");

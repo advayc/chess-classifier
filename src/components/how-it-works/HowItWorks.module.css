@@ -1,0 +1,16 @@
+.crops {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(.25rem, 1.75vw, 1rem);
+  padding: clamp(.5rem, 3vw, 1.5rem);
+  margin-bottom: 1.25rem;
+  color: var(--secondary);
+  font-size: clamp(.75rem, 3.5vw, .95rem);
+  text-align: center;
+}
+
+.crops svg {
+  display: block;
+  width: 100%;
+  margin-bottom: .45rem;
+}

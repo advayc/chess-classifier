@@ -72,3 +72,15 @@ python scripts/vision/evaluation/intervals.py "$RUN/final"
 ```
 
 This runs 10,000 paired bootstrap draws with a fixed seed. Each draw samples 4,096 ordinary and 2,048 busy pages with replacement. Both readers and the known-crop pass stay together on each sampled page. The two limits are the 2.5th and 97.5th percentiles. A null value means an undefined or unbounded ratio. These intervals describe sampling variation for this renderer and machine. They cannot quantify how different a user's screenshots or hardware might be.
+
+## Rebuild the technical report
+
+The [PDF generator](report.py) runs the archive verifier before drawing and requires matching interval and example-image hashes. Its font comes from the project’s npm dependencies. The reference build used ReportLab 4.4.9, fontTools 4.69.1, Brotli 1.2.1 and Pillow 13.0.0. Install the PDF dependencies in the training environment.
+
+```sh
+python -m pip install reportlab==4.4.9 fonttools==4.69.1 brotli==1.2.1
+python -m unittest discover -s scripts/vision/evaluation
+python scripts/vision/evaluation/intervals.py "$RUN/final" > "$RUN/final/intervals.json"
+```
+
+Select a corrected primary page with an actual baseline placement. Give `report.py` the results directory, `--case` with its row ID, `--image` with the original encoded file, and `--output` with the PDF path. Optionally set `--index` to a specific corrected square, counting from zero at top left. The [model card](../../../docs/vision/v4/) records the exact command for the published example. Development archives require `--draft` and receive a visible sample label.

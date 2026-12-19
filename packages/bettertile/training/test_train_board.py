@@ -14,6 +14,7 @@ import onnx
 import torch
 
 from train import LABELS, SIZE
+from manifest import describe
 from train_board import BoardCNN, batches, export, read_source, run, save_checkpoint, validation_score
 
 
@@ -49,6 +50,25 @@ class CorpusTest(unittest.TestCase):
                 (path / filename).write_bytes(bytes([len(LABELS)]) * 128)
                 with self.assertRaisesRegex(ValueError, message):
                     read_source(path, set(), 3)
+
+    def test_coordinate_labels_are_required_and_hashed_in_board_order(self):
+        path = self.site("train-a", 1)
+        meta = json.loads((path / "site.json").read_text())
+        meta["boards"] = [
+            {"theme": "one", "flip": True, "coordinates": False},
+            {"theme": "one", "flip": False},
+        ]
+
+        def digest():
+            (path / "site.json").write_text(json.dumps(meta))
+            return describe(path, check_coordinates=True)["coordinateLabelsSha256"]
+
+        with self.assertRaisesRegex(ValueError, "missing coordinates"):
+            digest()
+        meta["boards"][1]["coordinates"] = True
+        original = digest()
+        meta["boards"].reverse()
+        self.assertNotEqual(digest(), original)
 
     def test_sprite_batches_cannot_be_used_for_validation(self):
         path = self.site("data", 8)
@@ -114,6 +134,27 @@ class CorpusTest(unittest.TestCase):
         self.assertEqual(resumed["scheduler"], continuous["scheduler"])
         for name, value in continuous["model"].items():
             torch.testing.assert_close(value, resumed["model"][name])
+
+    def test_completed_resume_recovers_best_export_predictions_and_log_from_checkpoint(self):
+        args = argparse.Namespace(
+            corpus=[self.site("training", 15, rgb=True)], validation=self.site("validation", 17, rgb=True),
+            device="cpu", channels=3, width=0.5, pool=True, batch=2, epochs=2,
+            lr=0.0025, seed=913, marks=0, mono_rate=0.5, resume=False,
+            output=self.root / "restore.onnx",
+        )
+        with redirect_stdout(io.StringIO()):
+            run(args)
+            expected = {args.output.with_suffix(ext): args.output.with_suffix(ext).read_bytes()
+                        for ext in (".onnx", ".npy", ".rgb.npy", ".json")}
+            for path in expected:
+                path.unlink()
+            args.output.with_suffix(".best.pt").write_bytes(b"partial")
+            args.resume = True
+            run(args)
+        for path, content in expected.items():
+            self.assertTrue(path.read_bytes() == content, f"{path.name} changed")
+        selected = torch.load(args.output.with_suffix(".best.pt"), weights_only=True)
+        self.assertEqual(selected["epoch"], json.loads(args.output.with_suffix(".json").read_text())[-1]["best_epoch"])
 
 
 class NetworkTest(unittest.TestCase):

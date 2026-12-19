@@ -193,6 +193,22 @@ def save_checkpoint(state, destination):
     temp.replace(destination)
 
 
+def validation_passes(model, val, device, batch):
+    metrics, probabilities = evaluate(model, (val[0], val[1], None), device, batch)
+    rgb = None
+    if val[2] is not None:
+        metrics["rgb"], rgb = evaluate(model, val, device, batch)
+    return metrics, probabilities, rgb
+
+
+def write_selection(model, output, selected, probabilities, rgb):
+    export(model, output)
+    save_checkpoint(selected, output.with_suffix(".best.pt"))
+    np.save(output.with_suffix(".npy"), probabilities)
+    if rgb is not None:
+        np.save(output.with_suffix(".rgb.npy"), rgb)
+
+
 def run(args):
     torch.manual_seed(args.seed)
     torch.set_num_threads(3)
@@ -214,22 +230,34 @@ def run(args):
     args.output.parent.mkdir(parents=True, exist_ok=True)
     print(f"Training on {count * 64:,} tiles with {device}, {sum(p.numel() for p in model.parameters()):,} parameters", flush=True)
     history = []
+    selected = None
     checkpoint = args.output.with_suffix(".pt")
     settings = {k: str(v) for k, v in vars(args).items() if k != "resume"}
     if args.resume:
         ck = torch.load(checkpoint, map_location="cpu", weights_only=True)
         if settings != ck["settings"]:
             raise ValueError("Incompatible resume settings")
+        history = ck["history"]
+        # A crash can leave the exported files missing, partial, or one epoch
+        # ahead of the optimizer. Rebuild them from the last committed selection,
+        # including when the saved run already completed its final epoch.
+        selected = ck.get("selected")
+        if selected is None:  # Earlier checkpoints kept the best weights separately.
+            selected = torch.load(args.output.with_suffix(".best.pt"), map_location="cpu", weights_only=True)
+        if selected["settings"] != settings or selected["epoch"] != history[-1]["best_epoch"]:
+            raise ValueError("Selected weights do not match the saved run")
+        model.load_state_dict(selected["model"])
+        _, probabilities, rgb = validation_passes(model, val, device, args.batch)
+        write_selection(model, args.output, selected, probabilities, rgb)
+        args.output.with_suffix(".json").write_text(json.dumps(history, indent=2) + "\n")
         model.load_state_dict(ck["model"])
         optimizer.load_state_dict(ck["optimizer"])
         scheduler.load_state_dict(ck["scheduler"])
-        history = ck["history"]
         rng.bit_generator.state = ck["rng"]
         torch.set_rng_state(ck["cpu"])
         if args.device != "cpu":
             getattr(torch, args.device).set_rng_state(ck["device"])
     best = min(map(validation_score, history), default=None)
-    selected_epoch = history[-1]["best_epoch"] if history else None
     for epoch in range(len(history) + 1, args.epochs + 1):
         started = time.monotonic()
         model.train()
@@ -247,24 +275,17 @@ def run(args):
             loss.backward()
             optimizer.step()
             scheduler.step()
-        metrics, probabilities = evaluate(model, (val[0], val[1], None), device, args.batch)
-        if val[2] is not None:
-            metrics["rgb"], rgb_probabilities = evaluate(model, val, device, args.batch)
+        metrics, probabilities, rgb = validation_passes(model, val, device, args.batch)
         score = validation_score(metrics)
         if best is None or score < best:
             best = score
-            export(model, args.output)
-            save_checkpoint(dict(epoch=epoch, settings=settings, model=model.state_dict()),
-                            args.output.with_suffix(".best.pt"))
-            np.save(args.output.with_suffix(".npy"), probabilities)
-            if val[2] is not None:
-                np.save(args.output.with_suffix(".rgb.npy"), rgb_probabilities)
-            selected_epoch = epoch
-        row = {"epoch": epoch, **metrics, "best_epoch": selected_epoch, "seconds": round(time.monotonic() - started, 2)}
+            selected = dict(epoch=epoch, settings=settings, model=copy.deepcopy(model.state_dict()))
+            write_selection(model, args.output, selected, probabilities, rgb)
+        row = {"epoch": epoch, **metrics, "best_epoch": selected["epoch"], "seconds": round(time.monotonic() - started, 2)}
         history.append(row)
         print(json.dumps(row), flush=True)
         args.output.with_suffix(".json").write_text(json.dumps(history, indent=2) + "\n")
-        state = dict(settings=settings, model=model.state_dict(), optimizer=optimizer.state_dict(),
+        state = dict(settings=settings, model=model.state_dict(), selected=selected, optimizer=optimizer.state_dict(),
                      scheduler=scheduler.state_dict(), history=history, rng=rng.bit_generator.state,
                      cpu=torch.get_rng_state())
         if args.device != "cpu":

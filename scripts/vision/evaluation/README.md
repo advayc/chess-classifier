@@ -79,7 +79,8 @@ This runs 10,000 paired bootstrap draws with a fixed seed. Each draw samples 4,0
 A fresh rendering can still show a common opening. To check how the readers did on new placements, place the [training run’s](../../../packages/bettertile/training/colab.md) `training-tensors.json` alongside the results. Then run the following with the corresponding corpus directory.
 
 ```sh
-node scripts/vision/evaluation/positions.mjs "$RUN/final" out/training/data
+cp out/training/model/training-tensors.json "$RUN/final/"
+node scripts/vision/evaluation/positions.mjs "$RUN/final" out/training/data > "$RUN/final/positions.json"
 ```
 
 The script checks the label hashes and removes from this diagnostic any primary screenshot with the same 64 labels as a training or validation board, seen from either side. It counts images and distinct placements separately. Single-sprite examples have no board position. The comparison concerns the 0.4 training corpus only.
@@ -96,7 +97,7 @@ node scripts/vision/evaluation/earlier.mjs "$RUN/earlier" "$RUN/baseline/package
 
 ## Rebuild the technical report
 
-The [PDF generator](report.py) runs the archive verifier before drawing and requires matching interval and example-image hashes. Its font comes from the project’s npm dependencies. The reference build used ReportLab 4.4.9, fontTools 4.69.1, Brotli 1.2.1 and Pillow 13.0.0. Install the PDF dependencies in the training environment.
+The [PDF generator](report.py) runs the archive verifier before drawing and checks the training manifest, placement audit, interval and example-image hashes. Its font comes from the project’s npm dependencies. The reference build used ReportLab 4.4.9, fontTools 4.69.1, Brotli 1.2.1 and Pillow 13.0.0. Install the PDF dependencies in the training environment.
 
 ```sh
 python -m pip install reportlab==4.4.9 fonttools==4.69.1 brotli==1.2.1

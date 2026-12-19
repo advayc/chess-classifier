@@ -50,6 +50,20 @@ def count(n, total):
     return f"{number(n)} / {number(total)}"
 
 
+def training_counts(directory, rows_hash):
+    manifest = (directory / "training-tensors.json").read_bytes()
+    audit = json.loads((directory / "positions.json").read_text())
+    if audit["rowsSha256"] != rows_hash or audit["manifestSha256"] != sha256(manifest).hexdigest():
+        raise ValueError("The training manifest and placement audit do not match this run.")
+    shards = json.loads(manifest)
+    sprites = sum(shards.pop(name)["tiles"] for name in ("sprites", "raised"))
+    if set(shards) != set(audit["shards"]) or any(item["tiles"] % 64 for item in shards.values()):
+        raise ValueError("Incomplete rendered training boards.")
+    validation = shards.pop("val")["tiles"] // 64
+    boards = sum(item["tiles"] for item in shards.values()) // 64
+    return boards, sprites, validation
+
+
 def interval(bounds):
     low, high = bounds["lower95"], bounds["upper95"]
     if low is None:
@@ -200,7 +214,7 @@ class Report:
                            width * scale, height * scale)
         self.pdf.restoreState()
 
-    def second(self, data, row, idx, source):
+    def second(self, data, row, idx, source, training):
         self.header(2, "How the reader works")
         self.text(LEFT, 109, "The board gives each piece context", 27.5, "Title")
         self.paragraph(LEFT, 136, 521,
@@ -246,10 +260,15 @@ class Report:
                      f"{r['p50Ms']:.2f} ms"] for name, r in models],
                    [LEFT, 312, 451, RIGHT], space=23)
         self.text(LEFT, 653, "Training", 13, "Title")
+        if training:
+            boards, sprites, validation = training
+            description = (f"Training used {number(boards)} rendered boards and {number(sprites)} single squares. "
+                           f"The trainer selected checkpoints on {number(validation)} separate validation boards. ")
+        else:
+            description = "This sample illustrates the evaluation layout using development images. "
         self.paragraph(LEFT, 672, 520,
-            "The training data covers 43,008 rendered boards and 589,824 single squares. The site renderer varies "
-            "piece size, lighting, JPEG compression, overlays and crop alignment. Checkpoint selection prioritizes "
-            "whole boards on a separate 2,048-board validation set.", size=10.3, leading=14, end=716)
+            description + "The site renderer varies piece size, lighting, JPEG compression, overlays and crop alignment. "
+            "Checkpoint selection prioritizes exact boards.", size=10.3, leading=14, end=716)
         self.pdf.showPage()
 
     def third(self, data):
@@ -281,8 +300,8 @@ class Report:
         self.paragraph(LEFT, 507, 518,
             f"Including orientation, {number(n['orientedExact'])} reads were exact. The image-assisted rule corrected "
             f"{number(n['orientationFixed'])} guesses and introduced {number(n['orientationRegressed'])} errors "
-            f"compared with pawn direction alone. {number(n['reliableWrongOriented'])} confident placements had "
-            "a wrong piece or orientation. Check which side is at the bottom.",
+            f"compared with pawn direction alone. {number(n.get('wrongWithoutWarning', n['reliableWrongOriented']))} "
+            "results had a wrong piece or orientation without a warning.",
             size=10.5, leading=14, end=550)
         self.text(LEFT, 576, "Beyond the primary test", 14, "Title")
         if not self.draft:
@@ -329,8 +348,9 @@ def main():
     idx = args.index if args.index is not None else selected["baseline"]["errors"][0]
     if idx not in selected["baseline"]["errors"]:
         parser.error("The chosen square was already correct")
-    intervals = None
+    intervals = training = None
     if not args.draft:
+        training = training_counts(args.directory, summary["rowsSha256"])
         intervals = json.loads((args.directory / "intervals.json").read_text())
         if intervals["rowsSha256"] != summary["rowsSha256"]:
             parser.error("The intervals come from a different archive")
@@ -341,7 +361,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     report = Report(args.output, args.draft)
     report.first(summary, intervals)
-    report.second(summary, selected, idx, args.image)
+    report.second(summary, selected, idx, args.image, training)
     report.third(summary)
 
 

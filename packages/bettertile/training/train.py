@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 import torch
 from torch import nn
 
@@ -57,13 +57,13 @@ class TileCNN(nn.Sequential):
         )
 
 
-def load_themes(*roots):
+def load_themes(*roots, raised=False):
     themes = []
     for root in roots:
         if not Path(root).exists():
             continue
         for folder in sorted(Path(root).iterdir()):
-            if not folder.is_dir() or folder.name.startswith("3d_") or folder.name in HELD_OUT:
+            if not folder.is_dir() or folder.name.startswith("3d_") != raised or folder.name in HELD_OUT:
                 continue
             paths = []
             for piece in LABELS[1:]:
@@ -73,7 +73,11 @@ def load_themes(*roots):
                     break
                 paths.append(candidates[0])
             if len(paths) == 12:
-                themes.append((folder.name, [Image.open(path).convert("RGBA") for path in paths]))
+                sprites = [Image.open(path).convert("RGBA") for path in paths]
+                if raised:
+                    # The app uses object-fit: contain for its four taller WebP sets.
+                    sprites = [ImageOps.pad(p, (max(p.size),) * 2, color=(0, 0, 0, 0)) for p in sprites]
+                themes.append((folder.name, sprites))
     return themes
 
 

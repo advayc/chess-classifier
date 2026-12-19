@@ -14,7 +14,7 @@ import {
   saveBoardPreferences,
   type BoardPreferences,
 } from './board-preferences'
-import { createCropEditor } from './crop'
+import { createCropEditor, MIN_CROP_SIZE } from './crop'
 import { playChessSound, prepareChessAudio } from './chess-sound'
 import { boardArrowPath } from './arrow'
 import { createDetectionView } from './detection-view'
@@ -38,6 +38,8 @@ import type {
 
 type Origin = 'start' | 'screenshot' | 'fen' | 'manual' | 'game' | 'play'
 type Side = 'white' | 'black'
+// The review marks describe the imported position, never a later move.
+type PositionHistory = GameRecord & { review?: Set<number> }
 
 interface AnalysisLine {
   info: EngineInfo
@@ -73,7 +75,7 @@ interface AppState {
   current: ValidatedPosition | null
   selection: string
   targets: Move[]
-  game: GameRecord | null
+  game: PositionHistory | null
   games: GameRecord[]
   opening: OpeningSample | null
   pgnLoading: boolean
@@ -87,6 +89,8 @@ function $<T extends HTMLElement | SVGElement = HTMLElement>(id: string): T {
 const $$ = <T extends HTMLElement = HTMLElement>(selector: string): T[] => [...document.querySelectorAll<T>(selector)]
 const runtime = new URL('/runtime/', location.origin).href
 const engine = new Engine(runtime)
+const thumbnail = $<HTMLImageElement>('source-thumbnail')
+const submittedCrops = new WeakMap<File, CropRect>()
 const cropEditor = createCropEditor({
   wrap: $('crop-image-wrap'), image: $<HTMLImageElement>('crop-image'), outline: $('crop-rect'),
   horizontal: $<HTMLInputElement>('crop-x'), vertical: $<HTMLInputElement>('crop-y'), size: $<HTMLInputElement>('crop-size'),
@@ -255,7 +259,12 @@ function clearAnalysis() {
   updateAction()
 }
 
-function setPosition(position: Position, origin: Origin, { game = null, cursor = 0, editing = false }: { game?: GameRecord | null; cursor?: number; editing?: boolean } = {}): void {
+// A direct second correction undoes a rotation. Any intervening edit or
+// position change invalidates the original castling and en passant fields.
+let rotationUndo: Pick<Position, 'castling' | 'ep'> | null = null
+
+function setPosition(position: Position, origin: Origin, { game = null, cursor = 0, editing = false }: { game?: PositionHistory | null; cursor?: number; editing?: boolean } = {}): void {
+  rotationUndo = null
   clearAnalysis()
   state.position = position
   state.origin = origin
@@ -270,6 +279,7 @@ function setPosition(position: Position, origin: Origin, { game = null, cursor =
 }
 
 function afterPositionEdit() {
+  rotationUndo = null
   clearAnalysis()
   state.game = null
   clearSelection()
@@ -291,30 +301,44 @@ function renderSetup() {
   for (const input of $$<HTMLInputElement>('[name=turn]')) input.checked = input.value === position.turn
   for (const input of $$<HTMLInputElement>('.castling input')) {
     input.checked = position.castling.includes(input.value)
-    input.disabled = !canCastle(position.squares, input.value)
   }
   $<HTMLInputElement>('ep').value = position.ep === '-' ? '' : position.ep
   $<HTMLInputElement>('halfmove').value = position.halfmove
   $<HTMLInputElement>('fullmove').value = position.fullmove
   $('import-note').hidden = state.origin !== 'screenshot'
   state.current = validatePosition(position)
-  $<HTMLButtonElement>('copy-fen').disabled = !state.current?.fen
   renderGameResults()
   updateAction()
 }
 
+function positionOnHold() {
+  return state.scanning || state.scanFailed || state.cropping
+}
+
 function updateAction() {
   const running = state.analysis?.running
-  $('analyze-label').textContent = running ? 'Stop search' : 'Analyze position'
   const busy = state.scanning || state.cropping || state.pgnLoading
+  const held = positionOnHold()
+  $('analyze-label').textContent = running && !held ? 'Stop search' : 'Analyze position'
+  $<HTMLButtonElement>('copy-fen').disabled = held || !state.current?.fen
+  $<HTMLButtonElement>('flip-board').disabled = held
+  for (const input of $$<HTMLInputElement>('[name=turn], #ep, #halfmove, #fullmove')) input.disabled = held
+  for (const input of $$<HTMLInputElement>('.castling input')) {
+    input.disabled = held || !canCastle(state.position.squares, input.value)
+  }
   $<HTMLButtonElement>('analyze').disabled = busy || state.editing || state.scanFailed
   for (const id of ['load-fen', 'setup-start', 'setup-empty', 'reset-position', 'load-pgn', 'choose-pgn', 'open-game']) $<HTMLButtonElement>(id).disabled = busy
-  $<HTMLButtonElement>('crop-button').disabled = busy
+  $<HTMLSelectElement>('game-select').disabled = busy
+  $<HTMLButtonElement>('crop-button').disabled = busy || !thumbnail.complete ||
+    Math.min(thumbnail.naturalWidth, thumbnail.naturalHeight) < MIN_CROP_SIZE
   $<HTMLButtonElement>('show-detection').disabled = state.cropping
   $<HTMLButtonElement>('replace-button').disabled = state.cropping || state.pgnLoading
   $<HTMLButtonElement>('dropzone').disabled = state.pgnLoading
   $<HTMLButtonElement>('edit-board').disabled = busy || state.scanFailed
-  $<HTMLButtonElement>('remove-button').disabled = state.cropping
+  const remove = $<HTMLButtonElement>('remove-button')
+  remove.disabled = state.cropping
+  remove.title = state.scanning ? 'Cancel scan' : state.scanFailed ? 'Dismiss failed scan' : 'Remove screenshot'
+  remove.setAttribute('aria-label', remove.title)
 }
 
 /** The current position's rules engine. Only call this when the position is valid. */
@@ -323,14 +347,13 @@ function currentChess(): Chess {
 }
 
 function canPlay(): boolean {
-  return Boolean(state.current?.chess) && !state.editing && !state.scanning && !state.scanFailed &&
-    !state.cropping && !state.pgnLoading && !state.ply
+  return Boolean(state.current?.chess) && !state.editing && !positionOnHold() && !state.pgnLoading && !state.ply
 }
 
 /** Screenshot and FEN loads can be rearranged by dragging, without opening Edit board. */
 function canArrange(): boolean {
   return (state.origin === 'screenshot' || state.origin === 'fen' || state.origin === 'manual') &&
-    !state.editing && !state.scanning && !state.scanFailed && !state.cropping && !state.pgnLoading && !state.ply
+    !state.editing && !positionOnHold() && !state.pgnLoading && !state.ply
 }
 
 const board = $('chessboard')
@@ -527,7 +550,7 @@ const tiles = Array.from({ length: 64 }, (_, displayIndex) => {
   tile.addEventListener('pointerdown', event => {
     suppressSquareClick = false
     if (event.button !== 0 || pieceDrag) return
-    if (state.ply || state.scanning || state.scanFailed || state.cropping || state.pgnLoading) return
+    if (state.ply || positionOnHold() || state.pgnLoading) return
     const editing = state.editing
     const playing = !editing && canPlay()
     const arranging = !editing && canArrange()
@@ -648,7 +671,7 @@ window.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.repeat) return
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-  if (state.editing || state.cropping || state.scanning || state.pgnLoading) return
+  if (state.editing || positionOnHold() || state.pgnLoading) return
   const target = event.target
   if (target instanceof HTMLElement && target.isContentEditable) return
   if (target instanceof Element && target.closest('input, textarea, select, .source-tabs, #detection-image')) return
@@ -718,13 +741,16 @@ function boardIndex(index: number): number {
 }
 
 function renderBoard() {
+  const retained = state.scanning || state.scanFailed
   $('board-display').hidden = state.cropping
   $('crop-editor').hidden = !state.cropping
   $('board-actions').hidden = state.cropping
-  $('board-heading').textContent = state.cropping ? 'Crop screenshot' :
+  $('board-heading').textContent = state.cropping ? 'Crop screenshot' : retained ? 'Previous position' :
     { start: 'Starting position', screenshot: 'Review position', fen: 'FEN position', manual: 'Set up position',
       game: 'Game position', play: 'Analysis board' }[state.origin]
   const boardHint = state.cropping ? 'Fit the crop to all four edges of the board.' :
+    state.scanning ? 'Reading the screenshot. This board is unchanged.' :
+    state.scanFailed ? 'Scan failed. Dismiss the scan to keep this position.' :
     state.origin === 'screenshot' ? 'Check the pieces against your screenshot.' :
       state.origin === 'game' ? 'Select a move from the game history.' : ''
   showMessage($('board-subtitle'), boardHint)
@@ -747,7 +773,13 @@ function renderBoard() {
   $<HTMLButtonElement>('edit-board').setAttribute('aria-pressed', String(state.editing))
   $('edit-label').textContent = state.editing ? 'Done editing' : 'Edit board'
   $('orientation-label').textContent = state.orientation === 'white' ? 'White at bottom' : 'Black at bottom'
-  $<HTMLButtonElement>('rotate-import').hidden = state.origin !== 'screenshot' || state.editing || Boolean(line.length)
+  $<HTMLButtonElement>('rotate-import').hidden = retained || state.origin !== 'screenshot' || state.editing || Boolean(state.ply)
+  if (!retained && acceptedScreenshot) {
+    const linked = state.origin === 'screenshot' || state.game?.review
+    showMessage($('scan-message'), !linked ? '' :
+      state.ply ? 'Return to the start of the line to check your screenshot.' :
+        state.game?.ply ? 'Choose Start in the move history to check your screenshot.' : acceptedScreenshot.message)
+  }
 
   applyBoardTheme(boardFrame, boardPreferences)
   const fileEdge = state.orientation === 'white' ? 'a' : 'h'
@@ -776,7 +808,7 @@ function renderBoard() {
       tile.dataset.piece = piece
       tile.dataset.coords = coordKey
     }
-    const uncertain = !state.ply && state.uncertain.has(index)
+    const uncertain = !retained && !state.ply && state.uncertain.has(index)
     const legalTarget = boardPreferences.legalMoves && playing && state.targets.some(move => move.to === square)
     const checked = index === checkedKing
     const highlightMove = boardPreferences.highlights && lastMove && [lastMove.from, lastMove.to].includes(square)
@@ -791,13 +823,13 @@ function renderBoard() {
     tile.tabIndex = (state.editing || playing || arranging) && displayIndex === state.cursor ? 0 : -1
     tile.setAttribute('aria-disabled', String(!state.editing && !playing && !arranging))
   }
-  $('line-controls').hidden = !line.length
+  $('line-controls').hidden = retained || !line.length
   $<HTMLDetailsElement>('game-results').querySelectorAll('button').forEach(button => { button.disabled = Boolean(state.ply) })
   $<HTMLButtonElement>('previous').disabled = state.ply === 0
   $<HTMLButtonElement>('next').disabled = state.ply === line.length
   $('ply-label').textContent = `${state.ply} / ${line.length}`
-  $<HTMLButtonElement>('use-preview').hidden = !activePly || Boolean(state.analysis?.running)
-  renderArrow(nextPly)
+  $<HTMLButtonElement>('use-preview').hidden = retained || !activePly || Boolean(state.analysis?.running)
+  renderArrow(retained ? null : nextPly)
   renderPalette()
   if (pieceDrag?.active) {
     board.classList.add('piece-dragging')
@@ -853,10 +885,18 @@ function choosePromotion(moves: Move[]): void {
 
 function navigateGame(ply: number): void {
   const game = state.game
-  if (!game || ply < 0 || ply > game.moves.length || state.scanning || state.cropping || state.pgnLoading) return
+  if (!game || ply < 0 || ply > game.moves.length || positionOnHold() || state.pgnLoading) return
   game.ply = ply
   const fen = ply ? game.moves[ply - 1].fen : game.startFen
-  setPosition(fromFen(fen), game.title ? 'game' : 'play', { game, cursor: state.cursor })
+  const review = ply === 0 ? game.review : undefined
+  state.uncertain = review ?? new Set()
+  setPosition(fromFen(fen), review ? 'screenshot' : game.title ? 'game' : 'play', { game, cursor: state.cursor })
+}
+
+function setVariation(startFen: string, moves: GameRecord['moves']) {
+  const review = state.origin === 'screenshot' ? state.uncertain : state.game?.review
+  state.game = { startFen, moves, ply: moves.length, review }
+  navigateGame(moves.length)
 }
 
 function playMove(move: Move): void {
@@ -870,9 +910,7 @@ function playMove(move: Move): void {
   } else {
     const chess = currentChess()
     const recorded = recordMove(chess, chess.move(move))
-    state.game = { startFen: game.startFen, moves: [...game.moves.slice(0, at), recorded], ply: at }
-    state.uncertain.clear()
-    navigateGame(at + 1)
+    setVariation(game.startFen, [...game.moves.slice(0, at), recorded])
   }
   const movedPiece = move.color === 'w' ? move.piece.toUpperCase() : move.piece
   const chess = currentChess()
@@ -914,13 +952,17 @@ $<HTMLButtonElement>('flip-board').addEventListener('click', () => {
   renderBoard()
 })
 $<HTMLButtonElement>('rotate-import').addEventListener('click', () => {
+  const { castling, ep } = state.position
+  const undo = rotationUndo
   state.position.squares.reverse()
-  state.position.castling = '-'
-  state.position.ep = '-'
+  state.position.castling = undo?.castling ?? '-'
+  state.position.ep = undo?.ep ?? '-'
   state.uncertain = new Set([...state.uncertain].map(index => 63 - index))
   state.orientation = state.orientation === 'white' ? 'black' : 'white'
+  if (acceptedScreenshot) acceptedScreenshot.orientation = acceptedScreenshot.orientation === 'white' ? 'black' : 'white'
   detectionView.rotate()
   afterPositionEdit()
+  if (!undo) rotationUndo = { castling, ep }
 })
 
 for (const input of $$<HTMLInputElement>('[name=turn]')) {
@@ -1050,16 +1092,24 @@ function openGame(index: number) {
   navigateGame(0)
 }
 
+// Retain one accepted source while a replacement or a tighter crop is pending.
+// The new read only replaces the position and its analysis on success.
+let acceptedScreenshot: { file: File; message: string; orientation: Side } | null = null
+
 function markSource(file: File | null) {
-  if (!file) cancelScan()
-  detectionView.clear()
+  if (!file) {
+    cancelScan()
+    acceptedScreenshot = null
+    if (state.game) delete state.game.review
+    detectionView.clear()
+  }
   if (state.screenshotUrl) URL.revokeObjectURL(state.screenshotUrl)
   state.file = file
   state.sourceId++
   state.screenshotUrl = file ? URL.createObjectURL(file) : null
   $<HTMLButtonElement>('dropzone').hidden = Boolean(file)
   $('source-preview').hidden = !file
-  $<HTMLImageElement>('source-thumbnail').removeAttribute('src')
+  thumbnail.removeAttribute('src')
   if (file && state.screenshotUrl) {
     $('source-name').textContent = file.name || 'Pasted screenshot'
     $('source-name').title = file.name || 'Pasted screenshot'
@@ -1067,6 +1117,28 @@ function markSource(file: File | null) {
     showMessage($('scan-error'))
     showMessage($('scan-message'))
   }
+}
+
+thumbnail.addEventListener('load', updateAction)
+thumbnail.addEventListener('error', updateAction)
+
+function holdPosition() {
+  if (pieceDrag) endPieceDrag({ cancel: true })
+  clearSelection()
+  state.editing = false
+  if (state.analysis?.running) engine.stop()
+  for (const id of ['game-history', 'game-results', 'results', 'engine-status', 'search-track', 'engine-error']) {
+    $(id).hidden = true
+  }
+  updateAction()
+  renderBoard()
+}
+
+function resumePosition() {
+  renderSetup()
+  renderHistory(state.game, state.editing)
+  if (state.analysis) displayResults()
+  else renderBoard()
 }
 
 let vision: Worker | null = null
@@ -1077,23 +1149,50 @@ function finishScan(error?: string, result?: ScanResult) {
   $('scan-progress').hidden = true
   state.scanning = false
   state.scanFailed = Boolean(error)
-  if (state.screenshotUrl && (error || result)) $<HTMLImageElement>('source-thumbnail').src = state.screenshotUrl
+  if (state.screenshotUrl && (error || result)) thumbnail.src = state.screenshotUrl
   showMessage($('scan-error'), error)
-  if (!result || !state.screenshotUrl) {
+  if (!result || !state.screenshotUrl || !state.file) {
     updateAction()
     renderBoard()
     return
   }
-  state.orientation = result.orientation
-  state.uncertain = new Set(result.uncertain)
   const squares = fromPlacement(result.placement)
+  // During a variation the screenshot describes the history root, not the
+  // current move. A detached edit has no linked screenshot to restore.
+  const previous = acceptedScreenshot?.file === state.file ? acceptedScreenshot : null
+  const setup = state.origin === 'screenshot' ? state.position :
+    state.game?.review ? fromFen(state.game.startFen) : null
+  // An ambiguous retry of the same position must not undo a manual
+  // orientation correction. The overlay is always in screen order.
+  const keepSide = previous && setup && result.orientationUncertain && previous.orientation !== result.orientation &&
+    squares.every((piece, index) => piece === setup.squares[63 - index])
+  if (keepSide) squares.reverse()
+  state.orientation = keepSide ? previous.orientation : result.orientation
+  state.uncertain = new Set(keepSide ? result.uncertain.map(i => 63 - i) : result.uncertain)
   const castling = Object.keys(CASTLING).filter(right => canCastle(squares, right)).join('') || '-'
-  setPosition({ squares, turn: 'w', castling, ep: '-', halfmove: '0', fullmove: '1' }, 'screenshot')
-  detectionView.show(state.screenshotUrl, result.detection, result.orientation)
+  // A tighter crop can confirm an unchanged board. Keep the setup fields
+  // the user supplied, which cannot be recovered from a screenshot.
+  const samePosition = previous && setup && squares.every((piece, index) => piece === setup.squares[index])
+  setPosition(samePosition ? { ...setup, squares } :
+    { squares, turn: 'w', castling, ep: '-', halfmove: '0', fullmove: '1' }, 'screenshot')
+  detectionView.show(state.screenshotUrl, result.detection, state.orientation)
   $<HTMLInputElement>('fen-input').value = ''
   showMessage($('fen-message'))
-  showMessage($('scan-message'), result.reliable ?
-    'Board found. Confirm who moves next.' : 'Some squares may need a closer look. Check the board before analyzing.')
+  let message = result.reliable ?
+    'Board found. Check which side is at the bottom and who moves next.' :
+    'Review the pieces, board orientation and side to move before analyzing.'
+  if (result.orientationUncertain) {
+    const review = result.reliable ? 'Confirm who moves next.' : 'Check the pieces and side to move.'
+    message = 'Before analyzing, check which side is at the bottom of the screenshot. ' +
+      `Use “Correct orientation” if needed. ${review}`
+  }
+  if (result.clipped) {
+    message = 'The crop cuts through edge squares. Widen it to show the whole board, or check every marked square. ' +
+      (result.orientationUncertain ? 'Use “Correct orientation” if the bottom side is wrong. ' : '') +
+      'Confirm who moves next.'
+  }
+  acceptedScreenshot = { file: state.file, message, orientation: state.orientation }
+  showMessage($('scan-message'), message)
 }
 
 function retireVision(message: string) {
@@ -1141,23 +1240,20 @@ function ensureVision() {
 function scan(crop?: CropRect) {
   const file = state.file
   if (!file) return
+  if (crop) submittedCrops.set(file, crop)
   clearTimeout(scanTimer)
-  detectionView.clear()
-  clearAnalysis()
-  clearSelection()
+  detectionView.setSource(null)
   showMessage($('scan-error'))
   showMessage($('scan-message'))
   showMessage($('position-error'))
   state.scanning = true
   state.scanFailed = false
-  state.editing = false
   state.cropping = false
   $('scan-progress').hidden = false
   $('scan-label').textContent = 'Opening screenshot'
   $('scan-step').textContent = '1 / 3'
   $<HTMLProgressElement>('scan-meter').value = 1
-  updateAction()
-  renderBoard()
+  holdPosition()
   if (!ensureVision()) return
   sendVision({ type: 'scan', id: ++state.scanId, sourceId: state.sourceId, file, crop })
   scanTimer = setTimeout(() => retireVision('Scanning took too long. Try cropping the screenshot or load a FEN.'), 45_000)
@@ -1187,6 +1283,21 @@ function chooseScreenshot() {
 $<HTMLButtonElement>('dropzone').addEventListener('click', chooseScreenshot)
 $<HTMLButtonElement>('replace-button').addEventListener('click', chooseScreenshot)
 $<HTMLButtonElement>('remove-button').addEventListener('click', () => {
+  if (state.scanning || state.scanFailed) {
+    const previous = acceptedScreenshot
+    if (previous) cancelScan()
+    markSource(previous?.file ?? null)
+    state.scanFailed = false
+    if (previous && state.screenshotUrl) {
+      thumbnail.src = state.screenshotUrl
+      detectionView.setSource(state.screenshotUrl)
+      showMessage($('scan-message'), previous.message)
+      showMessage($('scan-error'))
+    }
+    resumePosition()
+    $<HTMLButtonElement>(previous ? 'replace-button' : 'dropzone').focus()
+    return
+  }
   markSource(null)
   state.scanFailed = false
   if (state.origin === 'screenshot') {
@@ -1238,23 +1349,36 @@ window.addEventListener('paste', event => {
 window.addEventListener(SCREENSHOT_EVENT, event => acceptScreenshot((event as CustomEvent<File>).detail))
 document.documentElement.dataset.positionReady = 'true'
 
-$<HTMLButtonElement>('crop-button').addEventListener('click', () => {
-  clearAnalysis()
-  state.cropping = true
-  state.editing = false
-  renderBoard()
-  if (state.screenshotUrl) cropEditor.open(state.screenshotUrl)
-  updateAction()
-  $<HTMLButtonElement>('cancel-crop').focus()
-})
-$<HTMLButtonElement>('cancel-crop').addEventListener('click', () => {
+function cancelCrop() {
   state.cropping = false
-  updateAction()
-  renderBoard()
+  if (state.scanFailed) {
+    updateAction()
+    renderBoard()
+  } else resumePosition()
   $<HTMLButtonElement>('crop-button').focus()
+}
+
+$<HTMLButtonElement>('crop-button').addEventListener('click', async () => {
+  const url = state.screenshotUrl
+  if (!url) return
+  state.cropping = true
+  holdPosition()
+  const submit = $<HTMLButtonElement>('scan-crop')
+  submit.disabled = true
+  $<HTMLButtonElement>('cancel-crop').focus()
+  try {
+    await cropEditor.open(url, state.file ? submittedCrops.get(state.file) : undefined)
+    if (state.cropping && state.screenshotUrl === url) submit.disabled = false
+  } catch {
+    if (!state.cropping || state.screenshotUrl !== url) return
+    cancelCrop()
+    showMessage($('scan-error'), 'Couldn’t open the crop. Try a different screenshot.')
+  }
 })
+$<HTMLButtonElement>('cancel-crop').addEventListener('click', cancelCrop)
 $<HTMLButtonElement>('scan-crop').addEventListener('click', () => {
-  if (cropEditor.selection) scan(cropEditor.selection)
+  const crop = cropEditor.selection
+  if (crop) scan(crop)
 })
 
 const numbers = new Intl.NumberFormat()
@@ -1265,7 +1389,7 @@ function renderGameResults() {
   const imported = key && state.games.length ? gameResults(state.games, key) : []
   const rows = imported.length ? imported : key && state.opening?.positions[key] || []
   const table = $<HTMLDetailsElement>('game-results')
-  const showResults = !state.editing && rows.length > 0
+  const showResults = !positionOnHold() && !state.editing && rows.length > 0
   table.hidden = !showResults
   if (!showResults || !chess) return
 
@@ -1306,7 +1430,7 @@ function resultScore(info: EngineInfo, turn: 'w' | 'b') {
 
 function displayResults() {
   const analysis = state.analysis
-  if (!analysis) return
+  if (!analysis || positionOnHold()) return
   $('results').hidden = !analysis.lines.length
   const status = $('engine-status')
   status.hidden = false
@@ -1468,10 +1592,7 @@ $<HTMLButtonElement>('use-preview').addEventListener('click', () => {
   const base = state.game
   const moves = [...(base?.moves.slice(0, base.ply) || []),
     ...line.slice(0, state.ply).map(move => ({ ...move, before: positionKey(move.before) }))]
-  state.game = { startFen: base?.startFen || analysis.fen, moves, ply: moves.length }
-  markSource(null)
-  state.uncertain.clear()
-  navigateGame(moves.length)
+  setVariation(base?.startFen || analysis.fen, moves)
   analyze()
   $<HTMLButtonElement>('analyze').focus()
 })

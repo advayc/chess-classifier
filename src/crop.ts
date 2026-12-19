@@ -5,6 +5,9 @@ export interface CropRect {
   h: number
 }
 
+// Match the minimum source region accepted by the vision worker.
+export const MIN_CROP_SIZE = 80
+
 interface CropElements {
   wrap: HTMLElement
   image: HTMLImageElement
@@ -19,10 +22,12 @@ export function createCropEditor({ wrap, image, outline, horizontal, vertical, s
   let drag: { start: { x: number; y: number }; rect: DOMRect; id: number } | null = null
   const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n))
 
-  function set(x: number, y: number, side: number): void {
+  function set(x: number, y: number, requested: number): void {
     const width = image.naturalWidth
     const height = image.naturalHeight
-    if (!width || !height) return
+    if (Math.min(width, height) < MIN_CROP_SIZE) return
+    // Keep fractional steps here so the arrow keys work even on a small screenshot.
+    const side = clamp(requested, MIN_CROP_SIZE, Math.min(width, height))
     const w = side / width
     const h = side / height
     crop = { x: clamp(x, 0, 1 - w), y: clamp(y, 0, 1 - h), w, h }
@@ -35,11 +40,6 @@ export function createCropEditor({ wrap, image, outline, horizontal, vertical, s
     horizontal.disabled = w === 1
     vertical.disabled = h === 1
     size.value = String(1000 * side / Math.min(width, height))
-  }
-
-  function center(): void {
-    const side = Math.min(image.naturalWidth, image.naturalHeight) * 0.9
-    set((1 - side / image.naturalWidth) / 2, (1 - side / image.naturalHeight) / 2, side)
   }
 
   function point(event: PointerEvent, rect: DOMRect) {
@@ -67,7 +67,7 @@ export function createCropEditor({ wrap, image, outline, horizontal, vertical, s
       left ? start.x : rect.width - start.x,
       up ? start.y : rect.height - start.y,
     )
-    if (side * scale >= 80) {
+    if (side * scale >= MIN_CROP_SIZE) {
       set((start.x - (left ? side : 0)) / rect.width, (start.y - (up ? side : 0)) / rect.height, side * scale)
     }
   })
@@ -87,13 +87,35 @@ export function createCropEditor({ wrap, image, outline, horizontal, vertical, s
     set(crop.x + (crop.w - side / image.naturalWidth) / 2,
       crop.y + (crop.h - side / image.naturalHeight) / 2, side)
   })
-  image.addEventListener('load', center)
   return {
-    open(url: string): void {
+    async open(url: string, previous?: CropRect): Promise<void> {
       crop = null
+      drag = null
+      outline.hidden = true
       image.src = url
-      if (image.complete) center()
+      await image.decode()
+      if (image.getAttribute('src') !== url) return
+      const limit = Math.min(image.naturalWidth, image.naturalHeight)
+      if (limit < MIN_CROP_SIZE) throw new Error('Image is too small to crop')
+      size.min = String(Math.ceil(1000 * MIN_CROP_SIZE / limit))
+      size.disabled = size.min === size.max
+      if (previous) {
+        set(previous.x, previous.y, previous.w * image.naturalWidth)
+      } else {
+        const side = Math.max(MIN_CROP_SIZE, Math.round(limit * 0.9))
+        set((1 - side / image.naturalWidth) / 2, (1 - side / image.naturalHeight) / 2, side)
+      }
+      outline.hidden = false
     },
-    get selection(): CropRect | null { return crop },
+    get selection(): CropRect | null {
+      if (!crop) return null
+      const width = image.naturalWidth, height = image.naturalHeight
+      const side = Math.round(crop.w * width)
+      return {
+        x: Math.min(Math.round(crop.x * width), width - side) / width,
+        y: Math.min(Math.round(crop.y * height), height - side) / height,
+        w: side / width, h: side / height,
+      }
+    },
   }
 }

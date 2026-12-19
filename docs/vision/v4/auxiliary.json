@@ -1,0 +1,496 @@
+[
+  {
+    "epoch": 1,
+    "boards": 2048,
+    "board_errors": 193,
+    "tile_errors": 302,
+    "unflagged_errors": 28,
+    "local_boards_wrong": 362,
+    "local_tiles_wrong": 938,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 151,
+      "tile_errors": 202,
+      "unflagged_errors": 20,
+      "local_boards_wrong": 344,
+      "local_tiles_wrong": 800
+    },
+    "best_epoch": 1,
+    "seconds": 538.93
+  },
+  {
+    "epoch": 2,
+    "boards": 2048,
+    "board_errors": 58,
+    "tile_errors": 65,
+    "unflagged_errors": 21,
+    "local_boards_wrong": 273,
+    "local_tiles_wrong": 764,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 39,
+      "tile_errors": 45,
+      "unflagged_errors": 13,
+      "local_boards_wrong": 234,
+      "local_tiles_wrong": 486
+    },
+    "best_epoch": 2,
+    "seconds": 426.91
+  },
+  {
+    "epoch": 3,
+    "boards": 2048,
+    "board_errors": 44,
+    "tile_errors": 46,
+    "unflagged_errors": 20,
+    "local_boards_wrong": 270,
+    "local_tiles_wrong": 627,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 37,
+      "tile_errors": 42,
+      "unflagged_errors": 13,
+      "local_boards_wrong": 243,
+      "local_tiles_wrong": 482
+    },
+    "best_epoch": 3,
+    "seconds": 368.9
+  },
+  {
+    "epoch": 4,
+    "boards": 2048,
+    "board_errors": 43,
+    "tile_errors": 49,
+    "unflagged_errors": 14,
+    "local_boards_wrong": 220,
+    "local_tiles_wrong": 567,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 30,
+      "tile_errors": 38,
+      "unflagged_errors": 5,
+      "local_boards_wrong": 179,
+      "local_tiles_wrong": 400
+    },
+    "best_epoch": 4,
+    "seconds": 368.38
+  },
+  {
+    "epoch": 5,
+    "boards": 2048,
+    "board_errors": 30,
+    "tile_errors": 32,
+    "unflagged_errors": 11,
+    "local_boards_wrong": 193,
+    "local_tiles_wrong": 570,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 27,
+      "tile_errors": 32,
+      "unflagged_errors": 10,
+      "local_boards_wrong": 131,
+      "local_tiles_wrong": 253
+    },
+    "best_epoch": 5,
+    "seconds": 385.9
+  },
+  {
+    "epoch": 6,
+    "boards": 2048,
+    "board_errors": 28,
+    "tile_errors": 29,
+    "unflagged_errors": 13,
+    "local_boards_wrong": 193,
+    "local_tiles_wrong": 516,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 14,
+      "tile_errors": 17,
+      "unflagged_errors": 3,
+      "local_boards_wrong": 161,
+      "local_tiles_wrong": 300
+    },
+    "best_epoch": 6,
+    "seconds": 380.43
+  },
+  {
+    "epoch": 7,
+    "boards": 2048,
+    "board_errors": 24,
+    "tile_errors": 26,
+    "unflagged_errors": 14,
+    "local_boards_wrong": 171,
+    "local_tiles_wrong": 443,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 16,
+      "tile_errors": 20,
+      "unflagged_errors": 6,
+      "local_boards_wrong": 120,
+      "local_tiles_wrong": 224
+    },
+    "best_epoch": 7,
+    "seconds": 372.82
+  },
+  {
+    "epoch": 8,
+    "boards": 2048,
+    "board_errors": 22,
+    "tile_errors": 23,
+    "unflagged_errors": 11,
+    "local_boards_wrong": 169,
+    "local_tiles_wrong": 416,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 17,
+      "tile_errors": 18,
+      "unflagged_errors": 4,
+      "local_boards_wrong": 135,
+      "local_tiles_wrong": 328
+    },
+    "best_epoch": 8,
+    "seconds": 393.5
+  },
+  {
+    "epoch": 9,
+    "boards": 2048,
+    "board_errors": 14,
+    "tile_errors": 14,
+    "unflagged_errors": 5,
+    "local_boards_wrong": 202,
+    "local_tiles_wrong": 605,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 13,
+      "tile_errors": 13,
+      "unflagged_errors": 6,
+      "local_boards_wrong": 130,
+      "local_tiles_wrong": 211
+    },
+    "best_epoch": 9,
+    "seconds": 379.95
+  },
+  {
+    "epoch": 10,
+    "boards": 2048,
+    "board_errors": 17,
+    "tile_errors": 17,
+    "unflagged_errors": 6,
+    "local_boards_wrong": 183,
+    "local_tiles_wrong": 444,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 14,
+      "tile_errors": 16,
+      "unflagged_errors": 3,
+      "local_boards_wrong": 161,
+      "local_tiles_wrong": 361
+    },
+    "best_epoch": 9,
+    "seconds": 381.97
+  },
+  {
+    "epoch": 11,
+    "boards": 2048,
+    "board_errors": 20,
+    "tile_errors": 21,
+    "unflagged_errors": 8,
+    "local_boards_wrong": 203,
+    "local_tiles_wrong": 691,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 10,
+      "tile_errors": 11,
+      "unflagged_errors": 5,
+      "local_boards_wrong": 123,
+      "local_tiles_wrong": 257
+    },
+    "best_epoch": 9,
+    "seconds": 370.18
+  },
+  {
+    "epoch": 12,
+    "boards": 2048,
+    "board_errors": 19,
+    "tile_errors": 19,
+    "unflagged_errors": 8,
+    "local_boards_wrong": 140,
+    "local_tiles_wrong": 447,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 13,
+      "tile_errors": 13,
+      "unflagged_errors": 7,
+      "local_boards_wrong": 84,
+      "local_tiles_wrong": 178
+    },
+    "best_epoch": 9,
+    "seconds": 367.04
+  },
+  {
+    "epoch": 13,
+    "boards": 2048,
+    "board_errors": 14,
+    "tile_errors": 14,
+    "unflagged_errors": 7,
+    "local_boards_wrong": 143,
+    "local_tiles_wrong": 426,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 10,
+      "tile_errors": 10,
+      "unflagged_errors": 5,
+      "local_boards_wrong": 74,
+      "local_tiles_wrong": 128
+    },
+    "best_epoch": 9,
+    "seconds": 392.02
+  },
+  {
+    "epoch": 14,
+    "boards": 2048,
+    "board_errors": 11,
+    "tile_errors": 11,
+    "unflagged_errors": 5,
+    "local_boards_wrong": 149,
+    "local_tiles_wrong": 367,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 9,
+      "tile_errors": 10,
+      "unflagged_errors": 4,
+      "local_boards_wrong": 96,
+      "local_tiles_wrong": 164
+    },
+    "best_epoch": 14,
+    "seconds": 373.68
+  },
+  {
+    "epoch": 15,
+    "boards": 2048,
+    "board_errors": 7,
+    "tile_errors": 7,
+    "unflagged_errors": 3,
+    "local_boards_wrong": 114,
+    "local_tiles_wrong": 284,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 5,
+      "tile_errors": 5,
+      "unflagged_errors": 2,
+      "local_boards_wrong": 73,
+      "local_tiles_wrong": 187
+    },
+    "best_epoch": 15,
+    "seconds": 369.59
+  },
+  {
+    "epoch": 16,
+    "boards": 2048,
+    "board_errors": 8,
+    "tile_errors": 8,
+    "unflagged_errors": 3,
+    "local_boards_wrong": 115,
+    "local_tiles_wrong": 345,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 8,
+      "tile_errors": 8,
+      "unflagged_errors": 3,
+      "local_boards_wrong": 61,
+      "local_tiles_wrong": 121
+    },
+    "best_epoch": 15,
+    "seconds": 374.27
+  },
+  {
+    "epoch": 17,
+    "boards": 2048,
+    "board_errors": 5,
+    "tile_errors": 5,
+    "unflagged_errors": 2,
+    "local_boards_wrong": 109,
+    "local_tiles_wrong": 251,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 4,
+      "tile_errors": 4,
+      "unflagged_errors": 2,
+      "local_boards_wrong": 83,
+      "local_tiles_wrong": 168
+    },
+    "best_epoch": 17,
+    "seconds": 371.38
+  },
+  {
+    "epoch": 18,
+    "boards": 2048,
+    "board_errors": 6,
+    "tile_errors": 6,
+    "unflagged_errors": 1,
+    "local_boards_wrong": 131,
+    "local_tiles_wrong": 351,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 4,
+      "tile_errors": 4,
+      "unflagged_errors": 1,
+      "local_boards_wrong": 75,
+      "local_tiles_wrong": 129
+    },
+    "best_epoch": 17,
+    "seconds": 370.72
+  },
+  {
+    "epoch": 19,
+    "boards": 2048,
+    "board_errors": 5,
+    "tile_errors": 5,
+    "unflagged_errors": 1,
+    "local_boards_wrong": 128,
+    "local_tiles_wrong": 399,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 1,
+      "tile_errors": 1,
+      "unflagged_errors": 0,
+      "local_boards_wrong": 61,
+      "local_tiles_wrong": 100
+    },
+    "best_epoch": 19,
+    "seconds": 366.68
+  },
+  {
+    "epoch": 20,
+    "boards": 2048,
+    "board_errors": 3,
+    "tile_errors": 3,
+    "unflagged_errors": 1,
+    "local_boards_wrong": 107,
+    "local_tiles_wrong": 285,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 2,
+      "tile_errors": 2,
+      "unflagged_errors": 1,
+      "local_boards_wrong": 52,
+      "local_tiles_wrong": 88
+    },
+    "best_epoch": 20,
+    "seconds": 372.01
+  },
+  {
+    "epoch": 21,
+    "boards": 2048,
+    "board_errors": 3,
+    "tile_errors": 3,
+    "unflagged_errors": 1,
+    "local_boards_wrong": 85,
+    "local_tiles_wrong": 204,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 3,
+      "tile_errors": 3,
+      "unflagged_errors": 1,
+      "local_boards_wrong": 46,
+      "local_tiles_wrong": 99
+    },
+    "best_epoch": 20,
+    "seconds": 734.33
+  },
+  {
+    "epoch": 22,
+    "boards": 2048,
+    "board_errors": 2,
+    "tile_errors": 2,
+    "unflagged_errors": 1,
+    "local_boards_wrong": 98,
+    "local_tiles_wrong": 235,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 2,
+      "tile_errors": 2,
+      "unflagged_errors": 0,
+      "local_boards_wrong": 45,
+      "local_tiles_wrong": 91
+    },
+    "best_epoch": 22,
+    "seconds": 758.62
+  },
+  {
+    "epoch": 23,
+    "boards": 2048,
+    "board_errors": 1,
+    "tile_errors": 1,
+    "unflagged_errors": 1,
+    "local_boards_wrong": 96,
+    "local_tiles_wrong": 233,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 2,
+      "tile_errors": 2,
+      "unflagged_errors": 2,
+      "local_boards_wrong": 45,
+      "local_tiles_wrong": 88
+    },
+    "best_epoch": 23,
+    "seconds": 650.94
+  },
+  {
+    "epoch": 24,
+    "boards": 2048,
+    "board_errors": 1,
+    "tile_errors": 1,
+    "unflagged_errors": 1,
+    "local_boards_wrong": 92,
+    "local_tiles_wrong": 215,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 1,
+      "tile_errors": 1,
+      "unflagged_errors": 1,
+      "local_boards_wrong": 45,
+      "local_tiles_wrong": 89
+    },
+    "best_epoch": 23,
+    "seconds": 331.37
+  },
+  {
+    "epoch": 25,
+    "boards": 2048,
+    "board_errors": 1,
+    "tile_errors": 1,
+    "unflagged_errors": 1,
+    "local_boards_wrong": 96,
+    "local_tiles_wrong": 227,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 1,
+      "tile_errors": 1,
+      "unflagged_errors": 1,
+      "local_boards_wrong": 46,
+      "local_tiles_wrong": 88
+    },
+    "best_epoch": 23,
+    "seconds": 406.96
+  },
+  {
+    "epoch": 26,
+    "boards": 2048,
+    "board_errors": 1,
+    "tile_errors": 1,
+    "unflagged_errors": 1,
+    "local_boards_wrong": 93,
+    "local_tiles_wrong": 223,
+    "rgb": {
+      "boards": 2048,
+      "board_errors": 2,
+      "tile_errors": 2,
+      "unflagged_errors": 1,
+      "local_boards_wrong": 43,
+      "local_tiles_wrong": 85
+    },
+    "best_epoch": 23,
+    "seconds": 384.65
+  }
+]

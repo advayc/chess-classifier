@@ -5,6 +5,7 @@ export interface GrayImage {
   readonly width: number
   readonly height: number
   readonly data: ArrayLike<number>
+  readonly rgba?: ArrayLike<number>
 }
 
 export interface BoardBounds {
@@ -22,7 +23,9 @@ export interface BoardPrediction {
 }
 
 export interface TileClassifier {
-  predict(tiles: Float32Array): Promise<Float32Array>
+  readonly supportsRgb?: boolean
+  readonly supportsContext?: boolean
+  predict(tiles: Float32Array, options?: { board?: boolean; rgb?: boolean; context?: Float32Array }): Promise<Float32Array>
   dispose(): Promise<void>
 }
 
@@ -39,10 +42,13 @@ export interface BoardRead extends BoardPrediction {
   reliable: boolean
 }
 export const UNCERTAIN_BELOW: number
-export function rgbaToGray(rgba: ArrayLike<number>, width: number, height: number): { data: Float32Array; width: number; height: number }
+export function rgbaToGray(rgba: ArrayLike<number>, width: number, height: number): { data: Float32Array; width: number; height: number; rgba: ArrayLike<number> }
 export function findBoards(image: GrayImage, options?: { limit?: number; minSide?: number }): BoardCandidate[]
 export function isPlausible(placement: string): boolean
-export function orientPlacement(placement: string): { placement: string; orientation: 'white' | 'black' }
+export function orientPlacement(
+  placement: string,
+  options?: { image: GrayImage; bounds: BoardBounds },
+): { placement: string; orientation: 'white' | 'black'; orientationUncertain?: boolean }
 export function readBoard(
   image: GrayImage,
   classifier: TileClassifier,
@@ -52,4 +58,8 @@ export function readRegion(
   image: GrayImage,
   classifier: TileClassifier,
   options?: { cropped?: boolean; limit?: number; onCandidate?: (bounds: BoardCandidate) => void },
-): Promise<(BoardRead & { viaCrop?: boolean }) | null>
+): Promise<(BoardRead & {
+  viaCrop?: boolean
+  /** Incomplete manual crop. The estimated bounds may extend outside the image. Check all edge squares. */
+  clipped?: boolean
+}) | null>

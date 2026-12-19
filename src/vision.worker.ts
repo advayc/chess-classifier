@@ -2,6 +2,7 @@ import {
   createTileClassifier, orientPlacement, readRegion, rgbaToGray, UNCERTAIN_BELOW, type TileClassifier,
 } from '@advayc/bettertile'
 import * as ort from 'onnxruntime-web/wasm'
+import { MIN_CROP_SIZE } from './crop'
 import type { ScanRequest, VisionRequest, VisionResponse } from './screenshot'
 
 let sessionPromise: Promise<TileClassifier> | null = null
@@ -15,7 +16,7 @@ function loadModel(): Promise<TileClassifier> {
       mjs: new URL('ort-wasm-simd-threaded.mjs', runtime).href,
       wasm: new URL('ort-wasm-simd-threaded.wasm', runtime).href,
     }
-    sessionPromise = createTileClassifier(new URL('chess-tile-cnn-v2.onnx', runtime).href).catch(error => {
+    sessionPromise = createTileClassifier(new URL('chess-tile-cnn-v4.onnx', runtime).href).catch(error => {
       sessionPromise = null
       throw error
     })
@@ -30,7 +31,7 @@ function toGray(bitmap: ImageBitmap, crop?: Crop | null) {
   const y = crop ? Math.round(crop.y * bitmap.height) : 0
   const width = crop ? Math.round(crop.w * bitmap.width) : bitmap.width
   const height = crop ? Math.round(crop.h * bitmap.height) : bitmap.height
-  if (Math.min(width, height) < 80) throw new Error('The board area is too small. Try a larger screenshot or crop.')
+  if (Math.min(width, height) < MIN_CROP_SIZE) throw new Error('The board area is too small. Try a larger screenshot or crop.')
   const scale = Math.min(1, 1600 / Math.max(width, height))
   const canvas = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale))
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
@@ -87,9 +88,11 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
       throw new Error('The vision model could not start. Try scanning again or enter the position as FEN.')
     }
     const classifier: TileClassifier = {
-      predict: async tiles => {
+      supportsRgb: session.supportsRgb,
+      supportsContext: session.supportsContext,
+      predict: async (tiles, options) => {
         if (!current()) throw new Error('Scan superseded')
-        return session.predict(tiles)
+        return session.predict(tiles, options)
       },
       dispose: () => session.dispose(),
     }
@@ -107,7 +110,9 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
     if (!scan) {
       throw new Error('Couldn’t find a complete board. Crop close to all 64 squares and try again.')
     }
-    const { placement, orientation } = orientPlacement(scan.placement)
+    const { placement, orientation, orientationUncertain } = orientPlacement(scan.placement, {
+      image: gray, bounds: scan.corners,
+    })
     // Keep a visual copy in screenshot order, independent of the inferred board orientation.
     const tiles = Array.from({ length: 64 }, (_, index) => {
       const confidence = scan.confidences[(7 - Math.floor(index / 8)) * 8 + index % 8]
@@ -124,7 +129,11 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
       width: (x1 - x0) * scaleX, height: (y1 - y0) * scaleY,
     }
     const detection = { source, bounds, placement: scan.placement, tiles }
-    if (current()) post({ type: 'result', id, result: { placement, orientation, uncertain, reliable: scan.reliable, detection } })
+    if (current()) post({
+      type: 'result', id, result: {
+        placement, orientation, orientationUncertain, uncertain, reliable: scan.reliable, clipped: scan.clipped, detection,
+      },
+    })
   } catch (error) {
     if (current()) post({ type: 'error', id, message: (error as Error).message || 'Couldn’t read this screenshot.' })
   } finally {

@@ -61,7 +61,7 @@ for (const scene of scenes) {
   const started = performance.now()
   const read = await readBoard(scene.gray, classifier)
   times.push(performance.now() - started)
-  const oriented = read?.plausible ? orientPlacement(read.placement) : null
+  const oriented = read?.plausible ? orientPlacement(read.placement, { image: scene.gray, bounds: read.corners }) : null
   const exact = oriented?.placement === scene.fen && oriented.orientation === scene.orientation
   const outcome = !oriented ? 'missed' : read.reliable ? (exact ? 'exact' : 'wrong-accepted') : (exact ? 'exact-flagged' : 'wrong-flagged')
   const boardIou = iou(scene.bounds, read?.corners)

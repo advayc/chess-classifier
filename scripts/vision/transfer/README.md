@@ -1,0 +1,73 @@
+# Browser transfer check
+
+This optional check measures how the screenshot reader handles a different rendering path. Chrome lays out the app’s React chessboard, styles, font, WebP textures and piece images. Surrounding clocks, evaluation values and review controls are simulated. Chrome encodes PNG or JPEG directly. The standard comparison uses Sharp to decode the captures at their original dimensions.
+
+## Run
+
+Use Node 22 or later, installed project dependencies and local Chrome or Chromium. Start in the repository root. The [standard evaluation](../evaluation/README.md) uses the same verified 0.3.0 baseline. No additional themes, game archives or fixture downloads are needed.
+
+```sh
+mkdir -p out/base
+git archive 93787747445eec7cad204208460a4be42f3c1848 packages/bettertile | tar -x -C out/base
+export CHROME_BIN=google-chrome
+node --test scripts/vision/transfer/transfer.test.mjs
+node scripts/vision/transfer/run.mjs --baseline out/base/packages/bettertile --out out/browser-dev
+```
+
+Set `CHROME_BIN` to the browser executable if it is not named `google-chrome` on your PATH. The runner uses an isolated profile, an offline page and a private pipe. The browser test runs when `CHROME_BIN` is set. On the reference build (Chrome 159.0.8154.110 on macOS arm64), it checks the eight encoded images against their original digest. On other builds it checks the DOM, reports the image digest and verifies the saved files. Browser and font rasterization differences can change the pixels.
+
+By default the command runs eight development cases using the checkout’s packaged candidate. Use `--model path/to/model.onnx` to replace its weights. Use a fresh output directory for each comparison. After choosing the candidate, run the complete 156-position cohort with the explicit flag.
+
+```sh
+node scripts/vision/transfer/run.mjs --baseline out/base/packages/bettertile --out out/browser-full --cohort
+```
+
+## Replay through the app worker
+
+Use a completed transfer run made with the packaged candidate. Keep `CHROME_BIN` set. Run the development check on the eight saved images, or use the last command for all 156 after model selection.
+
+```sh
+npm run prepare-assets
+node scripts/vision/transfer/worker.mjs --input out/browser-dev
+node scripts/vision/transfer/worker.mjs --input out/browser-full --cohort
+```
+
+The check verifies the plan, screenshot hashes, model, bundled worker and WASM assets. Isolated headless Chrome loads only those files over loopback. The worker receives uncropped files and uses its own `createImageBitmap`, 1,600-pixel canvas limit and native color path when available. The separate `worker.json` records per-image reads, missed boards, square errors and reliable mistakes before and after orientation. A missing board counts as a failure. A broken runtime aborts the check. This measures browser accuracy only. Keep it separate from Node scan timings and the original-size Sharp comparison below.
+
+### Paired browser timing
+
+After preparing assets, use the original transfer captures and the same baseline directory. Keep commit `9378774` available locally. The runner builds its original browser worker against the verified 0.3 package and checks the current worker against the packaged candidate. Only the explicit `--cohort` command runs all 156 pairs and requires version 0.4.
+
+```sh
+node scripts/vision/transfer/pair-worker.mjs --baseline out/base/packages/bettertile --input out/browser-dev
+node scripts/vision/transfer/pair-worker.mjs --baseline out/base/packages/bettertile --input out/browser-full --cohort
+```
+
+One Chrome session warms both workers with the first four images, then scans every file again with fresh image IDs. Both workers receive the same uncropped file, one at a time, alternating who goes first. Timing runs from posting the scan through its final reply, including decoding, resizing, inference, orientation and messaging. It excludes file preparation, worker and model startup, UI and Stockfish.
+
+`worker-paired.json` keeps misses in both accuracy and latency. It includes per-image results, p50 and p95 times and the median of the per-image 0.3-to-candidate time ratios. This browser measurement is separate from the paired grayscale Node benchmark and the smaller JPEG check.
+
+### Smaller JPEGs
+
+Use `--compressed` for a supplemental accuracy check on the current app worker. It reuses the same verified captures, with no timing or comparison against an older reader.
+
+```sh
+node scripts/vision/transfer/worker.mjs --input out/browser-dev --compressed
+node scripts/vision/transfer/worker.mjs --input out/browser-full --cohort --compressed
+```
+
+Sharp scales the entire screenshot by `min(1, 192 / (geometry.side * dpr))`, rounding width and height independently to the nearest pixel. This targets a board side of at most 192 physical pixels while retaining the surrounding page. Sharp uses Lanczos3 and encodes every image as JPEG at quality 62 with 4:2:0 chroma subsampling. The worker receives only the resulting JPEG, with no board location.
+
+`worker-compressed.json` records the encoder versions and settings. Each row identifies the in-memory JPEG by filename, SHA-256 and dimensions and links it to the original capture under `source`. Both the source files and `worker.json` remain unchanged.
+
+## Verify saved reports
+
+Run `node scripts/vision/transfer/verify.mjs out/browser-full` with the directory containing `plan.json`, `summary.json` and all three worker reports. This checks the frozen plan, linked hashes, placements, warnings, paired order and timings, and recomputes the group and overall scores without Chrome or image files. It also prints the mean time per worker and the median paired speedup. To check the actual image bytes too, append `out/browser-full/images` as a second argument. This also regenerates the smaller JPEGs and checks their hashes, which requires matching encoder versions.
+
+## Protocol
+
+Both manifests are regenerated from deterministic chess.js playouts and checked against frozen SHA-256 digests. Development and cohort placements are disjoint. Each of the app’s 39 piece sets gets all four combinations of viewpoint and ordinary or annotated play, one example per layout, game phase and device scale (1, 1.25, 1.5 and 2). The 33 board textures appear four or five times each. The cohort includes 16 positions using 3D-style art. Annotations use the app’s own arrows, move badges, selection and legal targets.
+
+The reader gets the whole image without a crop hint. Each pair sees identical grayscale pixels, alternating which reader runs first. A color-capable candidate also runs on the original color channels for every board, reported separately as `rgb`. Inference runs serially with one WASM thread. A separate known-bounds diagnostic uses the baseline bilinear sampler for both grayscale inputs and the corresponding color sampler for RGB.
+
+The output contains `plan.json` with game histories and labels, `images/` with the actual screenshots and `summary.json` with model and image hashes, per-board predictions, aggregates and paired changes. Raw exact requires all 64 labels in screen order. Oriented exact also requires the correct side and canonical placement. Misses count as failures and receive zero correct tiles. Reliability comes from each reader. Inspect both `reliableWrongRaw` and `reliableWrongOriented`, since a correct grid can still be rotated incorrectly. Use this small synthetic cohort as evidence of transfer across rendering paths. It does not establish accuracy on arbitrary websites or unseen artwork.

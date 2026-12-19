@@ -4,7 +4,7 @@ This optional check measures how the screenshot reader handles a different rende
 
 ## Run
 
-Use Node 22 or later, installed project dependencies and local Chrome or Chromium. Start in the repository root. The [standard evaluation](../evaluation/README.md) uses the same verified 0.3.0 baseline. No additional themes, game archives or fixture downloads are needed.
+Use Node 22 or later, installed project dependencies and local Chrome or Chromium. Start in the repository root with commit `9378774` available. The [standard evaluation](../evaluation/README.md) uses the same verified 0.3.0 baseline. No additional themes, game archives or fixture downloads are needed.
 
 ```sh
 mkdir -p out/base
@@ -16,10 +16,12 @@ node scripts/vision/transfer/run.mjs --baseline out/base/packages/bettertile --o
 
 Set `CHROME_BIN` to the browser executable if it is not named `google-chrome` on your PATH. The runner uses an isolated profile, an offline page and a private pipe. The browser test runs when `CHROME_BIN` is set. On the reference build (Chrome 159.0.8154.110 on macOS arm64), it checks the eight encoded images against their original digest. On other builds it checks the DOM, reports the image digest and verifies the saved files. Browser and font rasterization differences can change the pixels.
 
-By default the command runs eight development cases using the checkout’s packaged candidate. Use `--model path/to/model.onnx` to replace its weights. Use a fresh output directory for each comparison. After choosing the candidate, run the complete 156-position cohort with the explicit flag.
+By default the command runs eight development cases using the checkout’s packaged candidate and current board layout. Use `--model path/to/model.onnx` to replace its weights. Use a fresh output directory for each comparison.
+
+The published comparison was captured before the fix for tall pieces. To reproduce its input pixels, use `--original-layout` as shown below. This loads the original board stylesheet from the baseline commit and checks its digest. Omit this option for new captures with the current layout. The Chrome test checks both sets of development images. On the current layout it also verifies that every image box fits its square.
 
 ```sh
-node scripts/vision/transfer/run.mjs --baseline out/base/packages/bettertile --out out/browser-full --cohort
+node scripts/vision/transfer/run.mjs --baseline out/base/packages/bettertile --out out/browser-full --cohort --original-layout
 ```
 
 ## Replay through the app worker
@@ -63,6 +65,31 @@ Sharp scales the entire screenshot by `min(1, 192 / (geometry.side * dpr))`, rou
 ## Verify saved reports
 
 Run `node scripts/vision/transfer/verify.mjs out/browser-full` with the directory containing `plan.json`, `summary.json` and all three worker reports. This checks the frozen plan, linked hashes, placements, warnings, paired order and timings, and recomputes the group and overall scores without Chrome or image files. It also prints the mean time per worker and the median paired speedup. To check the actual image bytes too, append `out/browser-full/images` as a second argument. This also regenerates the smaller JPEGs and checks their hashes, which requires matching encoder versions.
+
+## Reproduce the tall-piece layout fix
+
+The original stylesheet let tall piece images extend beyond their squares. This follow-up renders the [same 156 positions](../../../docs/vision/v4/browser/plan.json) with the corrected CSS and checks that each piece fits its square. The 0.4 worker, model and WASM files stay fixed. The [original full-size](../../../docs/vision/v4/browser/worker.json) and [compressed](../../../docs/vision/v4/browser/worker-compressed.json) reports remain the benchmark. The [layout recheck](../../../docs/vision/v4/browser/layout.json) measures accuracy only.
+
+From a fresh checkout, run `npm ci` at the repository root. This command verifies the published scores and changes without Chrome or screenshot files.
+
+```sh
+node scripts/vision/transfer/layout.mjs --verify --input docs/vision/v4/browser --out docs/vision/v4/browser
+```
+
+To recreate both layouts locally, use the same Chrome executable for every step. Set `CHROME_BIN` to its path if needed. Keep commit `9378774` available and choose fresh output directories. The `--original-layout` flag applies only to the reference captures. `layout.mjs` always renders the current stylesheet.
+
+```sh
+npm run prepare-assets
+mkdir -p out/base
+git archive 93787747445eec7cad204208460a4be42f3c1848 packages/bettertile | tar -x -C out/base
+node scripts/vision/transfer/run.mjs --baseline out/base/packages/bettertile --out out/browser-full --cohort --original-layout
+node scripts/vision/transfer/worker.mjs --input out/browser-full --cohort
+node scripts/vision/transfer/worker.mjs --input out/browser-full --cohort --compressed
+node scripts/vision/transfer/layout.mjs --input out/browser-full --out out/browser-layout
+node scripts/vision/transfer/layout.mjs --verify --input out/browser-full --out out/browser-layout
+```
+
+If you already produced both original worker reports above, run only the last two commands. The script requires all 140 flat-art captures and their readings to match in both passes. In the published run, only the 16 shaded-art captures changed. Exact piece placements rose from 152 to 156 at full size and from 151 to 156 on smaller JPEGs. Including orientation, the totals rose from 148 to 151 and from 141 to 145 respectively. Every remaining orientation error triggered a warning.
 
 ## Protocol
 

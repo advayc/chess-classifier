@@ -69,8 +69,9 @@ export function createDetectionView({ details, reveal, svg, photo, outline, squa
 
   function describe(box: Box): string {
     const square = squareAt(orientation === 'black' ? 63 - box.index : box.index)
-    const confidence = Math.round(box.confidence * 100)
-    return `${square} · ${pieceName(box.piece)} · ${confidence}% model confidence${box.uncertain ? ' · flagged on scan' : ''}`
+    // Don't round a flagged 97.97% up to the 98% review threshold.
+    const confidence = Math.floor(box.confidence * 1000) / 10
+    return `${square} · ${pieceName(box.piece)} · ${confidence}% reader confidence${box.uncertain ? ' · flagged on scan' : ''}`
   }
 
   function select(index: number): void {

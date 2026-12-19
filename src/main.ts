@@ -1157,19 +1157,23 @@ function finishScan(error?: string, result?: ScanResult) {
     return
   }
   const squares = fromPlacement(result.placement)
-  const previous = state.origin === 'screenshot' && acceptedScreenshot?.file === state.file ? acceptedScreenshot : null
+  // During a variation the screenshot describes the history root, not the
+  // current move. A detached edit has no linked screenshot to restore.
+  const previous = acceptedScreenshot?.file === state.file ? acceptedScreenshot : null
+  const setup = state.origin === 'screenshot' ? state.position :
+    state.game?.review ? fromFen(state.game.startFen) : null
   // An ambiguous retry of the same position must not undo a manual
   // orientation correction. The overlay is always in screen order.
-  const keepSide = previous && result.orientationUncertain && previous.orientation !== result.orientation &&
-    squares.every((piece, index) => piece === state.position.squares[63 - index])
+  const keepSide = previous && setup && result.orientationUncertain && previous.orientation !== result.orientation &&
+    squares.every((piece, index) => piece === setup.squares[63 - index])
   if (keepSide) squares.reverse()
   state.orientation = keepSide ? previous.orientation : result.orientation
   state.uncertain = new Set(keepSide ? result.uncertain.map(i => 63 - i) : result.uncertain)
   const castling = Object.keys(CASTLING).filter(right => canCastle(squares, right)).join('') || '-'
   // A tighter crop can confirm an unchanged board. Keep the setup fields
   // the user supplied, which cannot be recovered from a screenshot.
-  const samePosition = previous && squares.every((piece, index) => piece === state.position.squares[index])
-  setPosition(samePosition ? { ...state.position, squares } :
+  const samePosition = previous && setup && squares.every((piece, index) => piece === setup.squares[index])
+  setPosition(samePosition ? { ...setup, squares } :
     { squares, turn: 'w', castling, ep: '-', halfmove: '0', fullmove: '1' }, 'screenshot')
   detectionView.show(state.screenshotUrl, result.detection, state.orientation)
   $<HTMLInputElement>('fen-input').value = ''

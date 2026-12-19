@@ -43,15 +43,16 @@ async function exerciseUpload(startApp) {
     el('file-input').dispatchEvent(new Event('change'))
     check(request?.file.name === name, 'Expected a scan of ' + name)
   }
-  function succeed(placement, height = 128, clipped = false) {
+  function succeed(placement, height = 128, clipped = false, borderline = -1) {
     const margin = clipped ? 8 : 0
     const side = height + 2 * margin
     const tiles = Array.from({ length: 64 }, (_, i) => {
+      if (i === borderline) return { confidence: 0.9797, uncertain: true }
       const uncertain = clipped && (i < 8 || i >= 56 || i % 8 === 0 || i % 8 === 7)
       return { confidence: uncertain ? 0.5 : 1, uncertain }
     })
     reply({ type: 'result', result: {
-      placement, orientation: 'white', orientationUncertain: true, reliable: !clipped, clipped,
+      placement, orientation: 'white', orientationUncertain: true, reliable: !clipped && borderline < 0, clipped,
       uncertain: tiles.flatMap((tile, i) => tile.uncertain ? [i] : []),
       detection: {
         placement, source: { width: 128, height }, bounds: { x: (128 - side) / 2, y: -margin, width: side, height: side },
@@ -71,6 +72,7 @@ async function exerciseUpload(startApp) {
     check(el('analyze').disabled && el('detection').hidden, 'Previous analysis and overlay are unavailable')
   }
 
+  const square = name => document.querySelector(`#chessboard [data-square="${name}"]`)
   await upload('original.png')
   succeed('4k3/8/8/8/8/8/8/R3K3')
   check(el('scan-message').textContent.includes('Correct orientation'), 'Prompt for an ambiguous bottom side')
@@ -93,6 +95,13 @@ async function exerciseUpload(startApp) {
   succeed('4k3/8/8/8/8/8/8/R3K3')
   check(copyFen() === previous, 'An ambiguous crop cannot silently undo a manual correction')
   check(document.querySelector('#chessboard .square').dataset.square === 'h1', 'The corrected view survives a retry')
+  square('h8').click()
+  square('h7').click()
+  check(square('h7').dataset.piece === 'R', 'A move was played on the corrected position')
+  await openCrop()
+  el('scan-crop').click()
+  succeed('4k3/8/8/8/8/8/8/R3K3')
+  check(copyFen() === previous, 'Rescanning from a variation retains the corrected screenshot orientation')
 
   await upload('cancel.png')
   el('remove-button').click()
@@ -117,7 +126,6 @@ async function exerciseUpload(startApp) {
   check(el('scan-message').textContent.includes('Correct orientation'), 'Keep the viewing direction prompt')
   check(el('detection').querySelectorAll('.uncertain-box').length === 28, 'Mark the full outer ring for review')
 
-  const square = name => document.querySelector(`#chessboard [data-square="${name}"]`)
   const marks = () => document.querySelectorAll('#chessboard .square.uncertain').length
   square('c4').click()
   square('c5').click()
@@ -168,9 +176,25 @@ async function exerciseUpload(startApp) {
   check(el('rotate-import').hidden, 'The preview cannot rotate the imported position')
   el('previous').click()
   check(!el('rotate-import').hidden, 'The preview returns to the editable scan')
+  el('next').click()
+  el('use-preview').click()
+  check(square('g8').dataset.piece === 'k', 'The engine line becomes a variation')
+  await openCrop()
+  el('scan-crop').click()
+  succeed(rooks, 214)
+  check(copyFen() === setup, 'Rescanning from an engine line restores the setup at the root')
   await upload('another.png')
   succeed(rooks)
   check(copyFen() === rooks + ' w KQkq - 0 1', 'A new source cannot inherit the last setup')
+
+  await upload('check.png')
+  succeed('4k3/8/8/8/8/8/4r3/4K3', 128, false, 60)
+  const king = square('e1')
+  check(king.matches('.check-square.uncertain'), 'The checked king is flagged')
+  check(getComputedStyle(king, '::before').boxShadow.includes('inset'), 'The review outline survives check')
+  check(getComputedStyle(king, '::after').content.includes('!'), 'The check badge also remains visible')
+  const title = document.querySelector('#detection .uncertain-box title').textContent
+  check(title.includes('97.9%') && title.includes('flagged'), 'A borderline score stays below the 98% cutoff')
 }
 
 test('upload recovery preserves a corrected position until a replacement succeeds', {
@@ -180,12 +204,14 @@ test('upload recovery preserves a corrected position until a replacement succeed
   t.after(() => rm(folder, { recursive: true, force: true, maxRetries: 4 }))
   const root = fileURLToPath(new URL('../../../', import.meta.url))
   const html = await readFile(join(root, 'public/legacy.html'), 'utf8')
+  const css = await readFile(join(root, 'public/legacy.css'), 'utf8')
   const { outputFiles } = await build({
     entryPoints: [join(root, 'src/main.ts')], bundle: true, write: false,
     define: { 'location.origin': '"https://offline.invalid"' },
   })
   await withChrome(folder, async (page, frameId) => {
-    await page('Page.setDocumentContent', { frameId, html: html.slice(html.indexOf('<body>'), html.lastIndexOf('<script')) })
+    const body = html.slice(html.indexOf('<body>'), html.lastIndexOf('<script'))
+    await page('Page.setDocumentContent', { frameId, html: `<!doctype html><style>${css}</style>${body}` })
     const { exceptionDetails } = await page('Runtime.evaluate', {
       expression: '(' + exerciseUpload.toString() + ')(() => {' + outputFiles[0].text + '})', awaitPromise: true,
     })

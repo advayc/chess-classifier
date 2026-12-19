@@ -80,7 +80,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const manifest = await readFile(join(directory, 'training-tensors.json'))
   const summary = JSON.parse(await readFile(join(directory, 'summary.json')))
   const modelSha256 = summary.run.candidate.sha256
-  const bytes = await readFile(model ?? fileURLToPath(import.meta.resolve('@advayc/bettertile/model')))
+  const pkg = new URL('../../../packages/bettertile/', import.meta.url)
+  const metadata = JSON.parse(await readFile(new URL('package.json', pkg)))
+  const bytes = await readFile(model ?? new URL(metadata.exports['./model'], pkg))
   checkManifest(bytes, modelSha256, manifest)
   const entries = Object.entries(JSON.parse(manifest)).filter(([name]) => name !== 'sprites' && name !== 'raised')
   const shards = entries.map(([name]) => name)

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createRequire } from 'node:module'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { sha256 } from '../evaluation/scenes.mjs'
 import { withChrome } from './chrome.mjs'
@@ -34,7 +35,8 @@ async function createPage(folder) {
     entryPoints: [fileURLToPath(new URL('./board.mjs', import.meta.url))], outfile,
     bundle: true, platform: 'node', format: 'cjs', jsx: 'automatic', loader: { '.css': 'empty' },
   })
-  const { boardMarkup } = (await import(pathToFileURL(outfile))).default
+  // Load the CommonJS bundle consistently under both Node and the tsx test runner.
+  const { boardMarkup } = createRequire(import.meta.url)(resolve(outfile))
   const font = await read('node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2')
   const css = `
     @font-face { font-family: 'Instrument Sans Variable'; font-style: normal; font-weight: 400 700;

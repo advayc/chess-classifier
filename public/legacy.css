@@ -360,7 +360,8 @@ legend { color: var(--secondary); font-weight: 590; font-size: .875rem; margin-b
 .square img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .square.last-move { background: var(--last-light); }
 .square.dark.last-move { background: var(--last-dark); }
-.square.uncertain::after {
+.square.uncertain:not(.check-square)::after,
+.square.uncertain.check-square::before {
   content: '';
   position: absolute;
   inset: 0;

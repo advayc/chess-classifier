@@ -1,5 +1,5 @@
 // End-to-end accuracy on site-style screenshots: page chrome, eval bar, coordinates, move dots, arrows.
-// Each scene runs the same path as the app's vision worker (scale to 1600 px, find, read, orient).
+// Development check of raw placement before orientation. Use compare.mjs for a paired benchmark.
 // Usage: node scripts/vision/site-benchmark.mjs <lichess themes dir> [scenes] [--model file.onnx]
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
@@ -17,7 +17,7 @@ const seenThemes = pieceThemes(lichessRoot)
 const groups = {
   seen: { themes: seenThemes, scenes: Number(count) },
   busy: { themes: seenThemes, scenes: Math.ceil(Number(count) / 2), busy: true },
-  'held-out pieces': { themes: pieceThemes(lichessRoot, { heldOut: true }), scenes: Math.ceil(Number(count) / 3) },
+  'separate styles': { themes: pieceThemes(lichessRoot, { heldOut: true }), scenes: Math.ceil(Number(count) / 3) },
 }
 const seed = Number(values.seed ?? 913)
 
@@ -34,7 +34,7 @@ let failures = 0
 for (const [group, { themes, scenes, busy }] of Object.entries(groups)) {
   let exact = 0, flagged = 0, silentWrong = 0, missing = 0
   for (let i = 0; i < scenes; i++) {
-    const salt = { seen: 0, 'held-out pieces': 1, busy: 2 }[group]
+    const salt = { seen: 0, 'separate styles': 1, busy: 2 }[group]
     const page = await renderPage(randomFromSeed(seed * 100003 + i * 7919 + salt), { themes, textures, ...(busy ? { busy } : {}) })
     const image = await gray(page.image)
     const scan = await readRegion(image, classifier)
@@ -50,7 +50,7 @@ for (const [group, { themes, scenes, busy }] of Object.entries(groups)) {
       console.log(`    want ${want}\n    got  ${scan?.placement}`)
     }
   }
-  if (group !== 'held-out pieces') failures += scenes - exact
+  if (group !== 'separate styles') failures += scenes - exact
   console.log(`${group}: exact ${exact}/${scenes}, wrong but flagged ${flagged}, wrong and marked reliable ${silentWrong}, no board ${missing}`)
 }
 await classifier.dispose()

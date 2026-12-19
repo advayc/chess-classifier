@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { cpus } from 'node:os'
 import { createHash } from 'node:crypto'
 import { parseArgs } from 'node:util'
@@ -22,7 +22,7 @@ const { values: options } = parseArgs({
     themes: { type: 'string' },
     model: { type: 'string' },
     legacy: { type: 'string' },
-    output: { type: 'string', default: 'docs/vision/benchmark.json' },
+    output: { type: 'string', default: 'out/vision/benchmark.json' },
     'images-dir': { type: 'string' },
     'fixtures-only': { type: 'boolean' },
     'accuracy-only': { type: 'boolean' },
@@ -37,9 +37,11 @@ const CURRENT = 'chessTileCnn'
 const LEGACY = 'chessTileCnnV1'
 const INFERENCE_SAMPLES = 144
 const WARMUP = 12
+const pkg = JSON.parse(await readFile(new URL('../../packages/bettertile/package.json', import.meta.url)))
+const measured = options.model ? 'custom ONNX' : pkg.name + '@' + pkg.version
 const specs = [
   [BASELINE, '@scoriiu/fenshot@0.1.6', new URL(import.meta.resolve('@scoriiu/fenshot/model/chess-tiles-v2.onnx'))],
-  [CURRENT, '@advayc/bettertile@0.2.0', options.model ?? new URL(import.meta.resolve('@advayc/bettertile/model'))],
+  [CURRENT, measured, options.model ?? new URL(import.meta.resolve('@advayc/bettertile/model'))],
 ]
 if (options.legacy) specs.push([LEGACY, '@advayc/bettertile@0.1.0', options.legacy])
 
@@ -289,5 +291,6 @@ const output = {
   },
   models: metadata, aggregate, latency, paired, inference, negativeControls, entries: results,
 }
+await mkdir(dirname(options.output), { recursive: true })
 await writeFile(options.output, JSON.stringify(output, null, 2) + '\n')
 console.log(JSON.stringify({ aggregate, latency, paired }, null, 2))

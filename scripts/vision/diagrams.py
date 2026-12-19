@@ -11,7 +11,7 @@ from onnx import TensorProto, helper
 from PIL import Image, ImageDraw, ImageOps
 
 from demo import (
-    DOCS, ROOT, BG, EDGE, ACCENT, INK, MUTED, SIZE, RED,
+    DOCS, BG, EDGE, ACCENT, INK, MUTED, SIZE, RED,
     header, prepare_case, squares, text, view,
 )
 
@@ -164,7 +164,7 @@ def main():
     parser.add_argument("--images-dir", type=Path, required=True)
     parser.add_argument("--image", required=True)
     parser.add_argument("--benchmark", type=Path, default=DOCS / "benchmark.json")
-    parser.add_argument("--model", type=Path, default=ROOT / "packages/bettertile/model/chess-tile-cnn-v2.onnx")
+    parser.add_argument("--model", type=Path, required=True, help="Original 0.2 weights matching the recorded benchmark")
     args = parser.parse_args()
     results = json.loads(args.benchmark.read_text())
     model_hash = hashlib.sha256(args.model.read_bytes()).hexdigest()

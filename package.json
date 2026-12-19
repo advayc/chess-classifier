@@ -14,7 +14,7 @@
     "benchmark:vision": "tsx scripts/vision/benchmark.mjs",
     "compare:vision": "node scripts/vision/compare.mjs",
     "build:how-it-works": "node scripts/how-it-works/build.mjs --light && node scripts/how-it-works/build.mjs",
-    "test:vision": "tsx --test scripts/vision/*.test.mjs scripts/vision/evaluation/*.test.mjs"
+    "test:vision": "tsx --test scripts/vision/*.test.mjs scripts/vision/evaluation/*.test.mjs scripts/vision/transfer/*.test.mjs"
   },
   "dependencies": {
     "@advayc/bettertile": "0.3.0",

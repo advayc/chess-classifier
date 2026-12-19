@@ -2,7 +2,7 @@
 
 Read the pieces on an upright, flat chessboard screenshot. The reader finds the grid on a full page, samples the 64 squares and runs a trained neural network locally with ONNX Runtime Web. The result is the piece-placement field of FEN. The image stays on the device.
 
-[Model card and evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4) · [Technical report](https://github.com/advayc/chess-classifier/blob/main/public/docs/bettertile-report.pdf) · [Retraining](https://github.com/advayc/chess-classifier/blob/main/packages/bettertile/training/colab.md)
+[Model card and evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4) · [Retraining](https://github.com/advayc/chess-classifier/blob/main/packages/bettertile/training/colab.md)
 
 ## Install from this checkout
 

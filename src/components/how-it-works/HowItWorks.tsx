@@ -254,7 +254,7 @@ export function HowItWorks() {
             One wrong square or a missed board counts as a whole-board error.
           </p>
           <p className="how-links">
-            <a href="/docs/bettertile-report.pdf">BetterTile technical report (PDF)</a>
+            <a href="/docs/bettertile-report.pdf">Earlier comparison with Fenshot (PDF)</a>
             {' · '}
             <a href="https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4">Benchmark results</a>
             {' · '}

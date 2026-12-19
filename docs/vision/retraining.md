@@ -63,3 +63,9 @@ In a direct check on the compressed 8-bit development set, a pair trained before
 The selected model uses the outline and color-contrast networks, trained on the same 90,112 boards and 589,824 single pieces or empty squares. If the primary network gives any square a top probability below 0.985, combine the networks’ logits 60/40 before softmax. Recheck squares below 0.985 with four shifts, giving the original twice the weight of each shift. Ask for review on any disagreement, implausible counts or a score below 0.98. Test this policy unchanged in both modes.
 
 Across 8,718 development views, this configuration missed five placements. It asked for review on all five and on 153 correct reads. These include multiple views of some screenshots and were used for selection. The final model SHA-256 is `f0e41421adc24ac008fc3b8f02c9bd707610776e1fb90691bb47524ddec70908`. The coordinate weights SHA-256 is `d20505ad0efd32e9438321d3073113dc064d90e9fd326164b95ccea648e1f5f1`.
+
+## Supplementary browser replay
+
+After the primary grayscale pass, we added a check of the same 6,144 files through the two application workers. This measures how much of the improvement survives browser decoding, canvas resizing, color input, orientation and messaging. Use every original full page in order, with no manual crops. Process 32 batches of 192 pairs in separate Chrome profiles. Warm both workers on the first four pairs of each batch, then time one fresh scan per file and worker, alternating which version starts.
+
+This is an additional measurement on the same pages. Keep it separate from the original comparison and from the 156 positions drawn by Chrome. It does not affect the choice of weights or thresholds.

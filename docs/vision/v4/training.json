@@ -1,0 +1,101 @@
+{
+  "manifestSha256": "6cbc4803c012f4700a9bb9acfe2de9d6a9d4d08bcee1f014ccd82b13506702d4",
+  "networks": [
+    {
+      "role": "primary",
+      "sha256": "3f74eae761f98e077bd5ba821061ffd95b8d69ee1f9cb3a58f80cac9e8dd1048",
+      "parameters": 253670,
+      "corpus": [
+        "train-a",
+        "train-b",
+        "train-c",
+        "train-raised",
+        "train-hard",
+        "train-raised-b",
+        "train-small",
+        "train-raised-small",
+        "train-repost",
+        "train-outlines",
+        "train-outlines-small",
+        "sprites",
+        "raised"
+      ],
+      "tiles": 6356992,
+      "validation": "val",
+      "configuration": {
+        "epochs": 26,
+        "batch": 16,
+        "width": 1.0,
+        "channels": 3,
+        "mono_rate": 0.43,
+        "marks": 0.16,
+        "pool": false,
+        "match": true,
+        "device": "mps",
+        "lr": 0.00215,
+        "seed": 274763
+      },
+      "selectedEpoch": 25,
+      "history": "primary.json",
+      "historySha256": "e24bfc454584e04bc8fa164c3306a905fb45b020f9b175b3985faefe02094079"
+    },
+    {
+      "role": "auxiliary",
+      "sha256": "53738188b6cfe6a655d848f81f951229e2dbec05fe437e314e8ae05bf1a5eb31",
+      "parameters": 254470,
+      "corpus": [
+        "train-a",
+        "train-b",
+        "train-c",
+        "train-raised",
+        "train-hard",
+        "train-raised-b",
+        "train-small",
+        "train-raised-small",
+        "train-repost",
+        "train-outlines",
+        "train-outlines-small",
+        "sprites",
+        "raised"
+      ],
+      "tiles": 6356992,
+      "validation": "val",
+      "configuration": {
+        "epochs": 26,
+        "batch": 16,
+        "width": 1.0,
+        "channels": 3,
+        "mono_rate": 0.31,
+        "marks": 0.145,
+        "pool": true,
+        "chroma": true,
+        "match": true,
+        "device": "mps",
+        "lr": 0.00215,
+        "seed": 583663
+      },
+      "selectedEpoch": 23,
+      "history": "auxiliary.json",
+      "historySha256": "8d542de21a41b1ee984683b423015927085c82f429079320723d23edf627795f"
+    }
+  ],
+  "gate": {
+    "threshold": 0.985,
+    "auxiliaryWeight": 0.4
+  },
+  "modelSha256": "f0e41421adc24ac008fc3b8f02c9bd707610776e1fb90691bb47524ddec70908",
+  "coordinateReader": {
+    "corpus": [
+      "train-a",
+      "train-hard",
+      "train-raised-b",
+      "train-small",
+      "train-b"
+    ],
+    "reservedFromLast": 2048,
+    "seed": 31901,
+    "epochs": 64,
+    "trainingPatches": 359131
+  },
+  "coordinateWeightsSha256": "d20505ad0efd32e9438321d3073113dc064d90e9fd326164b95ccea648e1f5f1"
+}

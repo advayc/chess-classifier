@@ -2,7 +2,7 @@
 
 BetterTile turns a square-on chessboard screenshot into the piece-placement field of a FEN. The browser worker finds the grid, scores all 64 squares together and marks uncertain reads for review. The app keeps the image and inference on the device.
 
-[0.4 results and model card](v4/) · [Technical report](../../public/docs/bettertile-report.pdf) · [Package API](../../packages/bettertile/) · [Evaluation plan](retraining.md)
+[0.4 results and model card](v4/) · [Package API](../../packages/bettertile/) · [Evaluation plan](retraining.md)
 
 ## What to measure
 

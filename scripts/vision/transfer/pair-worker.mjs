@@ -22,7 +22,7 @@ const rounded = n => Number(n.toFixed(4))
 
 // Compile the actual 0.3 entry with its own browser API. Resolve both imports
 // of ONNX Runtime from this checkout, including when the archive is elsewhere.
-async function addBaseline(assets, folder, metadata) {
+export async function addBaseline(assets, folder, metadata) {
   assert.equal(metadata.sources['index.js'], sha256(original('packages/bettertile/index.js')), 'Wrong baseline browser API')
   const source = original(workerSource)
   const bundle = await build({

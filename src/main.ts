@@ -1093,7 +1093,8 @@ function finishScan(error?: string, result?: ScanResult) {
   $<HTMLInputElement>('fen-input').value = ''
   showMessage($('fen-message'))
   showMessage($('scan-message'), result.reliable ?
-    'Board found. Confirm who moves next.' : 'Some squares may need a closer look. Check the board before analyzing.')
+    'Board found. Check which side is at the bottom and who moves next.' :
+    'Review the pieces, board orientation and side to move before analyzing.')
 }
 
 function retireVision(message: string) {

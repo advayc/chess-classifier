@@ -87,9 +87,11 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
       throw new Error('The vision model could not start. Try scanning again or enter the position as FEN.')
     }
     const classifier: TileClassifier = {
-      predict: async tiles => {
+      supportsRgb: session.supportsRgb,
+      supportsContext: session.supportsContext,
+      predict: async (tiles, options) => {
         if (!current()) throw new Error('Scan superseded')
-        return session.predict(tiles)
+        return session.predict(tiles, options)
       },
       dispose: () => session.dispose(),
     }
@@ -107,7 +109,7 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
     if (!scan) {
       throw new Error('Couldn’t find a complete board. Crop close to all 64 squares and try again.')
     }
-    const { placement, orientation } = orientPlacement(scan.placement)
+    const { placement, orientation } = orientPlacement(scan.placement, { image: gray, bounds: scan.corners })
     // Keep a visual copy in screenshot order, independent of the inferred board orientation.
     const tiles = Array.from({ length: 64 }, (_, index) => {
       const confidence = scan.confidences[(7 - Math.floor(index / 8)) * 8 + index % 8]

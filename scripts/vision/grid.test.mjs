@@ -1,0 +1,195 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { extractTiles, findBoards, LABELS, readBoard, readRegion, rgbaToGray, UNCERTAIN_BELOW } from '@advayc/bettertile'
+import { sampleTiles, smoothTiles } from '../../packages/bettertile/board.js'
+import { projectedGrid } from '../../packages/bettertile/grid.js'
+
+function checker({ width = 890, height = 651, side = 444, x = 137, y = 116, inverted = false } = {}) {
+  const data = new Float32Array(width * height).fill(29)
+  const edge = i => Math.round(i * side / 8)
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const value = ((r + c) % 2 === 0) !== inverted ? 202 : 116
+      for (let row = y + edge(r); row < y + edge(r + 1); row++) {
+        data.fill(value, row * width + x + edge(c), row * width + x + edge(c + 1))
+      }
+    }
+  }
+  return { data, width, height }
+}
+
+test('the projected grid resolves a fractional square and a strong frame without losing a file', () => {
+  for (const inverted of [false, true]) {
+    const image = checker({ inverted })
+    for (let r = 0; r < image.height; r++) image.data.fill(250, r * image.width + 93, r * image.width + 116)
+    const grid = projectedGrid(image)
+    assert.ok(grid)
+    for (const [key, expected] of Object.entries({ x0: 137, y0: 116, x1: 581, y1: 560 })) {
+      assert.ok(Math.abs(grid[key] - expected) <= 2, key + ' ' + grid[key])
+    }
+    assert.deepEqual(findBoards(image, { limit: 1 }), [grid])
+    assert.deepEqual(findBoards(image, { limit: 0 }), [])
+    assert.equal(projectedGrid(image, 656), null)
+  }
+})
+
+test('the projected grid works at all four image edges and passes ambiguous images to the fallback', () => {
+  const image = checker({ x: 0, y: 0, width: 448, height: 448, side: 448 })
+  const found = projectedGrid(image)
+  assert.deepEqual([found.x0, found.y0, found.x1, found.y1], [0, 0, 448, 448])
+  image.data.fill(127)
+  assert.equal(projectedGrid(image), null)
+  for (let y = 0; y < image.height; y++) {
+    if (Math.floor(y / 56) % 2) image.data.fill(210, y * image.width, (y + 1) * image.width)
+  }
+  assert.equal(projectedGrid(image), null)
+})
+
+test('sparse resampling matches the full tensor even for clamped, repeated and out-of-order tiles', () => {
+  const image = checker()
+  const bounds = { x0: -3.75, y0: -1, x1: 891.5, y1: 653.5 }
+  const full = extractTiles(image, bounds)
+  const indices = [60, 0, 7, 8, 55, 12, 31, 0, 63]
+  const sparse = sampleTiles(image, bounds, indices)
+  for (const [i, tile] of indices.entries()) {
+    assert.deepEqual(sparse.subarray(i * 1024, (i + 1) * 1024), full.subarray(tile * 1024, (tile + 1) * 1024))
+  }
+})
+
+test('a repeated one-pixel stripe cannot alias into a solid color on a large board', () => {
+  const side = 768
+  const data = Float32Array.from({ length: side * side }, (_, i) => i % 3 === 1 ? 255 : 0)
+  const image = { data, width: side, height: side }
+  const bounds = { x0: 0, y0: 0, x1: side, y1: side }
+  assert.ok(extractTiles(image, bounds).every(v => v === 1))
+  const whole = smoothTiles(image, bounds)
+  assert.ok(whole.every(v => Math.abs(v - 1 / 3) < 0.05))
+  assert.deepEqual(smoothTiles(image, bounds, [24]), whole.subarray(24 * 1024, 25 * 1024))
+  const smaller = { x0: -1, y0: 2, x1: 255, y1: 258 }
+  assert.deepEqual(smoothTiles(image, smaller), extractTiles(image, smaller))
+})
+
+test('RGB tiles match composited per-channel sampling, including transparent and fractional edges', () => {
+  const width = 281, height = 352
+  const rgba = Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) => i * 71 % 256)
+  const image = rgbaToGray(rgba, width, height)
+  const bounds = { x0: 0.45, y0: -0.83, x1: width, y1: height + 1 }
+  const rgb = sampleTiles(image, bounds, undefined, true)
+  for (let channel = 0; channel < 3; channel++) {
+    const data = Float32Array.from(image.data, (_, i) =>
+      255 + (rgba[4 * i + channel] - 255) * rgba[4 * i + 3] / 255,
+    )
+    const expected = extractTiles({ width, height, data }, bounds)
+    assert.ok(expected.every((value, i) => Math.abs(value - rgb[3 * i + channel]) < 1e-6))
+  }
+  const sparse = sampleTiles(image, bounds, [53], true)
+  assert.deepEqual(sparse, rgb.subarray(53 * 3072, 54 * 3072))
+  assert.throws(() => sampleTiles({ ...image, rgba: undefined }, bounds, [53], true), RangeError)
+})
+
+function predictions(labels, uncertain = -1) {
+  const result = new Float32Array(labels.length * LABELS.length)
+  for (const [i, label] of labels.entries()) {
+    const index = LABELS.indexOf(label)
+    result[i * LABELS.length + index] = i === uncertain ? 0.55 : 1
+    if (i === uncertain) result[i * LABELS.length + LABELS.indexOf('P')] = 0.45
+  }
+  return result
+}
+
+test('a stable board needs one pass, and only the uncertain square gets four extra views', async () => {
+  for (const tile of [-1, 15]) {
+    const batches = []
+    const read = await readBoard(checker(), {
+      async predict(input) {
+        batches.push(input.length / 1024)
+        if (batches.length === 1) {
+          const labels = Array(64).fill('1')
+          labels[4] = 'K'
+          labels[60] = 'k'
+          return predictions(labels, tile)
+        }
+        return predictions(['P', 'P', 'P', 'P'])
+      },
+    })
+    assert.deepEqual(batches, tile === -1 ? [64] : [64, 4])
+    assert.equal(read.placement, tile === -1 ? '4k3/8/8/8/8/8/8/4K3' : '4k3/8/8/8/8/8/7P/4K3')
+    assert.equal(read.reliable, tile === -1)
+    assert.equal(read.confidences.filter(p => p < UNCERTAIN_BELOW).length, tile === -1 ? 0 : 1)
+    assert.equal(read.meanConfidence, read.confidences.reduce((a, b) => a + b, 0) / 64)
+    if (tile !== -1) assert.ok(read.confidences[tile] < UNCERTAIN_BELOW)
+  }
+})
+
+test('supplemental views reuse the unshifted grid as context and remain private to the reader', async () => {
+  let grid
+  const cards = Array(64).fill('1')
+  cards[4] = 'K'
+  cards[60] = 'k'
+  const read = await readBoard(checker(), {
+    supportsContext: true,
+    async predict(input, options) {
+      if (options.board) {
+        grid = input
+        return predictions(cards, 28)
+      }
+      assert.equal(options.context, grid)
+      assert.equal(input.length, 4 * 1024)
+      return predictions(['P', 'P', 'P', 'P'])
+    },
+  })
+  assert.ok(grid)
+  assert.equal(read.placement, '4k3/8/8/8/4P3/8/8/4K3')
+  assert.equal(read.reliable, false)
+  assert.equal('tiles' in read, false)
+})
+
+test('empty-square certainty cannot turn a blank image or an empty checkerboard into a position', async () => {
+  const classifier = { predict: async x => predictions(Array(x.length / 1024).fill('1')) }
+  const image = checker({ x: 0, y: 0, width: 128, height: 128, side: 128 })
+  assert.equal(await readRegion(image, classifier), null)
+  image.data.fill(128)
+  assert.equal(await readRegion(image, classifier), null)
+})
+
+test('a stronger empty grid cannot obscure a second playable board or mutate the screenshot', async () => {
+  const width = 864, height = 456
+  const image = checker({ width, height, x: 15, y: 17, side: 400 })
+  const right = checker({ width, height, x: 450, y: 33, side: 376 })
+  for (let r = 33; r < 409; r++) {
+    for (let x = 450; x < 826; x++) {
+      const i = r * width + x
+      image.data[i] = right.data[i] === 202 ? 163 : 140
+    }
+  }
+  const copy = image.data.slice()
+  const candidates = []
+  const classifier = {
+    async predict(tiles) {
+      const labels = Array(64).fill('1')
+      // The two grids have different luminance ranges.
+      if (tiles[0] > 0.5 && tiles[0] < 0.7) {
+        labels[4] = 'K'
+        labels[60] = 'k'
+      }
+      return predictions(labels)
+    },
+  }
+  const read = await readRegion(image, classifier, { onCandidate: bounds => candidates.push(bounds.x0) })
+  assert.deepEqual(candidates, [15, 450])
+  assert.equal(read.corners.x0, 450)
+  assert.equal(read.reliable, true)
+  assert.deepEqual(image.data, copy)
+  assert.equal(await readRegion(image, classifier, { limit: 1 }), null)
+})
+
+test('a small grid in a larger image needs enough contrast to outrank page furniture', () => {
+  const image = checker({ width: 860, height: 600, side: 245, x: 142, y: 146 })
+  const grid = projectedGrid(image)
+  assert.ok(grid)
+  assert.deepEqual([grid.x0, grid.y0, grid.x1, grid.y1], [142, 146, 387, 391])
+  // A faint pattern the size of a thumbnail should go to the wider search.
+  for (let i = 0; i < image.data.length; i++) image.data[i] *= 0.22
+  assert.equal(projectedGrid(image), null)
+  assert.equal(projectedGrid(image, 280), null)
+})

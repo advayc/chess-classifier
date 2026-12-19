@@ -17,31 +17,77 @@ function axis(start, end, limit) {
   return { low, high, fraction }
 }
 
-export function extractTiles({ data, width, height }, { x0, y0, x1, y1 }) {
+export function extractTiles(image, bounds) {
+  return sampleTiles(image, bounds)
+}
+
+// A large screenshot can put several source pixels under one CNN pixel.
+// Four bilinear samples keep fine outlines from disappearing between samples.
+// Fade the offset out near native resolution to avoid blurring small pieces.
+export function smoothTiles(image, bounds, indices, rgb = false) {
+  const { x0, y0, x1, y1 } = bounds
+  const width = (x1 - x0) / BOARD_SIZE
+  const height = (y1 - y0) / BOARD_SIZE
+  if (Math.min(width, height) < 1.3) return sampleTiles(image, bounds, indices, rgb)
+  const dx = Math.sqrt(width ** 2 - 1) / 4
+  const dy = Math.sqrt(height ** 2 - 1) / 4
+  const view = (x, y) => sampleTiles(image, {
+    x0: x0 + x, y0: y0 + y, x1: x1 + x, y1: y1 + y,
+  }, indices, rgb)
+  const mean = view(-dx, -dy)
+  for (const [x, y] of [[-dx, dy], [dx, -dy], [dx, dy]]) {
+    const next = view(x, y)
+    for (let i = 0; i < mean.length; i++) mean[i] += next[i]
+  }
+  for (let i = 0; i < mean.length; i++) mean[i] *= 0.25
+  return mean
+}
+
+// The second pass only needs the tiles whose initial prediction was uncertain.
+export function sampleTiles({ data, width, height, rgba }, { x0, y0, x1, y1 }, indices, rgb = false) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 ||
       height < 1 || data.length !== width * height ||
+      (rgb && rgba?.length !== 4 * width * height) ||
       ![x0, y0, x1, y1].every(Number.isFinite) || x1 <= x0 || y1 <= y0) {
-    throw new RangeError('Expected a grayscale image and nonempty board bounds')
+    throw new RangeError('Expected valid image data and nonempty board bounds')
   }
   const columns = axis(x0, x1, width)
   const rows = axis(y0, y1, height)
-  const tiles = new Float32Array(64 * TILE_AREA)
+  const count = indices?.length ?? 64
+  const channels = rgb ? 3 : 1
+  const tiles = new Float32Array(count * TILE_AREA * channels)
 
   // Write directly to the tile batch, in screenshot A1-to-H8 order.
-  for (let y = 0; y < BOARD_SIZE; y++) {
-    const top = rows.low[y] * width
-    const bottom = rows.high[y] * width
-    const dy = rows.fraction[y]
-    const rankStart = (7 - Math.floor(y / TILE_SIZE)) * 8 * TILE_AREA
-    const rowStart = (y % TILE_SIZE) * TILE_SIZE
-    for (let file = 0; file < 8; file++) {
-      const firstColumn = file * TILE_SIZE
-      const firstTilePixel = rankStart + file * TILE_AREA + rowStart
+  for (let index = 0; index < count; index++) {
+    const tile = indices ? indices[index] : index
+    const firstColumn = (tile % 8) * TILE_SIZE
+    const firstRow = (7 - Math.floor(tile / 8)) * TILE_SIZE
+    for (let row = 0; row < TILE_SIZE; row++) {
+      const y = firstRow + row
+      const top = rows.low[y] * width
+      const bottom = rows.high[y] * width
+      const dy = rows.fraction[y]
+      const firstTilePixel = index * TILE_AREA + row * TILE_SIZE
       for (let column = 0; column < TILE_SIZE; column++) {
         const x = firstColumn + column
         const left = columns.low[x]
         const right = columns.high[x]
         const dx = columns.fraction[x]
+        if (rgb) {
+          // Bilinear sampling after compositing alpha on white, matching rgbaToGray.
+          const a = 4 * (top + left), b = 4 * (top + right)
+          const c = 4 * (bottom + left), d = 4 * (bottom + right)
+          const wa = rgba[a + 3] * (1 - dx) * (1 - dy)
+          const wb = rgba[b + 3] * dx * (1 - dy)
+          const wc = rgba[c + 3] * (1 - dx) * dy
+          const wd = rgba[d + 3] * dx * dy
+          for (let k = 0; k < 3; k++) {
+            const ink = wa * (255 - rgba[a + k]) + wb * (255 - rgba[b + k]) +
+              wc * (255 - rgba[c + k]) + wd * (255 - rgba[d + k])
+            tiles[(firstTilePixel + column) * 3 + k] = 1 - ink / 65025
+          }
+          continue
+        }
         const upper = data[top + left] * (1 - dx) + data[top + right] * dx
         const lower = data[bottom + left] * (1 - dx) + data[bottom + right] * dx
         tiles[firstTilePixel + column] = (upper * (1 - dy) + lower * dy) / 255

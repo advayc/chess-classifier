@@ -93,11 +93,25 @@ test('an endgame can use the screenshot, while clear pawn direction stays author
   assert.deepEqual(orientPlacement(endgame, { image, bounds }), {
     placement: endgame, orientation: 'white', orientationUncertain: true,
   })
-  assert.equal(orientPlacement(pawns, { image, bounds }).orientationUncertain, undefined)
+  // The labels disappeared, but the two kings still disagree with the pawns.
+  assert.deepEqual(orientPlacement(pawns, { image, bounds }), {
+    placement: pawns, orientation: 'white', orientationUncertain: true,
+  })
   assert.equal(orientPlacement(race, { image, bounds }).orientationUncertain, true)
   const weak = orientPlacement('8/3P4/8/4K3/2k5/8/1p6/8', { image, bounds })
   assert.equal(weak.orientation, 'black')
   assert.equal(weak.orientationUncertain, true)
+})
+
+test('opposite kings flag crossed pawn groups even with three pawns on each side', () => {
+  const image = { width: 128, height: 128, data: new Float32Array(128 ** 2).fill(127) }
+  const bounds = { x0: 0, y0: 0, x1: 128, y1: 128 }
+  for (const placement of ['4k3/8/PPP5/8/8/5ppp/8/4K3', '3K4/8/ppp5/8/8/5PPP/8/3k4']) {
+    assert.equal(orientPlacement(placement, { image, bounds }).orientationUncertain, true)
+    assert.equal(orientPlacement(placement).orientationUncertain, undefined)
+  }
+  const ordinary = '4k3/5ppp/8/8/8/8/PPP5/4K3'
+  assert.equal(orientPlacement(ordinary, { image, bounds }).orientationUncertain, undefined)
 })
 
 test('sparse pieces, isolated marks and displaced or contradictory axes cannot force a rotation', () => {

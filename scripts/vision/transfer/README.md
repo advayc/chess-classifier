@@ -60,6 +60,10 @@ Sharp scales the entire screenshot by `min(1, 192 / (geometry.side * dpr))`, rou
 
 `worker-compressed.json` records the encoder versions and settings. Each row identifies the in-memory JPEG by filename, SHA-256 and dimensions and links it to the original capture under `source`. Both the source files and `worker.json` remain unchanged.
 
+## Verify saved reports
+
+Run `node scripts/vision/transfer/verify.mjs out/browser-full` with the directory containing `plan.json`, `summary.json` and all three worker reports. This checks the frozen plan, linked hashes, placements, warnings, paired order and timings, and recomputes the group and overall scores without Chrome or image files. It also prints the mean time per worker and the median paired speedup. To check the actual image bytes too, append `out/browser-full/images` as a second argument. This also regenerates the smaller JPEGs and checks their hashes, which requires matching encoder versions.
+
 ## Protocol
 
 Both manifests are regenerated from deterministic chess.js playouts and checked against frozen SHA-256 digests. Development and cohort placements are disjoint. Each of the app’s 39 piece sets gets all four combinations of viewpoint and ordinary or annotated play, one example per layout, game phase and device scale (1, 1.25, 1.5 and 2). The 33 board textures appear four or five times each. The cohort includes 16 positions using 3D-style art. Annotations use the app’s own arrows, move badges, selection and legal targets.

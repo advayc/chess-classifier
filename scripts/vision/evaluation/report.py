@@ -251,8 +251,8 @@ class Report:
         self.rule(441)
         self.text(LEFT, 469, "Isolating the classifier", 15, "Title")
         self.paragraph(LEFT, 489, 514,
-            "With the true corners supplied, both versions get identical grayscale tiles. The independent and "
-            "board-aware outputs use the same learned filters. No grid search or shifted views enter this comparison.",
+            "Both readers get the same grayscale tiles from the true board bounds. The two 0.4 rows show the "
+            "independent tile scores and the full board model. These times exclude grid search and shifted views.",
             size=10.2, leading=14, end=519)
         known = data["primary"]["known"]
         models = [("0.3", known["baseline"]), ("0.4, independent squares", known["candidate"]["independent"]),

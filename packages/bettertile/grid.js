@@ -105,6 +105,33 @@ export function alignedGrid(image, { x0, y0, x1, y1 }) {
   return side === y1 - y0 && [0.08, 0.12, 0.16].some(inset => checker(image, x0, y0, side, inset) >= 0.85)
 }
 
+// A selection shifted by a full square can still show both kings and a
+// convincing grid. If one strip is page background, even the interior
+// pieces have the wrong addresses. The user needs to recrop the image.
+export function missingBorder(image, { x0, y0, x1, y1 }) {
+  const { width, height, data } = image
+  const dx = (x1 - x0) / 8, dy = (y1 - y0) / 8
+  const flat = (vertical, start) => {
+    let low = Infinity, high = -Infinity
+    for (let along = 0.25; along < 8; along += 0.5) {
+      for (let across = start + 0.25; across < start + 1; across += 0.25) {
+        const x = Math.floor(x0 + dx * (vertical ? across : along))
+        const y = Math.floor(y0 + dy * (vertical ? along : across))
+        // A fitted board may extend beyond the manual crop.
+        const pixel = data[Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))]
+        low = Math.min(low, pixel)
+        high = Math.max(high, pixel)
+        if (high - low > 3) return false
+      }
+    }
+    return true
+  }
+  if (!(flat(true, 0) || flat(true, 7) || flat(false, 0) || flat(false, 7))) return false
+  // A gridless manual selection may have a solid background throughout.
+  return Math.abs(dx - dy) <= 1 &&
+    [0.08, 0.16].some(inset => checker(image, x0 + dx, y0 + dy, 6 * dx, inset, 6) >= 0.85)
+}
+
 // Grid lines alternate in contrast down a file and across a rank.
 // Summing signed changes cancels outlines and cuts through coordinates.
 // Score both light-on-dark and dark-on-light boards.

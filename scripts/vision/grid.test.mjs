@@ -365,6 +365,17 @@ test('a stronger empty grid cannot obscure a second playable board or mutate the
   assert.equal(read.reliable, true)
   assert.deepEqual(image.data, copy)
   assert.equal(await readRegion(image, classifier, { limit: 1 }), null)
+  // Even a partially populated editor can have a stronger grid than the game.
+  const besideEditor = await readRegion(image, {
+    async predict(tiles) {
+      const labels = Array(64).fill('1')
+      labels[4] = 'K'
+      if (tiles[0] > 0.5 && tiles[0] < 0.7) labels[60] = 'k'
+      return predictions(labels)
+    },
+  })
+  assert.equal(besideEditor?.corners.x0, 450)
+  assert.equal(besideEditor.reliable, true)
   // If one king is obscured, show the other grid for manual correction.
   const partial = await readRegion(image, {
     async predict(tiles) {
@@ -402,7 +413,10 @@ test('high confidence in empty cells cannot support a pair of uncertain kings', 
 
 test('a cropped grid with missing edges preserves its interior and flags every exposed square', async () => {
   const full = checker({ width: 384, height: 384, x: 0, y: 0, side: 384 })
-  for (const [left, top, width, height] of [[24, 24, 336, 336], [19, 28, 342, 340], [0, 0, 359, 384]]) {
+  for (const [left, top, width, height] of [
+    [24, 24, 336, 336], [19, 28, 342, 340], [0, 0, 359, 384],
+    [9, 9, 366, 366], [12, 12, 360, 360], [0, 8, 384, 376],
+  ]) {
     const data = Float32Array.from({ length: width * height }, (_, i) =>
       full.data[(Math.floor(i / width) + top) * full.width + i % width + left])
     const labels = Array(64).fill('1')
@@ -419,6 +433,27 @@ test('a cropped grid with missing edges preserves its interior and flags every e
     }
     assert.equal(result.minConfidence, Math.min(...result.confidences))
     assert.equal(result.meanConfidence, result.confidences.reduce((a, b) => a + b, 0) / 64)
+  }
+})
+
+test('a page gutter cannot replace a complete rank or file even with two confident kings', async () => {
+  const side = 256
+  const full = checker({ width: side, height: side, x: 0, y: 0, side })
+  const labels = Array(64).fill('1')
+  labels[4] = 'K'
+  labels[60] = 'k'
+  const classifier = { predict: async () => predictions(labels) }
+  for (const [x, y] of [[32, 0], [-32, 0], [0, -32], [0, 32], [-30, 0], [34, 0]]) {
+    const data = Float32Array.from(full.data, (_, i) => {
+      const col = i % side + x, row = Math.floor(i / side) + y
+      return col < 0 || col >= side || row < 0 || row >= side ? 37 : full.data[row * side + col]
+    })
+    const image = { data, width: side, height: side }
+    assert.equal(await readBoard(image, classifier), null)
+    for (const cropped of [true, false]) {
+      assert.equal(await readRegion(image, classifier, { cropped }), null)
+      assert.equal(await readRegion(image, classifier, { cropped, limit: 0 }), null)
+    }
   }
 })
 

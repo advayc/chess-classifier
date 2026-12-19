@@ -2,10 +2,10 @@
 // every rendered training and validation board, including the reverse viewpoint.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { LABELS } from '../../../packages/bettertile/board.js'
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -38,6 +38,21 @@ export function trainingPositions(bytes) {
   return seen
 }
 
+// The published audit needs only one byte per square. Store the labels
+// in manifest order so each array can be checked against its original hash.
+export function corpusPositions(shards, labels) {
+  const known = new Set()
+  let cursor = 0
+  for (const [name, info] of shards) {
+    const bytes = labels.subarray(cursor, cursor + info.tiles)
+    cursor += info.tiles
+    assert.equal(sha256(bytes), info.sha256['site-labels.u8'], `Mismatched labels for ${name}`)
+    for (const key of trainingPositions(bytes)) known.add(key)
+  }
+  assert.equal(cursor, labels.length, 'Unexpected size of archived labels')
+  return known
+}
+
 export function audit(rows, seen) {
   const novel = []
   const distinct = new Set()
@@ -58,24 +73,25 @@ export function audit(rows, seen) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [directory, corpus, model] = process.argv.slice(2)
-  if (!directory || !corpus) throw new Error('Pass the results directory and training corpus directory')
+  const args = process.argv.slice(2)
+  const [directory, corpus, model] = args.filter(arg => arg !== '--save-labels')
+  if (!directory) throw new Error('Pass the results directory and optionally a training corpus directory')
+  if (args.includes('--save-labels') && !corpus) throw new Error('Saving labels requires a training corpus directory')
   const manifest = await readFile(join(directory, 'training-tensors.json'))
   const summary = JSON.parse(await readFile(join(directory, 'summary.json')))
   const modelSha256 = summary.run.candidate.sha256
   const bytes = await readFile(model ?? fileURLToPath(import.meta.resolve('@advayc/bettertile/model')))
   checkManifest(bytes, modelSha256, manifest)
-  const known = new Set()
-  const shards = []
-  for (const [name, info] of Object.entries(JSON.parse(manifest))) {
-    if (name === 'sprites' || name === 'raised') continue
-    assert.match(name, /^(val|train-[a-z-]+)$/)
-    const bytes = await readFile(join(corpus, name, 'site-labels.u8'))
-    assert.equal(sha256(bytes), info.sha256['site-labels.u8'], `Mismatched labels for ${name}`)
-    for (const key of trainingPositions(bytes)) known.add(key)
-    shards.push(name)
-  }
+  const entries = Object.entries(JSON.parse(manifest)).filter(([name]) => name !== 'sprites' && name !== 'raised')
+  const shards = entries.map(([name]) => name)
+  for (const name of shards) assert.match(name, /^(val|train-[a-z-]+)$/)
   assert.ok(shards.includes('val') && shards.includes('train-a'))
+  const file = join(directory, 'training-labels.u8.gz')
+  const labels = corpus
+    ? Buffer.concat(await Promise.all(shards.map(name => readFile(join(corpus, name, 'site-labels.u8')))))
+    : gunzipSync(await readFile(file), { maxOutputLength: entries.reduce((n, [, info]) => n + info.tiles, 0) })
+  const known = corpusPositions(entries, labels)
+  if (args.includes('--save-labels')) await writeFile(file, gzipSync(labels, { level: 9 }))
   const archive = await readFile(join(directory, 'rows.jsonl.gz'))
   assert.equal(sha256(archive), summary.rowsSha256)
   const rows = gunzipSync(archive).toString('utf8').trim().split('\n').map(line => JSON.parse(line))

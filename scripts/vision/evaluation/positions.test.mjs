@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { audit, checkManifest, trainingPositions } from './positions.mjs'
+import { audit, checkManifest, corpusPositions, trainingPositions } from './positions.mjs'
+
+test('the compressed audit uses the exact labeled boards from each training and validation shard', () => {
+  const rows = [Buffer.alloc(128), Buffer.alloc(64, 1)]
+  const shards = rows.map((row, i) => [i ? 'val' : 'train-a', {
+    tiles: row.length, sha256: { 'site-labels.u8': createHash('sha256').update(row).digest('hex') },
+  }])
+  assert.equal(corpusPositions(shards, Buffer.concat(rows)).size, 2)
+  assert.throws(() => corpusPositions(shards, Buffer.concat(rows.toReversed())), /train-a/)
+  assert.throws(() => corpusPositions(shards, rows[0]), /val/)
+  assert.throws(() => corpusPositions(shards, Buffer.concat([...rows, rows[0]])), /size/)
+})
 
 test('dropping a training shard invalidates the overlap audit even with correct remaining labels', () => {
   const digest = bytes => createHash('sha256').update(bytes).digest('hex')

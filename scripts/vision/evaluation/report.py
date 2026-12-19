@@ -69,7 +69,7 @@ def training_counts(directory, summary):
 def interval(bounds):
     low, high = bounds["lower95"], bounds["upper95"]
     if low is None:
-        return "unbounded"
+        return "unbounded" if bounds["infiniteDraws"] else "undefined"
     if high is None:
         return f"{low:.1f}× to an unbounded upper limit"
     return f"{low:.1f}× to {high:.1f}×"
@@ -191,8 +191,8 @@ class Report:
         self.rule(531)
         self.text(LEFT, 559, "What changed on the same pages", 15, "Title")
         self.paragraph(LEFT, 582, 515,
-            f"The new reader fixed {number(pair['fixed'])} previous failures and missed {number(pair['regressions'])} "
-            f"boards that 0.3 got right. The 95th percentile of scan time went from {old['p95Ms']:,.2f} ms to "
+            f"The new reader fixed {number(pair['fixed'])} previous failures. It introduced {number(pair['regressions'])} "
+            f"new errors. The 95th percentile of scan time went from {old['p95Ms']:,.2f} ms to "
             f"{new['p95Ms']:,.2f} ms. The speedup above is the median of the per-page time ratios, so it can differ "
             "from the ratio of the two medians.", end=637)
         if intervals:
@@ -243,16 +243,16 @@ class Report:
             self.text(556, 217 + i * 19, piece(row[key]["placement"], idx), 10.7, "Medium", right=True)
         self.text(292, 291, "What the model sees", 13, "Title")
         self.paragraph(292, 311, 269,
-            "The worker samples each square at 32 × 32 pixels. A contrast channel brings out faint outlines. "
-            "The network learns the appearance of a board from all 64 squares, then adjusts the scores for each "
-            "piece. When a score is low, shifted views share the original board context.", size=10.3, leading=14, end=395)
+            "The reader samples 32 × 32 pixels per square. It uses all 64 squares to learn the style of the set. "
+            "If any top score falls below 0.98, a second network weighs in. For pieces still in doubt, it checks "
+            "four slightly shifted views.", size=10.3, leading=14, end=395)
         self.text(LEFT, 425, f"Selected correction     /     {row['id']}     /     {row['theme']}     /     same source pixels",
                   9.1, "Medium", GRAY)
         self.rule(441)
         self.text(LEFT, 469, "Isolating the classifier", 15, "Title")
         self.paragraph(LEFT, 489, 514,
-            "Both readers get the same grayscale tiles from the true board bounds. The two 0.4 rows show the "
-            "independent tile scores and the full board model. These times exclude grid search and shifted views.",
+            "Both readers get the same grayscale tiles from the true bounds. The two 0.4 rows compare the primary "
+            "tile scores with the full board model. Times exclude grid search and shifted views.",
             size=10.2, leading=14, end=519)
         known = data["primary"]["known"]
         models = [("0.3", known["baseline"]), ("0.4, independent squares", known["candidate"]["independent"]),
@@ -295,10 +295,10 @@ class Report:
         n = g["candidate"]
         self.text(LEFT, 427, "Warnings and orientation", 14, "Title")
         self.paragraph(LEFT, 448, 523,
-            f"Of {number(g['boards'])} primary pages, 0.4 flagged {number(n['exactFlagged'])} correct reads and "
-            f"{number(n['wrongFlagged'])} wrong reads. It missed {number(n['missed'])} boards and returned "
-            f"{number(n['wrongReliable'])} wrong placements without a piece warning. Exact placement counts the pieces "
-            "in screen order, before rotation.", size=10.5, leading=14, end=489)
+            f"Before rotation, 0.4 flagged {number(n['exactFlagged'])} correct and {number(n['wrongFlagged'])} incorrect "
+            f"placements. It missed {number(n['missed'])} boards and returned {number(n['wrongReliable'])} wrong placements "
+            f"without a piece warning. The review threshold rose from 0.70 to "
+            f"{data['run']['candidate'].get('uncertainBelow', 0.7):.2f}.", size=10.5, leading=14, end=489)
         self.paragraph(LEFT, 507, 518,
             f"Including orientation, {number(n['orientedExact'])} reads were exact. The image-assisted rule corrected "
             f"{number(n['orientationFixed'])} guesses and introduced {number(n['orientationRegressed'])} errors "
@@ -310,7 +310,7 @@ class Report:
             hist, controls = data["regression"], data["negatives"]
             extra = (f"On {number(hist['boards'])} historical cases including orientation, 0.4 got "
                      f"{hist['candidate']['exact']} right and 0.3 got {hist['baseline']['exact']}. "
-                     f"Of {controls['total']} board-free controls, the 0.4 app reader returned "
+                     f"On {controls['total']} board-free grayscale inputs, 0.4 returned "
                      f"{controls['candidate']['regionReturned']} positions and marked "
                      f"{controls['candidate']['regionReliable']} reliable.")
             if "rgbShadow" in data:

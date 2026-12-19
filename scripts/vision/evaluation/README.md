@@ -62,7 +62,7 @@ The second command checks that the model, coordinate weights and reader code in 
 | `paired.errorReductionFactor` | Baseline failures divided by candidate failures on the same inputs. A null value means zero candidate failures, so there is no finite ratio to quote. |
 | `paired.medianSpeedup` | Median of per-image baseline time divided by candidate time, including failures. The p50 uses the average of the middle two observations when the count is even. The p95 uses nearest rank. |
 | `known` | The 0.3 sampler cuts the ground-truth crop for both classifiers. Each model receives the same 64 grayscale tiles and uses the same argmax decoder. The runner calls `predict(tiles, { board: true })` to select the whole-board output when available. The clock covers that call alone. |
-| `known.candidate.independent` | The candidate classifies those tiles again without board context. `contextVsIndependent` counts the boards that context fixes or breaks. A model with a single output should return the same placements in both passes. |
+| `known.candidate.independent` | The candidate classifies those tiles again with its primary independent tile scores. `contextVsIndependent` compares them with the full board output, which includes both shared context and the conditional second network in 0.4. A single-output model should return the same placements in both passes. |
 | `rgbShadow` | A supplementary pass for models with native color support. It measures the candidate on the original RGB pixels after the paired grayscale runs. |
 
 For color-capable models the runner saves a separate `rgbShadow` read in each row that has color data. Both passes use the same decoded, resized image. The primary pass supplies only luminance to both readers. The extra pass retains the RGB channels for sampling, including for the direct classifier if bounds are available. The raw grayscale fixture has no color data and stays in the grayscale comparison only.
@@ -79,22 +79,39 @@ After verifying a full site run with the known-crop pass, use Python with the tr
 
 ```sh
 python scripts/vision/evaluation/intervals.py "$RUN/final"
+python scripts/vision/evaluation/intervals.py docs/vision/v4 | diff -u docs/vision/v4/intervals.json -
 ```
 
 This runs 10,000 paired bootstrap draws with a fixed seed. Each draw samples 4,096 ordinary and 2,048 busy pages with replacement. Both readers and the known-crop pass stay together on each sampled page. The two limits are the 2.5th and 97.5th percentiles of defined ratios. A draw with zero failures for both readers is excluded from that ratio and counted in `undefinedDraws`. If only the candidate is perfect, the ratio stays in the upper tail and counts toward `infiniteDraws`. A null limit means there were no defined draws or the percentile was unbounded. These intervals describe sampling variation for this renderer and machine. They cannot quantify how different a user's screenshots or hardware might be.
 
 ## Repeated chess positions
 
-A fresh rendering can still show a common opening. To check how the readers did on new placements, place the [training run’s](../../../packages/bettertile/training/colab.md) `training-tensors.json` alongside the results. Then run the following with the corresponding corpus directory.
+A fresh rendering can still show a common opening. Recompute the published overlap check from a checkout with Node 22.12 or newer. No training or downloads are needed. The file `training-labels.u8.gz` holds one byte per square in manifest order, including validation and excluding the independent sprites.
+
+```sh
+node scripts/vision/evaluation/positions.mjs docs/vision/v4 | diff -u docs/vision/v4/positions.json -
+```
+
+For a new run, place the [training run’s](../../../packages/bettertile/training/colab.md) `training-tensors.json` alongside the results. Pass the corresponding corpus directory and use `--save-labels` to include the compressed label archive.
 
 ```sh
 cp out/training/model/training-tensors.json "$RUN/final/"
-node scripts/vision/evaluation/positions.mjs "$RUN/final" out/training/data > "$RUN/final/positions.json"
+node scripts/vision/evaluation/positions.mjs "$RUN/final" out/training/data --save-labels > "$RUN/final/positions.json"
 ```
 
 The script checks the model hash, the training manifest digest stored inside the ONNX file and the individual label hashes. By default it reads the packaged model. If the benchmark used `--model`, pass that file as the third argument to `positions.mjs`. For a new training run, use the complete `train-reader.sh` recipe to record the digest.
 
 This diagnostic removes any primary screenshot with the same 64 labels as a training or validation board, seen from either side. It counts images and distinct placements separately. Single-sprite examples have no board position. The comparison concerns the 0.4 training corpus only.
+
+## Compressed 8-bit development images
+
+This diagnostic deliberately overrepresents tiny, blurred and recompressed pieces. It helped select training variants. It measures known crops in a single pass and stays outside the test counts. Each `errorIndices` entry is the index into the flattened label array. Board number is the integer quotient by 64. The remainder is the square index starting at bottom left.
+
+```sh
+node packages/bettertile/training/render-site-corpus.mjs "$RUN/val-bit" "$RUN/themes" 1024 \
+  --seed 3278802594 --busy 0.55 --rgb --transcode --focus 1 --focus-themes 8_bit
+node scripts/vision/evaluation/compressed.mjs "$RUN/baseline/packages/bettertile" "$RUN/val-bit" > "$RUN/compressed.json"
+```
 
 ## Replay the earlier renderer
 

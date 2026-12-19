@@ -11,7 +11,7 @@ A single extra, missing or misidentified piece can change the best move. The pri
 | Check | Question |
 | --- | --- |
 | 6,144 paired full pages | Can each reader locate and read the same board with the same grayscale pixels? |
-| Known bounds on those pages | How much comes from the trained weights alone? How much does shared board context help? |
+| Known bounds on those pages | How much comes from the trained weights alone? How does the full model compare with its primary tile scores? |
 | Color input | How does the 0.4 reader behave when it sees the original RGB channels? |
 | 1,536 separate-style pages | What happens on styles outside the full-board training pool? |
 | 155 regression boards and 25 controls | Does the reader handle earlier fixtures, printed diagrams and images without boards? |

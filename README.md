@@ -4,7 +4,9 @@
 
 Review a full game with Stockfish 19, or open **Position** to analyze a screenshot, FEN, PGN position, or manually arranged board. Game review, screenshot recognition, and PGN parsing run in browser workers.
 
-[![BetterTile labels each piece on a Chess.com board](docs/vision/chess-scan.gif)](docs/vision)
+[![BetterTile 0.3 mistakes a cursor on d5 for a pawn. BetterTile 0.4 reads the empty square correctly.](docs/vision/films/comparison.gif)](docs/vision/films/comparison.mp4)
+
+[Watch the 24-second comparison](docs/vision/films/comparison.mp4) · [Watch the 20-second vertical demo](docs/vision/films/scan.mp4)
 
 **BetterTile 0.4** read 6,136 of 6,144 rendered screenshots exactly in a paired grayscale test. Whole-board placement errors fell from 1,439 to 8. The median paired scan was 70.7× faster on an Apple M3, excluding image decoding and orientation.
 

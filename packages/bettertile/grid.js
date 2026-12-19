@@ -149,11 +149,13 @@ export function projectedGrid(image, minSide = 64) {
     }
   }
   if (!side) return null
-  let x0, y0, score = -1
-  for (let r = -1; r <= 1; r++) {
+  // A neighboring panel can supply several regularly spaced peaks. Search
+  // translations of up to half a board while keeping the fitted line spacing.
+  let x0, y0, score = -1, bestAlignment = -1
+  for (let r = -4; r <= 4; r++) {
     const y = rows.starts[side] + Math.round(side * r / 8)
     if (y < 0 || y + side > image.height) continue
-    for (let c = -1; c <= 1; c++) {
+    for (let c = -4; c <= 4; c++) {
       const x = cols.starts[side] + Math.round(side * c / 8)
       if (x < 0 || x + side > image.width) continue
       // Textures and coordinates can cover every sample at a fixed inset.
@@ -162,7 +164,15 @@ export function projectedGrid(image, minSide = 64) {
       const strongest = Math.max(near, far)
       // Weak signals need support from both probes or the original inset.
       const vote = strongest >= 1 ? strongest : Math.max((near + far) / 2, checker(image, x, y, side, 0.12))
-      if (vote > score) { x0 = x; y0 = y; score = vote }
+      // Favor a translation that works at both radii. Keep this bonus out
+      // of the detection threshold so a weak grid still gets a wider search.
+      const alignment = vote + 0.25 * Math.min(near, far)
+      if (alignment > bestAlignment) {
+        x0 = x
+        y0 = y
+        score = vote
+        bestAlignment = alignment
+      }
     }
   }
   const strength = Math.sqrt(best) * step / (8.6 * side)

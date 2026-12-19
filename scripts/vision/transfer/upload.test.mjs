@@ -1,0 +1,116 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import { withChrome } from './chrome.mjs'
+
+// Runs against the real file input, board, crop editor and detection overlay in an offline tab.
+async function exerciseUpload(startApp) {
+  const el = id => document.getElementById(id)
+  function check(ok, message) {
+    if (!ok) throw new Error(message)
+  }
+  let request, reply, copied
+  // The private pipe harness permits only data: resources, including local previews.
+  const previews = new Map()
+  URL.createObjectURL = file => previews.get(file.name)
+  window.Worker = class {
+    postMessage(scan) {
+      if (scan.type !== 'scan') return
+      request = scan
+      reply = data => this.onmessage({ data: { ...data, id: scan.id } })
+    }
+  }
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText(text) { copied = text } } })
+  startApp()
+
+  async function upload(name, height = 128) {
+    const canvas = document.createElement('canvas')
+    canvas.width = 128
+    canvas.height = height
+    previews.set(name, canvas.toDataURL())
+    const png = await new Promise(resolve => canvas.toBlob(resolve))
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([png], name, { type: 'image/png' }))
+    el('file-input').files = transfer.files
+    el('file-input').dispatchEvent(new Event('change'))
+    check(request?.file.name === name, 'Expected a scan of ' + name)
+  }
+  function succeed(placement, height = 128) {
+    reply({ type: 'result', result: {
+      placement, orientation: 'white', orientationUncertain: true, reliable: true, uncertain: [],
+      detection: {
+        placement, source: { width: 128, height }, bounds: { x: (128 - height) / 2, y: 0, width: height, height },
+        tiles: Array.from({ length: 64 }, () => ({ confidence: 1, uncertain: false })),
+      },
+    } })
+  }
+  function copyFen() {
+    copied = null
+    el('copy-fen').click()
+    return copied
+  }
+  function checkHeld() {
+    check(document.querySelector('[data-square="h8"]').dataset.piece === 'R', 'The previous board remains visible')
+    check(el('copy-fen').disabled && !copyFen(), 'Cannot copy the previous FEN during replacement')
+    check(el('rotate-import').hidden && el('flip-board').disabled, 'Previous orientation is locked')
+    check(el('analyze').disabled && el('detection').hidden, 'Previous analysis and overlay are unavailable')
+  }
+
+  await upload('original.png')
+  succeed('4k3/8/8/8/8/8/8/R3K3')
+  check(el('scan-message').textContent.includes('Correct orientation'), 'Prompt for an ambiguous bottom side')
+  el('rotate-import').click()
+  const previous = '3K3R/8/8/8/8/8/8/3k4 w - - 0 1'
+  check(copyFen() === previous, 'Manual orientation correction changes the FEN')
+
+  await upload('small.png', 79)
+  checkHeld()
+  reply({ type: 'error', message: 'Image too small' })
+  await el('source-thumbnail').decode()
+  checkHeld()
+  check(!el('scan-error').hidden && el('crop-button').disabled, 'A 79px source cannot be cropped')
+  el('remove-button').click()
+  check(copyFen() === previous && el('source-name').textContent === 'original.png', 'Dismissal restores the accepted scan')
+  check(document.querySelector('#chessboard .square').dataset.square === 'h1', 'Black remains at the bottom')
+  check(!el('rotate-import').hidden && !el('detection').hidden, 'Orientation correction and overlay return')
+
+  await upload('cancel.png')
+  el('remove-button').click()
+  reply({ type: 'error', message: 'Late failure' })
+  check(el('scan-error').hidden && copyFen() === previous, 'A late reply cannot undo cancellation')
+
+  await upload('replacement.png', 80)
+  reply({ type: 'error', message: 'Select the board' })
+  await el('source-thumbnail').decode()
+  el('crop-button').click()
+  check(el('scan-crop').disabled, 'Cannot submit while the crop image decodes')
+  await el('crop-image').decode()
+  el('scan-crop').click()
+  check(request.crop?.w * 128 === 80 && request.crop.h === 1, 'An 80px source submits an 80px square')
+  succeed('4k3/8/8/8/8/8/4P3/4K3', 80)
+  check(copyFen() === '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'A successful rescan commits the replacement')
+  check(el('scan-error').hidden && !el('analyze').disabled, 'The replacement can be analyzed')
+}
+
+test('upload recovery preserves a corrected position until a replacement succeeds', {
+  skip: !process.env.CHROME_BIN && 'Set CHROME_BIN to run the offline upload test',
+}, async t => {
+  const folder = await mkdtemp(join(tmpdir(), 'chess-upload-'))
+  t.after(() => rm(folder, { recursive: true, force: true, maxRetries: 4 }))
+  const root = fileURLToPath(new URL('../../../', import.meta.url))
+  const html = await readFile(join(root, 'public/legacy.html'), 'utf8')
+  const { outputFiles } = await build({
+    entryPoints: [join(root, 'src/main.ts')], bundle: true, write: false,
+    define: { 'location.origin': '"https://offline.invalid"' },
+  })
+  await withChrome(folder, async (page, frameId) => {
+    await page('Page.setDocumentContent', { frameId, html: html.slice(html.indexOf('<body>'), html.lastIndexOf('<script')) })
+    const { exceptionDetails } = await page('Runtime.evaluate', {
+      expression: '(' + exerciseUpload.toString() + ')(() => {' + outputFiles[0].text + '})', awaitPromise: true,
+    })
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+  })
+})

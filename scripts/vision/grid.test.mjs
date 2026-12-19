@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import { extractTiles, findBoards, LABELS, readBoard, readRegion, rgbaToGray, UNCERTAIN_BELOW } from '@advayc/bettertile'
 import { sampleTiles, smoothTiles } from '../../packages/bettertile/board.js'
 import { projectedGrid } from '../../packages/bettertile/grid.js'
+import { boardTextures, pieceThemes, randomFromSeed, renderPage } from '../../packages/bettertile/training/site-boards.mjs'
+import sharp from 'sharp'
 
 function checker({ width = 890, height = 651, side = 444, x = 137, y = 116, inverted = false } = {}) {
   const data = new Float32Array(width * height).fill(29)
@@ -43,6 +45,29 @@ test('the projected grid works at all four image edges and passes ambiguous imag
     if (Math.floor(y / 56) % 2) image.data.fill(210, y * image.width, (y + 1) * image.width)
   }
   assert.equal(projectedGrid(image), null)
+})
+
+test('compressed screenshots with aligned sidebars retain all eight files', async () => {
+  const textures = boardTextures()
+  for (const [theme, seed, scale, busy] of [
+    ['space', 962659438, 0.8, true],
+    ['newspaper', 963680987, 0.85, undefined],
+  ]) {
+    const themes = pieceThemes(null).filter(t => t.name === theme)
+    const { image, bounds } = await renderPage(randomFromSeed(seed), { textures, themes, busy })
+    const page = sharp(image).flatten({ background: '#fff' }).toColourspace('srgb')
+    const { width, height } = await page.metadata()
+    page.resize(Math.round(width * scale), Math.round(height * scale))
+    const compressed = busy ? await page.blur(0.7).jpeg({ quality: 45 }).toBuffer()
+      : await page.linear(0.64, 39).png().toBuffer()
+    const { data, info } = await sharp(compressed).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    const result = projectedGrid(rgbaToGray(data, info.width, info.height))
+    assert.ok(result, theme)
+    for (const [edge, original] of Object.entries(bounds)) {
+      const ratio = edge.startsWith('x') ? info.width / width : info.height / height
+      assert.ok(Math.abs(result[edge] - original * ratio) < 3, theme + ' ' + edge)
+    }
+  }
 })
 
 test('sparse resampling matches the full tensor even for clamped, repeated and out-of-order tiles', () => {

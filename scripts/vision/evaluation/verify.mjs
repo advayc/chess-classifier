@@ -19,6 +19,10 @@ assert.equal(run.environment.wasmThreads, 1)
 assert.equal(run.primaryInput, 'grayscale')
 assert.equal(run.baseline.version, '0.3.0')
 assert.equal(run.baseline.sha256, '38ce0f8aa72ab0cc018638892e5788b4ecd568936311d217a08cf2817326732a')
+if (run.schemaVersion >= 3) {
+  assert.equal(run.baseline.uncertainBelow, 0.7)
+  assert.ok(run.candidate.uncertainBelow > 0 && run.candidate.uncertainBelow < 1)
+}
 
 // Rebuild the input plan independently of the renderer. A plausible aggregate
 // alone cannot distinguish an omitted hard group from the intended workload.
@@ -49,7 +53,7 @@ assert.equal(history.filter(r => r.expected).length, regression ? 155 : 0)
 assert.equal(history.filter(r => !r.expected).length, regression ? 25 : 0)
 
 const rotate = (placement, side) => side === 'black' ? [...placement].reverse().join('') : placement
-function checkRead(row, scan) {
+function checkRead(row, scan, cutoff) {
   assert.equal(scan.missed, row.seed === undefined ? !scan.plausible : !scan.placement, row.id)
   if (!scan.placement) {
     assert.equal(scan.reliable, false, row.id)
@@ -66,7 +70,7 @@ function checkRead(row, scan) {
     for (const [i, p] of scan.confidences.entries()) {
       assert.ok(p >= 0 && p <= 1, row.id)
       // The archived scores are rounded to four decimal places, the cutoff uses the full score.
-      if (p !== 0.7) assert.equal(scan.uncertain.includes(i), p < 0.7, row.id)
+      if (p !== cutoff) assert.equal(scan.uncertain.includes(i), p < cutoff, row.id)
     }
   }
 }
@@ -80,7 +84,8 @@ for (const [i, row] of rows.entries()) {
   assert.equal(Boolean(row.rgbShadow), rgb, row.id)
   for (const key of rgb ? ['baseline', 'candidate', 'rgbShadow'] : ['baseline', 'candidate']) {
     const scan = row[key]
-    if (row.expected) checkRead(row, scan)
+    const reader = key === 'baseline' ? run.baseline : run.candidate
+    if (row.expected) checkRead(row, scan, reader.uncertainBelow ?? 0.7)
     assert.equal(Boolean(scan.known), Boolean(run.knownBounds && row.expected?.bounds), row.id)
     assert.equal(Boolean(scan.known?.independent), Boolean(run.schemaVersion >= 2 && scan.known && key !== 'baseline'), row.id)
     for (const result of [scan, scan.known, scan.known?.independent].filter(Boolean)) {

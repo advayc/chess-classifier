@@ -36,8 +36,10 @@ export async function loadEngine(baseline, model) {
   }
   const load = file => import(pathToFileURL(join(dir, file)))
   const { startClassifier } = await load('runtime.js')
+  const detector = await load('detect.js')
+  metadata.uncertainBelow = detector.UNCERTAIN_BELOW
   return {
-    ...await load('detect.js'), ...await load('board.js'), metadata,
+    ...detector, ...await load('board.js'), metadata,
     start: () => startClassifier(ort, bytes),
   }
 }

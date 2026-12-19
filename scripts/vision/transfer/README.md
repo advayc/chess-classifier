@@ -34,6 +34,19 @@ node scripts/vision/transfer/worker.mjs --input out/browser-full --cohort
 
 The check verifies the plan, screenshot hashes, model, bundled worker and WASM assets. Isolated headless Chrome loads only those files over loopback. The worker receives uncropped files and uses its own `createImageBitmap`, 1,600-pixel canvas limit and native color path when available. The separate `worker.json` records per-image reads, missed boards, square errors and reliable mistakes before and after orientation. A missing board counts as a failure. A broken runtime aborts the check. This measures browser accuracy only. Keep it separate from Node scan timings and the original-size Sharp comparison below.
 
+### Paired browser timing
+
+After preparing assets, use the original transfer captures and the same baseline directory. Keep commit `9378774` available locally. The runner builds its original browser worker against the verified 0.3 package and checks the current worker against the packaged candidate. Only the explicit `--cohort` command runs all 156 pairs and requires version 0.4.
+
+```sh
+node scripts/vision/transfer/pair-worker.mjs --baseline out/base/packages/bettertile --input out/browser-dev
+node scripts/vision/transfer/pair-worker.mjs --baseline out/base/packages/bettertile --input out/browser-full --cohort
+```
+
+One Chrome session warms both workers with the first four images, then scans every file again with fresh image IDs. Both workers receive the same uncropped file, one at a time, alternating who goes first. Timing runs from posting the scan through its final reply, including decoding, resizing, inference, orientation and messaging. It excludes file preparation, worker and model startup, UI and Stockfish.
+
+`worker-paired.json` keeps misses in both accuracy and latency. It includes per-image results, p50 and p95 times and the median of the per-image 0.3-to-candidate time ratios. This browser measurement is separate from the paired grayscale Node benchmark and the smaller JPEG check.
+
 ### Smaller JPEGs
 
 Use `--compressed` for a supplemental accuracy check on the current app worker. It reuses the same verified captures, with no timing or comparison against an older reader.

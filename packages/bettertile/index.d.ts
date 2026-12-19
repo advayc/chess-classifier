@@ -58,4 +58,8 @@ export function readRegion(
   image: GrayImage,
   classifier: TileClassifier,
   options?: { cropped?: boolean; limit?: number; onCandidate?: (bounds: BoardCandidate) => void },
-): Promise<(BoardRead & { viaCrop?: boolean }) | null>
+): Promise<(BoardRead & {
+  viaCrop?: boolean
+  /** Incomplete manual crop. The estimated bounds may extend outside the image. Check all edge squares. */
+  clipped?: boolean
+}) | null>

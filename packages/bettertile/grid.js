@@ -1,20 +1,20 @@
 // A well-aligned screenshot has seven long, evenly spaced edges along each axis.
 // Project clipped gradients onto x and y. Clipping limits the influence of text,
 // piece outlines and the edge of a panel next to a low-contrast board.
-function profiles({ data, width, height }) {
+function profiles({ data, width, height }, cap = 32) {
   const step = Math.max(1, Math.floor(Math.min(width, height) / 96))
   const xs = new Float32Array(width), ys = new Float32Array(height)
   for (let y = 0; y < height; y += step) {
     const row = y * width
     for (let x = 1; x < width; x++) {
-      xs[x] += Math.min(32, Math.abs(data[row + x] - data[row + x - 1]))
+      xs[x] += Math.min(cap, Math.abs(data[row + x] - data[row + x - 1]))
     }
   }
   for (let y = 1; y < height; y++) {
     const row = y * width
     let sum = 0
     for (let x = 0; x < width; x += step) {
-      sum += Math.min(32, Math.abs(data[row + x] - data[row + x - width]))
+      sum += Math.min(cap, Math.abs(data[row + x] - data[row + x - width]))
     }
     ys[y] = sum
   }
@@ -24,7 +24,7 @@ function profiles({ data, width, height }) {
 // Fit the first and last inner lines to pairs of peaks, then score all seven.
 // Round each grid edge independently, as the board can span a fractional
 // number of pixels per square. Retain the best offset for every candidate size.
-function fit(profile, min, max, step) {
+function fit(profile, min, max, step, cropped = false) {
   const peaks = []
   for (let i = 1; i < profile.length - 1; i++) {
     if (profile[i] > profile[i - 1] && profile[i] >= profile[i + 1]) peaks.push(i)
@@ -40,12 +40,19 @@ function fit(profile, min, max, step) {
       if (length > max + 2) break
       for (let size = Math.max(min, length - 2); size <= Math.min(max, length + 2); size++) {
         const start = top[i] - Math.round(size / 8)
-        if (start < 0 || start + size > profile.length) continue
+        // Even in a manual crop, all seven interior lines must be visible.
+        const slack = cropped ? size * 3 / 32 : 0
+        if (start < -slack || start + size > profile.length + slack) continue
+        // Do not move an intact grid by a whole file or rank to explain a margin.
+        if (cropped && (start > size / 32 || start + size < profile.length - size / 32)) continue
         let sum = 0
         for (let line = 1; line <= 7; line++) sum += profile[start + Math.round(size * line / 8)]
-        const before = start === 0 ? 24 * size / step : profile[start]
-        const after = start + size === profile.length ? 24 * size / step : profile[start + size]
-        const score = sum + 0.8 * (before + after)
+        let score = sum
+        if (!cropped) {
+          const before = start === 0 ? 24 * size / step : profile[start]
+          const after = start + size === profile.length ? 24 * size / step : profile[start + size]
+          score += 0.8 * (before + after)
+        }
         if (score > scores[size]) {
           scores[size] = score
           starts[size] = start
@@ -58,17 +65,17 @@ function fit(profile, min, max, step) {
 
 // A strong frame line can displace an otherwise perfect fit by one square.
 // Compare translations using four samples per cell, away from the pieces.
-function checker(image, x, y, size, inset) {
+function checker(image, x, y, size, inset, cells = 8) {
   const { data, width } = image
-  const step = size / 8, offset = step * inset
+  const step = size / cells, offset = step * inset
   let vote = 0, contrast = 0
   const previous = new Float32Array(8)
   const borders = [0, 0, 0, 0]
-  for (let row = 0; row < 8; row++) {
+  for (let row = 0; row < cells; row++) {
     const top = Math.floor(y + row * step + offset) * width
     const bottom = Math.floor(y + (row + 1) * step - offset) * width
     let last = 0
-    for (let col = 0; col < 8; col++) {
+    for (let col = 0; col < cells; col++) {
       const left = Math.floor(x + col * step + offset)
       const right = Math.floor(x + (col + 1) * step - offset)
       const value = (data[top + left] + data[top + right] + data[bottom + left] + data[bottom + right]) / 4
@@ -77,19 +84,25 @@ function checker(image, x, y, size, inset) {
         const d = sign * (value - previous[col])
         vote += d > 3 ? 1 : d < -3 ? -1 : 0
         contrast += d
-        if ((col === 0 || col === 7) && Math.abs(d) > 3) borders[col === 0 ? 0 : 1]++
+        if ((col === 0 || col === cells - 1) && Math.abs(d) > 3) borders[col === 0 ? 0 : 1]++
       }
       if (col) {
         const d = sign * (value - last)
         vote += d > 3 ? 1 : d < -3 ? -1 : 0
         contrast += d
-        if ((row === 0 || row === 7) && Math.abs(d) > 3) borders[row === 0 ? 2 : 3]++
+        if ((row === 0 || row === cells - 1) && Math.abs(d) > 3) borders[row === 0 ? 2 : 3]++
       }
       previous[col] = last = value
     }
   }
   // A missing rank or file usually leaves a flat band of page background.
-  return Math.abs(vote + contrast / 160) / 112 - (Math.min(...borders) < 4 ? 0.4 : 0)
+  return Math.abs(vote + contrast / 160) / (2 * cells * (cells - 1)) - (Math.min(...borders) < 4 ? 0.4 : 0)
+}
+
+// Check a fallback square against the same grid evidence as the finder.
+export function alignedGrid(image, { x0, y0, x1, y1 }) {
+  const side = x1 - x0
+  return side === y1 - y0 && [0.08, 0.12, 0.16].some(inset => checker(image, x0, y0, side, inset) >= 0.85)
 }
 
 // Grid lines alternate in contrast down a file and across a rank.
@@ -165,15 +178,9 @@ function alignGrid(image, startX, startY, side, refined = false) {
   return { x0, y0, score }
 }
 
-export function projectedGrid(image, minSide = 64) {
-  const max = Math.min(image.width, image.height)
-  // Small thumbnails leave much more room for unrelated lines to line up.
-  // Only accept them when both frame contrast and checker agreement are strong.
-  const regular = Math.ceil(max * 0.45)
-  const min = Math.max(80, Math.ceil(minSide), Math.min(regular, Math.max(160, Math.ceil(max * 0.30))))
-  if (max < min) return null
-  const { xs, ys, step } = profiles(image)
-  const cols = fit(xs, min, max, step), rows = fit(ys, min, max, step)
+function strongestGrid(image, min, max, cropped = false) {
+  const { xs, ys, step } = profiles(image, cropped ? 16 : 32)
+  const cols = fit(xs, min, max, step, cropped), rows = fit(ys, min, max, step, cropped)
   let best = 0, side = 0
   for (let size = min; size <= max; size++) {
     const score = cols.scores[size] * rows.scores[size]
@@ -184,8 +191,37 @@ export function projectedGrid(image, minSide = 64) {
   }
   if (!side) return null
   const strength = Math.sqrt(best) * step / (8.6 * side)
-  if (strength < 10) return null
-  let { x0, y0, score } = alignGrid(image, cols.starts[side], rows.starts[side], side)
+  return { side, strength, x: cols.starts[side], y: rows.starts[side] }
+}
+
+// For a clipped manual selection, fit all seven visible edges on both
+// axes. Verify the central six ranks and files independently of the rim.
+export function clippedGrid(image) {
+  const { width, height } = image
+  const min = Math.max(64, Math.ceil(Math.max(width, height) * 0.94))
+  const max = Math.floor(Math.min(width, height) * 1.2)
+  if (min > max) return null
+  const match = strongestGrid(image, min, max, true)
+  if (!match) return null
+  const { side, x, y } = match
+  if (x >= 0 && y >= 0 && x + side <= width && y + side <= height) return null
+  const step = side / 8
+  const support = inset => checker(image, x + step, y + step, 6 * step, inset, 6)
+  if (Math.max(support(0.08), support(0.16)) < 0.85) return null
+  return { x0: x, y0: y, x1: x + side, y1: y + side }
+}
+
+export function projectedGrid(image, minSide = 64) {
+  const max = Math.min(image.width, image.height)
+  // Small thumbnails leave much more room for unrelated lines to line up.
+  // Only accept them when both frame contrast and checker agreement are strong.
+  const regular = Math.ceil(max * 0.45)
+  const min = Math.max(80, Math.ceil(minSide), Math.min(regular, Math.max(160, Math.ceil(max * 0.30))))
+  if (max < min) return null
+  const match = strongestGrid(image, min, max)
+  if (!match || match.strength < 10) return null
+  const { side, strength, x, y } = match
+  let { x0, y0, score } = alignGrid(image, x, y, side)
   if (x0 === undefined) return null
   // Busy gutters and repeated piece outlines can pull a weak peak slightly
   // off the board. Require independent evidence along both sets of lines.

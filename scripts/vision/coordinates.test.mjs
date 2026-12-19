@@ -80,13 +80,21 @@ test('an endgame can use the screenshot, while clear pawn direction stays author
   assert.deepEqual(orientPlacement(endgame, { image, bounds }), {
     placement: '6k1/8/8/3R4/8/8/8/7K', orientation: 'black',
   })
-  const pawns = 'K7/2pp4/8/8/4R3/8/4PP2/1k6'
-  assert.equal(orientPlacement(pawns, { image, bounds }).orientation, 'white')
+  const pawns = 'K7/2ppp3/8/8/4R3/8/4PPP1/1k6'
+  assert.deepEqual(orientPlacement(pawns, { image, bounds }), {
+    placement: pawns, orientation: 'white', orientationUncertain: true,
+  })
+  const race = '3K4/8/pp6/8/8/6PP/8/3k4'
+  assert.equal(orientPlacement(race).orientation, 'white')
+  assert.deepEqual(orientPlacement(race, { image, bounds }), {
+    placement: '4k3/8/PP6/8/8/6pp/8/4K3', orientation: 'black',
+  })
   data.fill(127)
   assert.deepEqual(orientPlacement(endgame, { image, bounds }), {
     placement: endgame, orientation: 'white', orientationUncertain: true,
   })
   assert.equal(orientPlacement(pawns, { image, bounds }).orientationUncertain, undefined)
+  assert.equal(orientPlacement(race, { image, bounds }).orientationUncertain, true)
   const weak = orientPlacement('8/3P4/8/4K3/2k5/8/1p6/8', { image, bounds })
   assert.equal(weak.orientation, 'black')
   assert.equal(weak.orientationUncertain, true)

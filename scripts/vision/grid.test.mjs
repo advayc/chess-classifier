@@ -168,6 +168,23 @@ test('a stable board needs one pass, and only the uncertain square gets four ext
   }
 })
 
+test('a dimmed region can hide grid corners while leaving every predicted piece clear', async () => {
+  const width = 256
+  const data = Float32Array.from({ length: width * width }, (_, i) => {
+    const col = Math.floor(i % width / 32), row = Math.floor(i / width / 32)
+    if (col < 6 && row < 5) return 128
+    return (col + row) % 2 ? 134 : 122
+  })
+  const image = { data, width, height: width }
+  assert.equal(projectedGrid(image), null)
+  const labels = Array(64).fill('1')
+  labels[4] = 'K'
+  labels[62] = 'k'
+  const result = await readRegion(image, { predict: async () => predictions(labels) }, { limit: 2 })
+  assert.equal(result?.placement, '6k1/8/8/8/8/8/8/4K3')
+  assert.equal(result.reliable, true)
+})
+
 test('supplemental views reuse the unshifted grid as context and remain private to the reader', async () => {
   let grid
   const cards = Array(64).fill('1')
@@ -233,15 +250,44 @@ test('an exact user crop preserves the shifted correction and its instability wa
   }
 })
 
-test('automatic crop guesses never repeat a region already evaluated', async () => {
-  const image = checker({ x: 0, y: 0, width: 320, height: 320, side: 320 })
+test('a padded manual crop cannot erase a shifted-view warning on a verified grid', async () => {
+  const image = checker({ x: 3, y: 3, width: 262, height: 262, side: 256 })
   const attempts = []
   const read = await readRegion(image, {
-    predict: async () => predictions(Array(64).fill('1')),
-  }, { limit: 0, onCandidate: bounds => attempts.push(JSON.stringify(bounds)) })
-  assert.equal(read, null)
-  assert.ok(attempts.length > 1)
-  assert.equal(attempts.length, new Set(attempts).size)
+    async predict(input, { board }) {
+      const labels = Array(input.length / 1024).fill('1')
+      if (!board) return predictions(labels)
+      labels[4] = 'K'
+      labels[60] = 'k'
+      labels[12] = 'P'
+      const scores = predictions(labels)
+      if (attempts.at(-1).x0 === 3) {
+        scores[12 * LABELS.length + LABELS.indexOf('P')] = 0.91
+        scores[12 * LABELS.length] = 0.09
+      }
+      return scores
+    },
+  }, { cropped: true, onCandidate: bounds => attempts.push(bounds) })
+  assert.equal(attempts.length, 1)
+  assert.equal(read.placement, '4k3/8/8/8/8/8/8/4K3')
+  assert.equal(read.reliable, false)
+  assert.equal(read.confidences[12], 0.5)
+})
+
+test('automatic crop guesses never repeat a region already evaluated', async () => {
+  for (const margin of [0, 32]) {
+    const image = checker({ x: margin, y: margin, width: 320, height: 320, side: 320 - 2 * margin })
+    const attempts = []
+    const read = await readRegion(image, {
+      predict: async () => predictions(Array(64).fill('1')),
+    }, { limit: 0, onCandidate: bounds => attempts.push(JSON.stringify(bounds)) })
+    assert.equal(read, null)
+    // An aligned empty checkerboard needs no inset guesses. With padding,
+    // try the inset that actually has alternating squares.
+    if (margin) assert.ok(attempts.length > 1)
+    else assert.equal(attempts.length, 1)
+    assert.equal(attempts.length, new Set(attempts).size)
+  }
 })
 
 test('a stronger empty grid cannot obscure a second playable board or mutate the screenshot', async () => {
@@ -273,6 +319,61 @@ test('a stronger empty grid cannot obscure a second playable board or mutate the
   assert.equal(read.reliable, true)
   assert.deepEqual(image.data, copy)
   assert.equal(await readRegion(image, classifier, { limit: 1 }), null)
+  // If one king is obscured, show the other grid for manual correction.
+  const partial = await readRegion(image, {
+    async predict(tiles) {
+      const labels = Array(64).fill('1')
+      if (tiles[0] > 0.5 && tiles[0] < 0.7) {
+        labels[4] = 'K'
+        labels[9] = 'P'
+        labels[50] = 'p'
+      }
+      return predictions(labels)
+    },
+  })
+  assert.equal(partial?.corners.x0, 450)
+  assert.equal(partial.placement, '8/2p5/8/8/8/8/1P6/4K3')
+  assert.equal(partial.reliable, false)
+})
+
+test('high confidence in empty cells cannot support a pair of uncertain kings', async () => {
+  const image = checker({ x: 0, y: 0, side: 320, width: 320, height: 320 })
+  const classifier = {
+    async predict(tiles, options) {
+      const labels = Array(tiles.length / 1024).fill('1')
+      const kings = options.board ? [4, 60] : labels.map((_, i) => i)
+      for (const [j, index] of kings.entries()) labels[index] = j % 2 ? 'k' : 'K'
+      const result = predictions(labels)
+      for (const tile of kings) {
+        result[tile * LABELS.length + LABELS.indexOf(labels[tile])] = 0.55
+        result[tile * LABELS.length] = 0.45
+      }
+      return result
+    },
+  }
+  for (const cropped of [true, false]) assert.equal(await readRegion(image, classifier, { cropped }), null)
+})
+
+test('a cropped grid with missing edges preserves its interior and flags every exposed square', async () => {
+  const full = checker({ width: 384, height: 384, x: 0, y: 0, side: 384 })
+  for (const [left, top, width, height] of [[24, 24, 336, 336], [19, 28, 342, 340], [0, 0, 359, 384]]) {
+    const data = Float32Array.from({ length: width * height }, (_, i) =>
+      full.data[(Math.floor(i / width) + top) * full.width + i % width + left])
+    const labels = Array(64).fill('1')
+    labels[26] = 'K'
+    labels[54] = 'k'
+    const result = await readRegion({ width, height, data }, { predict: async () => predictions(labels) }, { cropped: true })
+    assert.ok(result?.clipped)
+    assert.equal(result.viaCrop, true)
+    assert.equal(result.reliable, false)
+    assert.equal(result.placement, '8/6k1/8/8/2K5/8/8/8')
+    assert.deepEqual(result.corners, { x0: -left || 0, y0: -top || 0, x1: 384 - left, y1: 384 - top })
+    for (const [i, score] of result.confidences.entries()) {
+      assert.equal(score < UNCERTAIN_BELOW, i < 8 || i >= 56 || i % 8 === 0 || i % 8 === 7)
+    }
+    assert.equal(result.minConfidence, Math.min(...result.confidences))
+    assert.equal(result.meanConfidence, result.confidences.reduce((a, b) => a + b, 0) / 64)
+  }
 })
 
 test('a small grid in a larger image needs enough contrast to outrank page furniture', () => {

@@ -72,7 +72,7 @@ After verifying a full site run with the known-crop pass, use Python with the tr
 python scripts/vision/evaluation/intervals.py "$RUN/final"
 ```
 
-This runs 10,000 paired bootstrap draws with a fixed seed. Each draw samples 4,096 ordinary and 2,048 busy pages with replacement. Both readers and the known-crop pass stay together on each sampled page. The two limits are the 2.5th and 97.5th percentiles. A null value means an undefined or unbounded ratio. These intervals describe sampling variation for this renderer and machine. They cannot quantify how different a user's screenshots or hardware might be.
+This runs 10,000 paired bootstrap draws with a fixed seed. Each draw samples 4,096 ordinary and 2,048 busy pages with replacement. Both readers and the known-crop pass stay together on each sampled page. The two limits are the 2.5th and 97.5th percentiles of defined ratios. A draw with zero failures for both readers is excluded from that ratio and counted in `undefinedDraws`. If only the candidate is perfect, the ratio stays in the upper tail and counts toward `infiniteDraws`. A null limit means there were no defined draws or the percentile was unbounded. These intervals describe sampling variation for this renderer and machine. They cannot quantify how different a user's screenshots or hardware might be.
 
 ## Repeated chess positions
 

@@ -49,7 +49,6 @@ def bootstrap(groups, seed=10047, draws=10000):
         n = min(64, draws - start)
         batch = [g[rng.integers(len(g), size=(n, len(g)))] for g in groups]
         samples[start:start + n] = statistics(np.concatenate(batch, axis=1))
-    low, high = np.quantile(samples, [0.025, 0.975], axis=0, method="inverted_cdf")
 
     def rounded(value):
         # Match Number.toFixed(4) in metrics.mjs, including exact half steps.
@@ -59,10 +58,18 @@ def bootstrap(groups, seed=10047, draws=10000):
 
     result = {"seed": seed, "draws": draws}
     for i, name in enumerate(["errorReductionFactor", "medianSpeedup", "knownCropErrorReductionFactor"]):
+        # A 0/0 draw has no defined ratio. It must not erase the interval
+        # for every other draw. Keep positive/zero ratios in the upper tail.
+        values = samples[:, i]
+        defined = values[~np.isnan(values)]
+        low, high = (np.quantile(defined, [0.025, 0.975], method="inverted_cdf")
+                     if defined.size else (np.nan, np.nan))
         result[name] = {
             "point": rounded(point[i]),
-            "lower95": rounded(low[i]),
-            "upper95": rounded(high[i]),
+            "lower95": rounded(low),
+            "upper95": rounded(high),
+            "undefinedDraws": draws - len(defined),
+            "infiniteDraws": int(np.isinf(defined).sum()),
         }
     return result
 

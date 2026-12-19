@@ -8,7 +8,7 @@
 // the CNN to read the best few candidates and keeps the plausible one it is most sure about.
 import { decodeBoard, LABELS, sampleTiles, smoothTiles, TILE_SIZE } from './board.js'
 import { coordinateOrientation } from './coordinates.js'
-import { projectedGrid } from './grid.js'
+import { alignedGrid, clippedGrid, projectedGrid } from './grid.js'
 
 // Squares whose confidence is below this are flagged for the user to check.
 export const UNCERTAIN_BELOW = 0.7
@@ -403,8 +403,8 @@ function backRankHint(placement, rows) {
  * Pawns only move forward, so White's pawns sit on lower ranks than Black's in a normal position.
  * If they sit higher on screen, rotate 180 degrees. On sparse or ambiguous boards,
  * an optional screenshot lets printed rank and file labels settle the orientation.
- * In image-assisted mode, orientationUncertain flags a weak pawn cue
- * without a reliable reading of both sets of printed labels.
+ * In image-assisted mode, orientationUncertain flags a weak pawn cue without
+ * reliable coordinates, or disagreement between two strong cues.
  */
 export function orientPlacement(placement, { image, bounds } = {}) {
   const rows = placement.split('/').map(rank => rank.replace(/\d/g, digit => '.'.repeat(Number(digit))))
@@ -420,12 +420,15 @@ export function orientPlacement(placement, { image, bounds } = {}) {
   })
   // Screen rows grow downward: White at the bottom means White's mean row is the larger one.
   const gap = seen.P && seen.p ? total.P / seen.P - total.p / seen.p : 0
-  const ambiguous = Math.min(seen.P, seen.p) < 2 || Math.abs(gap) < 1.5
-  const assisted = ambiguous && image && bounds
-  const hint = assisted ? coordinateOrientation(sampleTiles(image, bounds)) : null
-  const warning = assisted && !hint ? { orientationUncertain: true } : {}
-  const fallback = assisted && !hint && seen.P && seen.p ? backRankHint(placement, rows) : null
+  // Two passed pawns can both be closer to promotion than to their
+  // starting rank. Printed coordinates are a better cue in pawn races.
+  const ambiguous = Math.min(seen.P, seen.p) <= 2 || Math.abs(gap) < 1.5
+  const assisted = image && bounds
+  const printed = assisted ? coordinateOrientation(sampleTiles(image, bounds)) : null
+  const hint = ambiguous ? printed : null
+  const fallback = assisted && ambiguous && !hint && seen.P && seen.p ? backRankHint(placement, rows) : null
   const side = hint ?? fallback ?? (gap < 0 ? 'black' : 'white')
+  const warning = assisted && (printed ? printed !== side : ambiguous) ? { orientationUncertain: true } : {}
   if (side === 'white') return { placement, orientation: 'white', ...warning }
   const rotated = rows.slice().reverse().map(rank => [...rank].reverse().join('')).join('/')
     .replace(/\.+/g, run => String(run.length))
@@ -483,7 +486,7 @@ export async function readBoard(image, classifier, { limit = 6, onCandidate } = 
       if (next) {
         onCandidate?.(next)
         const candidate = await readCandidate(image, classifier, next)
-        if (candidate.plausible) best = candidate
+        if (candidate.plausible || (candidate.gridScore >= 1.2 && supportedPieces(candidate))) best = candidate
       }
     }
   }
@@ -559,6 +562,36 @@ async function recheck(image, classifier, best, indices, tiles) {
   }
 }
 
+// Empty squares can dominate the board mean. Require a stable reading
+// on at least one in three occupied cells, even on a sparse board.
+function supportedPieces(scan) {
+  if (!scan) return false
+  let pieces = 0, supported = 0
+  for (let tile = 0; tile < 64; tile++) {
+    if (argmax(scan.probabilities, tile * LABELS.length) === 0) continue
+    pieces++
+    if (scan.confidences[tile] >= UNCERTAIN_BELOW) supported++
+  }
+  return pieces > 0 && supported * 3 >= pieces
+}
+
+function markCropForReview(scan, clipped) {
+  for (let tile = 0; tile < 64; tile++) {
+    const edge = tile < 8 || tile >= 56 || tile % 8 === 0 || tile % 8 === 7
+    if (clipped ? edge : argmax(scan.probabilities, tile * LABELS.length)) {
+      scan.confidences[tile] = Math.min(scan.confidences[tile], UNSTABLE)
+    }
+  }
+  // A fitted six-by-six pattern alone does not imply a chess position.
+  // Allow clipped corner pieces if the rest of the board is clear.
+  if (clipped && !supportedPieces(scan) && scan.confidences.filter(c => c < UNCERTAIN_BELOW).length > 32) {
+    return null
+  }
+  scan.minConfidence = Math.min(...scan.confidences)
+  scan.meanConfidence = scan.confidences.reduce((a, b) => a + b, 0) / 64
+  return { ...scan, clipped, viaCrop: true, reliable: false, plausible: false }
+}
+
 function autoGuesses(image) {
   const { width, height } = image
   const side = Math.min(width, height)
@@ -580,44 +613,67 @@ function autoGuesses(image) {
 }
 
 // Try the whole frame, the inscribed square and a few insets when the grid is weak.
-// Use the same shifted-view checks on replacements as on the original scan. In particular,
-// a manual crop must never undo a warning by rerunning the identical bounds without rechecks.
+// Once a grid is verified, keep its shifted-view corrections and warnings. A
+// few extra pixels of padding in a manual selection can hide a faint piece.
 export async function readRegion(image, classifier, { cropped = false, limit, onCandidate } = {}) {
-  let scan = await readBoard(image, classifier, { limit, onCandidate })
-  if (scan?.reliable) return scan
+  const first = await readBoard(image, classifier, { limit, onCandidate })
+  const verified = read => read && (read.gridScore >= 1.2 || alignedGrid(image, read.corners))
+  // The multi-window finder checks grid agreement independently. Dimming
+  // or arrows can obscure the sampled corners even on a complete read.
+  if (!cropped && first?.reliable && first.minConfidence >= RECHECK_BELOW) return first
+  if (verified(first)) return supportedPieces(first) ? first : null
+  let scan = null
   const key = ({ x0, y0, x1, y1 }) => [x0, y0, x1, y1].join(',')
-  const tried = new Set(scan ? [key(scan.corners)] : [])
+  const tried = new Set()
   const consider = async (corners, viaCrop = false) => {
     const id = key(corners)
     if (tried.has(id)) return
     tried.add(id)
-    onCandidate?.(corners)
-    const raw = await readCandidate(image, classifier, corners)
-    // Do not spend extra passes on automatic guesses that have no playable position.
-    if (!viaCrop && !bothKings(raw.placement)) return
-    const candidate = await finishCandidate(image, classifier, raw)
+    // Only allow gridless insets when a manual selection already shows pieces.
+    const aligned = alignedGrid(image, corners)
+    if (!viaCrop && !aligned && !(cropped && supportedPieces(scan))) return
+    let candidate
+    if (first && key(first.corners) === id) {
+      candidate = first
+    } else {
+      onCandidate?.({ ...corners, score: 0 })
+      const raw = await readCandidate(image, classifier, corners)
+      // Avoid shifted rechecks on weak guesses with no plausible game.
+      if (!viaCrop && !bothKings(raw.placement) &&
+          !(aligned && raw.minConfidence >= UNCERTAIN_BELOW && supportedPieces(raw))) return
+      candidate = await finishCandidate(image, classifier, raw)
+    }
+    if (!viaCrop && !aligned && candidate.minConfidence < RECHECK_BELOW) return
     if (viaCrop) candidate.viaCrop = true
     if (!scan) { scan = candidate; return }
-    const haveKings = bothKings(scan.placement)
-    const weakGrid = (scan.gridScore ?? 0) < 1.2
-    if (!bothKings(candidate.placement)) return
-    if ((!haveKings && weakGrid) || (viaCrop && cropped && candidate.meanConfidence > scan.meanConfidence + 1e-4)) {
-      scan = candidate
-    }
+    if (!supportedPieces(candidate)) return
+    // A second guess is only needed after an unverified read lacking kings.
+    const clearer = candidate.meanConfidence > scan.meanConfidence + 1e-4
+    if (clearer || bothKings(candidate.placement) || !supportedPieces(scan)) scan = candidate
   }
   const nearSquare = Math.abs(image.width - image.height) / Math.min(image.width, image.height) < 0.22
-  const needsFallback = () => !scan || (!bothKings(scan.placement) && (scan.gridScore ?? 0) < 1.2)
-  if (cropped || (needsFallback() && nearSquare)) {
+  const needsFallback = () => !scan || (!bothKings(scan.placement) && !verified(scan))
+  if (cropped || nearSquare) {
     await consider({ x0: 0, y0: 0, x1: image.width, y1: image.height }, true)
+  }
+  if (cropped && !verified(scan)) {
+    const bounds = clippedGrid(image)
+    if (bounds) {
+      onCandidate?.({ ...bounds, score: 0 })
+      const raw = await readCandidate(image, classifier, bounds)
+      const read = await finishCandidate(image, classifier, raw)
+      if (/[a-z]/i.test(read.placement)) return markCropForReview(read, true)
+    }
   }
   if (needsFallback()) {
     for (const bounds of autoGuesses(image)) {
       await consider(bounds)
-      if (scan && bothKings(scan.placement)) break
+      if (!needsFallback()) break
     }
   }
-  // A very confident prediction of 64 empty squares is still not a board.
-  if (!scan || !/[a-z]/i.test(scan.placement)) return null
-  if (!cropped && !bothKings(scan.placement) && scan.gridScore < 1.2) return null
-  return scan
+  if (!supportedPieces(scan)) return null
+  if (verified(scan)) return scan
+  if (!cropped && (!bothKings(scan.placement) || scan.minConfidence < RECHECK_BELOW)) return null
+  if (!bothKings(scan.placement) && scan.minConfidence < UNCERTAIN_BELOW) return null
+  return markCropForReview(scan, false)
 }

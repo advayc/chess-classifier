@@ -130,7 +130,9 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
     }
     const detection = { source, bounds, placement: scan.placement, tiles }
     if (current()) post({
-      type: 'result', id, result: { placement, orientation, orientationUncertain, uncertain, reliable: scan.reliable, detection },
+      type: 'result', id, result: {
+        placement, orientation, orientationUncertain, uncertain, reliable: scan.reliable, clipped: scan.clipped, detection,
+      },
     })
   } catch (error) {
     if (current()) post({ type: 'error', id, message: (error as Error).message || 'Couldn’t read this screenshot.' })

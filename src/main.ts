@@ -1146,6 +1146,11 @@ function finishScan(error?: string, result?: ScanResult) {
     message = 'Before analyzing, check which side is at the bottom of the screenshot. ' +
       `Use “Correct orientation” if needed. ${review}`
   }
+  if (result.clipped) {
+    message = 'The crop cuts through edge squares. Widen it to show the whole board, or check every marked square. ' +
+      (result.orientationUncertain ? 'Use “Correct orientation” if the bottom side is wrong. ' : '') +
+      'Confirm who moves next.'
+  }
   acceptedScreenshot = { file: state.file, message }
   showMessage($('scan-message'), message)
 }

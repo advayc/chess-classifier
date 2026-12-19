@@ -19,6 +19,7 @@ export type VisionRequest = ScanRequest | { type: 'prepare' } | { type: 'clear' 
 export type ScanResult = {
   orientation: 'white' | 'black'
   orientationUncertain?: boolean
+  clipped?: boolean
   uncertain: number[]
   placement: string
   detection: Detection

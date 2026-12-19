@@ -281,7 +281,7 @@ class Report:
         groups = [("Ordinary pages", data["groups"]["seen"]), ("Forced busy pages", data["groups"]["busy"])]
         for key, group in sorted(data["separateThemes"].items()):
             groups.append((key.removeprefix("lichess-").replace("-", " ").title(), group))
-        self.table(204, ["Page group", "Tested", "0.3 exact", "0.4 exact", "0.4 wrong, no flag"],
+        self.table(204, ["Page group", "Tested", "0.3 exact", "0.4 exact", "Wrong, no piece flag"],
                    [[label, number(group["boards"]), number(group["baseline"]["exact"]),
                      number(group["candidate"]["exact"]), number(group["candidate"]["wrongReliable"])]
                     for label, group in groups], [LEFT, 232, 324, 423, RIGHT], space=24)
@@ -295,7 +295,7 @@ class Report:
         self.paragraph(LEFT, 448, 523,
             f"Of {number(g['boards'])} primary pages, 0.4 flagged {number(n['exactFlagged'])} correct reads and "
             f"{number(n['wrongFlagged'])} wrong reads. It missed {number(n['missed'])} boards and returned "
-            f"{number(n['wrongReliable'])} wrong placements without a warning. Exact placement counts the pieces "
+            f"{number(n['wrongReliable'])} wrong placements without a piece warning. Exact placement counts the pieces "
             "in screen order, before rotation.", size=10.5, leading=14, end=489)
         self.paragraph(LEFT, 507, 518,
             f"Including orientation, {number(n['orientedExact'])} reads were exact. The image-assisted rule corrected "

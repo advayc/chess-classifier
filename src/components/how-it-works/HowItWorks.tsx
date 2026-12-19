@@ -215,13 +215,13 @@ export function HowItWorks() {
           <h2>Orientation and review</h2>
           <p>
             If White’s pawns sit higher on average than Black’s, the reader normally rotates
-            the placement 180°. If either side has fewer than two pawns or the average rows
+            the placement 180°. If either side has two pawns or fewer, or the average rows
             are less than 1.5 squares apart, it also checks printed ranks and files.
             When a few labels are clipped, it tries reading them one pixel farther in.
           </p>
           <p>
-            If the pawn cue is weak and the labels are unclear, the app asks you to confirm
-            which side is at the bottom. On a crowded board, kings on opposite back ranks
+            The app asks you to confirm the viewing side if strong cues disagree or if the
+            pawn cue is weak and labels are unclear. On a crowded board, kings on opposite back ranks
             and the positions of the other pieces can help settle the initial guess.
             Without a usable cue, it keeps the screenshot’s orientation.
           </p>

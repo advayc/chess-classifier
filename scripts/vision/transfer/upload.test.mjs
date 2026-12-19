@@ -38,12 +38,19 @@ async function exerciseUpload(startApp) {
     el('file-input').dispatchEvent(new Event('change'))
     check(request?.file.name === name, 'Expected a scan of ' + name)
   }
-  function succeed(placement, height = 128) {
+  function succeed(placement, height = 128, clipped = false) {
+    const margin = clipped ? 8 : 0
+    const side = height + 2 * margin
+    const tiles = Array.from({ length: 64 }, (_, i) => {
+      const uncertain = clipped && (i < 8 || i >= 56 || i % 8 === 0 || i % 8 === 7)
+      return { confidence: uncertain ? 0.5 : 1, uncertain }
+    })
     reply({ type: 'result', result: {
-      placement, orientation: 'white', orientationUncertain: true, reliable: true, uncertain: [],
+      placement, orientation: 'white', orientationUncertain: true, reliable: !clipped, clipped,
+      uncertain: tiles.flatMap((tile, i) => tile.uncertain ? [i] : []),
       detection: {
-        placement, source: { width: 128, height }, bounds: { x: (128 - height) / 2, y: 0, width: height, height },
-        tiles: Array.from({ length: 64 }, () => ({ confidence: 1, uncertain: false })),
+        placement, source: { width: 128, height }, bounds: { x: (128 - side) / 2, y: -margin, width: side, height: side },
+        tiles,
       },
     } })
   }
@@ -93,6 +100,12 @@ async function exerciseUpload(startApp) {
   succeed('4k3/8/8/8/8/8/4P3/4K3', 80)
   check(copyFen() === '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'A successful rescan commits the replacement')
   check(el('scan-error').hidden && !el('analyze').disabled, 'The replacement can be analyzed')
+
+  await upload('clipped.png')
+  succeed('8/6k1/8/8/2K5/8/8/8', 128, true)
+  check(el('scan-message').textContent.includes('Widen'), 'A clipped board should invite a wider crop')
+  check(el('scan-message').textContent.includes('Correct orientation'), 'Keep the viewing direction prompt')
+  check(el('detection').querySelectorAll('.uncertain-box').length === 28, 'Mark the full outer ring for review')
 }
 
 test('upload recovery preserves a corrected position until a replacement succeeds', {

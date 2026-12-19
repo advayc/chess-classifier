@@ -3,10 +3,42 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { runtime, score, summarize } from './worker.mjs'
+import sharp from 'sharp'
+import { sha256 } from '../evaluation/scenes.mjs'
+import { runtime, score, summarize, workerImage } from './worker.mjs'
 
 const image = { id: 'sample', width: 320, height: 320 }
 const row = { raw: '7k/8/8/8/8/8/8/K7', orientation: 'white', placement: '7k/8/8/8/8/8/8/K7' }
+
+test('compressed replay scales the full verified capture by physical board size and scores the JPEG bytes', async () => {
+  sharp.concurrency(1)
+  const input = { width: 611, height: 417, channels: 3, background: '#3f7654' }
+  const bytes = await sharp({ create: input }).png().toBuffer()
+  const source = { file: '001.png', width: 611, height: 417, sha256: sha256(bytes) }
+  const capture = { id: 'sample', ...source }
+  const plan = { ...row, id: capture.id, geometry: { side: 211 }, dpr: 1.5, format: 'png' }
+  const original = await workerImage(plan, capture, bytes)
+  assert.deepEqual(original, { ...capture, format: 'png', bytes })
+  const small = await workerImage(plan, capture, bytes, true)
+  const info = await sharp(small.bytes).metadata()
+  assert.equal(small.format, 'jpeg')
+  assert.deepEqual([info.format, info.width, info.height], ['jpeg', 371, 253])
+  const report = score(plan, small, { type: 'error', message: 'Couldn’t find a complete board.' })
+  assert.deepEqual(report.source, source)
+  assert.deepEqual([report.file, report.sha256, report.width, report.height], ['001-small.jpg', sha256(small.bytes), 371, 253])
+  await assert.rejects(workerImage(plan, capture, small.bytes, true), /Changed screenshot/)
+  await assert.rejects(workerImage(plan, { ...capture, width: 612 }, bytes, true), /Wrong source dimensions/)
+})
+
+test('boards below 192 physical pixels are re-encoded at quality 62 without enlarging the screenshot', async () => {
+  const bytes = await sharp({ create: { width: 190, height: 210, channels: 3, background: '#806740' } })
+    .jpeg({ quality: 89 }).toBuffer()
+  const plan = { id: 'test', geometry: { side: 182 }, dpr: 1, format: 'jpeg' }
+  const capture = { id: plan.id, file: '002.jpg', width: 190, height: 210, sha256: sha256(bytes) }
+  const small = await workerImage(plan, capture, bytes, true)
+  assert.deepEqual([small.file, small.width, small.height], ['002-small.jpg', 190, 210])
+  assert.deepEqual(small.bytes, await sharp(bytes).jpeg({ quality: 62 }).toBuffer())
+})
 
 function result(orientation, raw, reliable) {
   const detection = {

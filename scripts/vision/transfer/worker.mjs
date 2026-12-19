@@ -6,6 +6,7 @@ import { basename, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { build } from 'esbuild'
+import sharp from 'sharp'
 import { scorePlacement } from '../evaluation/metrics.mjs'
 import { loadEngine } from '../evaluation/run.mjs'
 import { sha256 } from '../evaluation/scenes.mjs'
@@ -13,6 +14,31 @@ import { makePlan } from './plan.mjs'
 import { runWorker } from './worker-chrome.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
+const compression = {
+  sharp: sharp.versions.sharp, vips: sharp.versions.vips, mozjpeg: sharp.versions.mozjpeg,
+  maxBoardSide: 192, scale: 'min(1, maxBoardSide / (geometry.side * dpr))',
+  dimensions: 'Round each full image dimension after scaling',
+  resize: { fit: 'fill', kernel: 'lanczos3' }, jpeg: { quality: 62, chromaSubsampling: '4:2:0' },
+}
+
+export async function workerImage(row, capture, bytes, compressed = false) {
+  const { id, file, sha256: hash, width, height } = capture
+  assert.equal(id, row.id)
+  assert.equal(sha256(bytes), hash, 'Changed screenshot ' + file)
+  if (!compressed) return { id, file, sha256: hash, width, height, format: row.format, bytes }
+
+  const image = sharp(bytes)
+  const metadata = await image.metadata()
+  assert.deepEqual([metadata.width, metadata.height], [width, height], 'Wrong source dimensions for ' + file)
+  const scale = Math.min(1, compression.maxBoardSide / (row.geometry.side * row.dpr))
+  const { data, info } = await image.resize(Math.round(width * scale), Math.round(height * scale), compression.resize)
+    .jpeg(compression.jpeg).toBuffer({ resolveWithObject: true })
+  return {
+    id, file: file.replace(/\.\w+$/, '-small.jpg'), format: info.format, bytes: data,
+    sha256: sha256(data), width: info.width, height: info.height,
+    source: { file, sha256: hash, width, height },
+  }
+}
 
 // Mirror scripts/prepare-assets.ts in memory, then serve only the prepared files.
 // Timestamps alone cannot detect a worker copied from a different branch.
@@ -61,7 +87,8 @@ export function score(row, image, reply) {
   const raw = scorePlacement(read?.detection.placement, row.raw)
   const orientationCorrect = read?.orientation === row.orientation
   return {
-    id, file, sha256, width, height, ...raw, exact: raw.placement === row.raw, missed: miss,
+    id, file, sha256, width, height, ...(image.source && { source: image.source }),
+    ...raw, exact: raw.placement === row.raw, missed: miss,
     orientation: read?.orientation ?? null, orientationCorrect, orientedPlacement: read?.placement ?? null,
     orientationUncertain: Boolean(read?.orientationUncertain),
     orientedExact: orientationCorrect && read.placement === row.placement, reliable: read?.reliable ?? false,
@@ -86,7 +113,7 @@ export function summarize(rows) {
   }
 }
 
-export async function replay(input, cohort = false, directory) {
+export async function replay(input, cohort = false, directory, compressed = false) {
   const suite = cohort ? 'cohort' : 'development'
   const plan = makePlan(suite)
   assert.equal(sha256(await readFile(join(input, 'plan.json'))), plan.hash, 'Wrong plan. Use --cohort only for the full run.')
@@ -100,36 +127,38 @@ export async function replay(input, cohort = false, directory) {
   const { assets, hashes, modelSha256 } = await runtime(directory)
   assert.equal(modelSha256, metadata.sha256, 'Installed model differs from the workspace package.')
   const images = []
+  if (compressed) sharp.concurrency(1)
   for (const [i, row] of plan.rows.entries()) {
     const capture = captures[i]
     const file = row.id.split('/').at(-1) + (row.format === 'png' ? '.png' : '.jpg')
-    assert.equal(capture.id, row.id)
     assert.equal(capture.file, file)
     const bytes = await readFile(join(input, 'images', file))
-    assert.equal(sha256(bytes), capture.sha256, 'Changed screenshot ' + file)
-    images.push({ file, format: row.format, bytes })
+    images.push(await workerImage(row, capture, bytes, compressed))
   }
   const { browser, replies } = await runWorker(input, assets, images)
   assert.equal(replies.length, plan.rows.length)
   const rows = replies.map((reply, i) => {
     assert.equal(reply.id, i)
-    return score(plan.rows[i], captures[i], reply)
+    return score(plan.rows[i], images[i], reply)
   })
   return {
     protocol: {
       suite, planSha256: plan.hash, sourceSummarySha256: sha256(source), candidate: metadata,
       browser, assets: hashes, entry: 'position-vision.js', crop: false, timing: false,
+      ...(compressed && { compression }),
     },
     summary: summarize(rows), rows,
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { values } = parseArgs({ options: { input: { type: 'string' }, cohort: { type: 'boolean' } } })
-  if (!values.input) throw new Error('Pass --input <transfer result directory> [--cohort]')
-  const output = join(values.input, 'worker.json')
+  const { values } = parseArgs({ options: {
+    input: { type: 'string' }, cohort: { type: 'boolean' }, compressed: { type: 'boolean' },
+  } })
+  if (!values.input) throw new Error('Pass --input <transfer result directory> [--cohort] [--compressed]')
+  const output = join(values.input, values.compressed ? 'worker-compressed.json' : 'worker.json')
   if (existsSync(output)) throw new Error('Worker report already exists at ' + output)
-  const result = await replay(values.input, values.cohort)
+  const result = await replay(values.input, values.cohort, undefined, values.compressed)
   await writeFile(output, JSON.stringify(result, null, 2) + '\n', { flag: 'wx' })
   console.log(JSON.stringify(result.summary, null, 2))
 }

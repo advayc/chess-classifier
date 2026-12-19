@@ -1,6 +1,6 @@
 # Browser transfer check
 
-This optional check measures how the screenshot reader handles a different rendering path. Chrome lays out the app’s React chessboard, styles, font, WebP textures and piece images. Surrounding clocks, evaluation values and review controls are simulated. Chrome encodes PNG or JPEG directly. Sharp only decodes the captures at their original dimensions.
+This optional check measures how the screenshot reader handles a different rendering path. Chrome lays out the app’s React chessboard, styles, font, WebP textures and piece images. Surrounding clocks, evaluation values and review controls are simulated. Chrome encodes PNG or JPEG directly. The standard comparison uses Sharp to decode the captures at their original dimensions.
 
 ## Run
 
@@ -33,6 +33,19 @@ node scripts/vision/transfer/worker.mjs --input out/browser-full --cohort
 ```
 
 The check verifies the plan, screenshot hashes, model, bundled worker and WASM assets. Isolated headless Chrome loads only those files over loopback. The worker receives uncropped files and uses its own `createImageBitmap`, 1,600-pixel canvas limit and native color path when available. The separate `worker.json` records per-image reads, missed boards, square errors and reliable mistakes before and after orientation. A missing board counts as a failure. A broken runtime aborts the check. This measures browser accuracy only. Keep it separate from Node scan timings and the original-size Sharp comparison below.
+
+### Smaller JPEGs
+
+Use `--compressed` for a supplemental accuracy check on the current app worker. It reuses the same verified captures, with no timing or comparison against an older reader.
+
+```sh
+node scripts/vision/transfer/worker.mjs --input out/browser-dev --compressed
+node scripts/vision/transfer/worker.mjs --input out/browser-full --cohort --compressed
+```
+
+Sharp scales the entire screenshot by `min(1, 192 / (geometry.side * dpr))`, rounding width and height independently to the nearest pixel. This targets a board side of at most 192 physical pixels while retaining the surrounding page. Sharp uses Lanczos3 and encodes every image as JPEG at quality 62 with 4:2:0 chroma subsampling. The worker receives only the resulting JPEG, with no board location.
+
+`worker-compressed.json` records the encoder versions and settings. Each row identifies the in-memory JPEG by filename, SHA-256 and dimensions and links it to the original capture under `source`. Both the source files and `worker.json` remain unchanged.
 
 ## Protocol
 

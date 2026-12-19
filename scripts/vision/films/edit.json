@@ -1,0 +1,16 @@
+{
+  "replayRate": "1/4",
+  "comparison": [
+    { "id": "cursor", "image": "busy-884", "square": "d5" },
+    { "id": "graffiti", "image": "seen-3219", "square": "h3" },
+    { "id": "pixel", "image": "seen-3567", "square": "f8" }
+  ],
+  "scan": {
+    "image": "busy-998",
+    "details": [
+      { "id": "bishop", "square": "c8", "title": "Under the\norange arrow?" },
+      { "id": "pawn", "square": "e2", "title": "Under the\nblue arrow?" },
+      { "id": "cursor", "square": "e6", "title": "Pawn or\ncursor?" }
+    ]
+  }
+}

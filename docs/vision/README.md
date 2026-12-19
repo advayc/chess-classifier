@@ -4,6 +4,12 @@ BetterTile turns a square-on chessboard screenshot into the piece-placement fiel
 
 [0.4 results and model card](v4/) · [Package API](../../packages/bettertile/) · [Evaluation plan](retraining.md)
 
+[![Three timed reads of the same board images with BetterTile 0.3 and 0.4](films/comparison.webp)](films/comparison.mp4)
+
+[Watch the comparison](films/comparison.mp4) · [Watch a screenshot become a position](films/scan.mp4) · [See the shot list and timing method](../../scripts/vision/films/)
+
+The comparison replays each scan at quarter speed. Both readers saw the same full-page grayscale pixels. The film shows the original color crops so you can inspect the pieces. The clocks use recorded scan times and the last frame summarizes all 6,144 primary pages.
+
 ## What to measure
 
 A single extra, missing or misidentified piece can change the best move. The primary 0.4 comparison counts a board only if all 64 squares match the rendered image in screen order. An unlocated board counts as a failure. Warnings, unflagged mistakes and orientation are reported separately.

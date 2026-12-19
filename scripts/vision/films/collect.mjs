@@ -8,6 +8,7 @@ import { gunzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { aggregate } from '../evaluation/metrics.mjs'
 import { replayImage, sha256 } from '../evaluation/scenes.mjs'
+import { checkRelease } from './published.mjs'
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -21,7 +22,8 @@ if (!values.draft) {
   execFileSync(process.execPath, [verifier, dirname(records)], { stdio: 'inherit' })
 }
 const packed = await readFile(records)
-const lines = gunzipSync(packed).toString().trim().split('\n')
+const unpacked = gunzipSync(packed)
+const lines = unpacked.toString().trim().split('\n')
 const rows = lines.map(line => JSON.parse(line)).filter(r => ['seen', 'busy'].includes(r.group))
 const byId = new Map(rows.map(row => [row.id, row]))
 if (byId.size !== rows.length) throw new Error('Duplicate input ids')
@@ -29,6 +31,7 @@ const primary = aggregate(rows).primary
 let hardware = 'Development'
 if (!values.draft) {
   const summary = JSON.parse(await readFile(join(dirname(records), 'summary.json')))
+  await checkRelease(unpacked, summary)
   const { run } = summary
   if (summary.rowsSha256 !== sha256(packed) || !isDeepStrictEqual(primary, summary.primary)) {
     throw new Error('The summary does not match the full row archive')

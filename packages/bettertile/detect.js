@@ -11,7 +11,7 @@ import { coordinateOrientation } from './coordinates.js'
 import { alignedGrid, clippedGrid, projectedGrid } from './grid.js'
 
 // Squares whose confidence is below this are flagged for the user to check.
-export const UNCERTAIN_BELOW = 0.7
+export const UNCERTAIN_BELOW = 0.9
 const RECHECK_BELOW = 0.96
 const UNSTABLE = 0.5 // confidence shown for a square whose label changes under a small shift
 
@@ -620,7 +620,7 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
   const verified = read => read && (read.gridScore >= 1.2 || alignedGrid(image, read.corners))
   // The multi-window finder checks grid agreement independently. Dimming
   // or arrows can obscure the sampled corners even on a complete read.
-  if (!cropped && first?.reliable && first.minConfidence >= RECHECK_BELOW) return first
+  if (!cropped && first?.plausible && first.meanConfidence >= RECHECK_BELOW && supportedPieces(first)) return first
   if (verified(first)) return supportedPieces(first) ? first : null
   let scan = null
   const key = ({ x0, y0, x1, y1 }) => [x0, y0, x1, y1].join(',')
@@ -647,12 +647,17 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
     if (viaCrop) candidate.viaCrop = true
     if (!scan) { scan = candidate; return }
     if (!supportedPieces(candidate)) return
-    // A second guess is only needed after an unverified read lacking kings.
+    // A padded crop can show both kings while hiding other pieces. In that
+    // case require the inset to read both kings with better overall support.
+    const kings = bothKings(candidate.placement)
     const clearer = candidate.meanConfidence > scan.meanConfidence + 1e-4
-    if (clearer || bothKings(candidate.placement) || !supportedPieces(scan)) scan = candidate
+    if (bothKings(scan.placement)) {
+      if (kings && clearer) scan = candidate
+    } else if (kings || clearer || !supportedPieces(scan)) scan = candidate
   }
   const nearSquare = Math.abs(image.width - image.height) / Math.min(image.width, image.height) < 0.22
-  const needsFallback = () => !scan || (!bothKings(scan.placement) && !verified(scan))
+  const needsFallback = () => !scan || (!verified(scan) &&
+    (!bothKings(scan.placement) || (cropped && !scan.reliable)))
   if (cropped || nearSquare) {
     await consider({ x0: 0, y0: 0, x1: image.width, y1: image.height }, true)
   }

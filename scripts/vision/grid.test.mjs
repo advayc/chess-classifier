@@ -168,7 +168,7 @@ test('a stable board needs one pass, and only the uncertain square gets four ext
   }
 })
 
-test('a dimmed region can hide grid corners while leaving every predicted piece clear', async () => {
+test('a dimmed region can hide grid corners while leaving enough visible pieces to review', async () => {
   const width = 256
   const data = Float32Array.from({ length: width * width }, (_, i) => {
     const col = Math.floor(i % width / 32), row = Math.floor(i / width / 32)
@@ -183,6 +183,24 @@ test('a dimmed region can hide grid corners while leaving every predicted piece 
   const result = await readRegion(image, { predict: async () => predictions(labels) }, { limit: 2 })
   assert.equal(result?.placement, '6k1/8/8/8/8/8/8/4K3')
   assert.equal(result.reliable, true)
+
+  // The two kings remain clear, and one uncertain pawn needs correction.
+  labels[11] = 'P'
+  const dimmed = await readRegion(image, {
+    async predict(input, { board }) {
+      const cells = board ? labels : Array(input.length / 1024).fill('P')
+      const values = predictions(cells)
+      for (const [i, piece] of cells.entries()) {
+        if (piece !== 'P') continue
+        values[i * LABELS.length + LABELS.indexOf(piece)] = 0.8
+        values[i * LABELS.length] = 0.2
+      }
+      return values
+    },
+  }, { limit: 2 })
+  assert.equal(dimmed?.placement, '6k1/8/8/8/8/8/3P4/4K3')
+  assert.equal(dimmed.reliable, false)
+  assert.ok(dimmed.confidences[11] < UNCERTAIN_BELOW)
 })
 
 test('supplemental views reuse the unshifted grid as context and remain private to the reader', async () => {
@@ -272,6 +290,34 @@ test('a padded manual crop cannot erase a shifted-view warning on a verified gri
   assert.equal(read.placement, '4k3/8/8/8/8/8/8/4K3')
   assert.equal(read.reliable, false)
   assert.equal(read.confidences[12], 0.5)
+})
+
+test('a loose manual crop without alternating colors can improve even when both kings were visible', async () => {
+  const width = 256
+  const image = { width, height: width, data: new Float32Array(width * width).fill(128) }
+  const attempts = []
+  const result = await readRegion(image, {
+    async predict(input, { board }) {
+      const inset = attempts.at(-1).x0 > 0
+      const labels = Array(input.length / 1024).fill(board ? '1' : 'N')
+      if (board) {
+        labels[4] = 'K'
+        labels[60] = 'k'
+        labels[11] = inset ? 'P' : 'N'
+      }
+      const p = predictions(labels)
+      for (const [i, piece] of labels.entries()) {
+        if (piece !== 'N') continue
+        p[i * LABELS.length + LABELS.indexOf('N')] = 0.6
+        p[i * LABELS.length + LABELS.indexOf('P')] = 0.4
+      }
+      return p
+    },
+  }, { cropped: true, limit: 0, onCandidate: bounds => attempts.push(bounds) })
+  assert.equal(attempts.length, 2)
+  assert.equal(result.placement, '4k3/8/8/8/8/8/3P4/4K3')
+  assert.equal(result.reliable, false)
+  assert.equal(result.confidences[11], 0.5)
 })
 
 test('automatic crop guesses never repeat a region already evaluated', async () => {

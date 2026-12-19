@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { createTileClassifier, orientPlacement, readBoard, readRegion } from '../../packages/bettertile/node.js'
+import { createTileClassifier, orientPlacement, readBoard, readRegion, UNCERTAIN_BELOW } from '../../packages/bettertile/node.js'
 
 const dir = process.argv[2]
 if (!dir) throw new Error('Pass the fixture directory')
@@ -24,6 +24,8 @@ async function gray(input) {
 
 let viaCropCorrect = 0
 let tightCrops = 0
+let tightCorrect = 0
+let forcedCorrect = 0
 let confidentWrong = 0
 for (const [name, { fen }] of Object.entries(manifest)) {
   const file = await readFile(join(dir, name))
@@ -38,16 +40,31 @@ for (const [name, { fen }] of Object.entries(manifest)) {
     const read = await readRegion(crop, classifier, { cropped: true })
     check(read, `${name} (${label}): cropped read returned nothing`)
     if (!read) continue
-    const ok = orientPlacement(read.placement).placement === fen
+    const correct = result => result &&
+      orientPlacement(result.placement, { image: crop, bounds: result.corners }).placement === fen
+    const ok = correct(read)
     if (label === 'tight') {
       tightCrops++
+      if (ok) tightCorrect++
       if (read.viaCrop && ok) viaCropCorrect++
+      // Even if the grid finder locates every tight crop, exercise the
+      // fallback on the same pixels with the grid search disabled.
+      const forced = await readRegion(crop, classifier, { cropped: true, limit: 0 })
+      check(forced?.viaCrop, `${name}: forced whole-crop fallback failed`)
+      if (correct(forced)) forcedCorrect++
+      else if (forced?.reliable) failures.push(`${name}: wrong and reliable on forced fallback`)
+    }
+    if (read.clipped) {
+      check(!read.reliable, `${name}: incomplete crop was trusted`)
+      check(read.confidences.every((score, tile) => score < UNCERTAIN_BELOW ||
+        (tile >= 8 && tile < 56 && tile % 8 !== 0 && tile % 8 !== 7)), `${name}: unflagged edge`)
     }
     // A wrong read must carry at least one flagged square.
     if (!ok && read.reliable) { confidentWrong++; failures.push(`${name} (${label}): wrong and reliable`) }
   }
 }
-check(viaCropCorrect >= 1, 'no tight crop exercised the whole-crop fallback with a correct result')
+check(tightCorrect >= 1, 'no tight crop produced a correct result')
+check(forcedCorrect >= 1, 'no correct result from the whole-crop fallback')
 
 // Refusal: with no board and no crop, there is no result. With a crop, the read is never reliable.
 const size = 300
@@ -59,6 +76,7 @@ for (const [label, image] of [['noise', noise], ['blank', blank]]) {
   check(!read || (!read.reliable && !read.plausible), `${label}: cropped read must be unreliable and implausible`)
 }
 
-console.log(`tight crops: ${tightCrops}; fallback used with correct result: ${viaCropCorrect}; wrong-and-reliable: ${confidentWrong}`)
+await classifier.dispose()
+console.log({ tightCrops, tightCorrect, viaCropCorrect, forcedCorrect, confidentWrong })
 if (failures.length) { console.error(failures.join('\n')); process.exit(1) }
 console.log('crop fallback and refusal checks passed')

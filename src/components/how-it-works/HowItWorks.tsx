@@ -186,7 +186,7 @@ export function HowItWorks() {
           <p>
             The reader averages the five probability vectors and picks the highest-scoring
             label. If any shifted crop gives a different top label from the original, the
-            reader caps that square’s confidence at 0.50. The app flags any square below 0.70
+            reader caps that square’s confidence at 0.50. The app flags any square below 0.90
             for review.
           </p>
         </section>

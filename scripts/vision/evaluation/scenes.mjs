@@ -17,6 +17,7 @@ const training = [
   [1193450347, 8192], // Additional difficult-style training stream for the refinement experiment.
   [1389031183, 4096], // More examples of the app's shaded sprites.
   [2416203181, 12288], // Screenshots downscaled and re-encoded for the small-board experiment.
+  [3031117609, 4096], // Compressed examples of the app's four shaded styles.
   [916273111, 2048], [88751003, 160], // Validation and additional development boards.
 ]
 

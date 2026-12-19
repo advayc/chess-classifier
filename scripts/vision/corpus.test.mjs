@@ -50,3 +50,34 @@ test('site shards keep tile order, orientation labels and identical grayscale in
   assert.equal(JSON.parse(await load('site.json')).rgb, false)
   await assert.rejects(load('site-rgb.u8'), { code: 'ENOENT' })
 })
+
+test('resizing and re-encoding training boards preserves labels, artwork and orientation', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'bettertile-small-'))
+  t.after(() => rm(dir, { force: true, recursive: true }))
+  const themes = join(dir, 'themes')
+  await mkdir(themes)
+  const load = async (...flags) => {
+    const destination = join(dir, 'boards')
+    await renderCorpus(destination, themes, '8', '--seed', '731', '--busy', '0.55', '--rgb', ...flags)
+    return {
+      meta: JSON.parse(await readFile(join(destination, 'site.json'))),
+      pixels: await readFile(join(destination, 'site-rgb.u8')),
+      labels: await readFile(join(destination, 'site-labels.u8')),
+    }
+  }
+  const original = await load()
+  const compressed = await load('--transcode')
+  assert.equal(compressed.meta.transcode, true)
+  assert.deepEqual(compressed.labels, original.labels)
+  assert.equal(compressed.pixels.length, original.pixels.length)
+  assert.ok(!compressed.pixels.equals(original.pixels))
+  const { boards } = compressed.meta
+  assert.ok(boards.some(b => b.jpeg) && boards.some(b => !b.jpeg))
+  assert.ok(boards.some(b => b.side < b.sourceSide))
+  for (const [i, row] of boards.entries()) {
+    const source = original.meta.boards[i]
+    assert.equal(row.sourceSide, source.side)
+    assert.ok(row.side >= 128 && row.side <= Math.min(530, row.sourceSide))
+    for (const key of ['theme', 'busy', 'coordinates', 'flip']) assert.equal(row[key], source[key])
+  }
+})

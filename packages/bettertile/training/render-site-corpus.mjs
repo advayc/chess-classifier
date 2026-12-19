@@ -16,6 +16,7 @@ const { positionals, values } = parseArgs({
     focus: { type: 'string', default: '0' },
     rgb: { type: 'boolean', default: false },
     raised: { type: 'boolean', default: false },
+    transcode: { type: 'boolean', default: false },
     'focus-themes': {
       type: 'string',
       default: 'xkcd,celtic,kiwen-suwi,shapes,horsey,firi,shahi-ivory-brown',
@@ -39,14 +40,26 @@ if (focusRate && focus.length !== focusNames.length) throw new Error('Missing fo
 
 async function sample(index) {
   const random = randomFromSeed(seed + index * 6007)
-  const side = Math.round(176 + random() * 860)
+  const sourceSide = Math.round(176 + random() * 860)
   const board = await renderBoard(random, {
-    themes: random() < focusRate ? focus : themes, textures, side, busy: random() < busyRate,
+    themes: random() < focusRate ? focus : themes, textures, side: sourceSide, busy: random() < busyRate,
   })
-  const jpeg = random() < 0.35
-  const buffer = jpeg
-    ? await sharp(board.image).jpeg({ quality: 42 + Math.floor(random() * 53) }).toBuffer()
-    : board.image
+  // Shrinking an already drawn board changes its outlines differently from
+  // rendering a small board directly. Simulate shared, compressed screenshots.
+  let side = sourceSide, buffer = board.image
+  const jpeg = random() < (values.transcode ? 0.7 : 0.35)
+  if (values.transcode) {
+    const cap = random() < 0.58 ? 128 + random() * 133 : 260 + random() * 270
+    side = Math.min(sourceSide, Math.round(cap))
+    const scaled = sharp(buffer).resize(side, side)
+    if (random() < 0.25) scaled.blur(0.35 + 0.4 * random())
+    if (random() < 0.22) scaled.linear(0.55 + random() * 0.38, Math.round(10 + 40 * random()))
+    const quality = 43 + Math.floor(random() * 44)
+    buffer = jpeg ? await scaled.jpeg({ quality }).toBuffer()
+      : await scaled.webp({ quality, effort: 1 }).toBuffer()
+  } else if (jpeg) {
+    buffer = await sharp(buffer).jpeg({ quality: 42 + Math.floor(random() * 53) }).toBuffer()
+  }
   const shade = Math.floor(random() * 255)
   const pad = Math.ceil(side / 80) + 2
   const { data, info } = await sharp(buffer)
@@ -76,7 +89,7 @@ async function sample(index) {
   for (let t = 0; t < 64; t++) labels[t] = LABELS.indexOf(board.labels[(7 - Math.floor(t / 8)) * 8 + t % 8])
   return {
     pixels, labels, rgb, theme: board.theme, busy: board.busy, flip: board.flip,
-    coordinates: board.coordinates, side, jpeg,
+    coordinates: board.coordinates, side, jpeg, ...(values.transcode ? { sourceSide } : {}),
   }
 }
 
@@ -103,6 +116,6 @@ try {
   await Promise.all([pixels.close(), labels.close(), colors && colors.close()])
 }
 await writeFile(join(destination, 'site.json'), JSON.stringify({
-  seed, busyRate, focusRate, focusNames, rgb: values.rgb, raised: values.raised, boards,
+  seed, busyRate, focusRate, focusNames, rgb: values.rgb, raised: values.raised, transcode: values.transcode, boards,
 }) + '\n')
 console.error(`Wrote ${total} boards to ${destination}`)

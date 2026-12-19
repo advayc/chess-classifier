@@ -1,0 +1,62 @@
+# Compare BetterTile readers
+
+The [evaluation plan](../../../docs/vision/retraining.md) fixes the cohorts and the primary score. Both readers see the same decoded luminance array. The baseline detector, sampler, ONNX runtime wrapper and weights are checked against the artifacts in `9378774` before either model runs.
+
+## Reproduce
+
+Run from the repository root with Node 22 or later. The base commit must be present in the local Git history. Choose an empty output directory.
+
+```sh
+npm ci
+RUN=out/benchmark
+mkdir -p "$RUN/baseline"
+git archive 93787747445eec7cad204208460a4be42f3c1848 packages/bettertile | tar -x -C "$RUN/baseline"
+node packages/bettertile/training/fetch-themes.mjs "$RUN/themes"
+git clone --filter=blob:none --no-checkout https://github.com/scoriiu/fenshot.git "$RUN/reference"
+git -C "$RUN/reference" sparse-checkout set packages/fenshot/tests/fixtures
+git -C "$RUN/reference" checkout c7c2255e26ddeab5dcc785916ebdb27b33ee6aed
+node --test scripts/vision/evaluation/compare.test.mjs
+
+# Smoke test with two development images per group
+node scripts/vision/compare.mjs --suite dev --count 2 \
+  --baseline "$RUN/baseline/packages/bettertile" --themes "$RUN/themes" --out "$RUN/smoke"
+
+# Full frozen comparison
+node scripts/vision/compare.mjs --suite all \
+  --baseline "$RUN/baseline/packages/bettertile" --themes "$RUN/themes" \
+  --fixtures "$RUN/reference/packages/fenshot/tests/fixtures" --out "$RUN/final" \
+  --confidences --images-dir "$RUN/final/images"
+```
+
+- `--suite dev` is the default. Only this suite accepts `--count`. `site` runs 7,680 rendered test pages, `regression` runs 155 labeled boards and 25 negative controls, and `all` runs both.
+- `--model path.onnx` replaces just the candidate weights. The candidate package code always comes from this checkout. Each run records both weight hashes.
+- `--rounds N` runs each pair N times and retains the timings and per-image median. The default is one pair per input. `--skip-known-bounds` omits the separate direct classifier pass.
+- `--confidences` keeps all 64 confidence values in screen order. `--images-dir` saves source bytes for exact replays, including a raw grayscale fixture. This can require several GB. Local fonts and platform libraries can affect rasterization, so compare the saved hashes before using regenerated images.
+- After interruption, repeat the same command with `--resume`. Keep the original checkout, inputs and output paths stable. The runner checks the plan, code, versions, assets and weights, discards any unfinished final row, warms both sessions again and continues in order. Run one process per output directory.
+
+## Interpret the results
+
+`summary.json` contains the settings, environment, hashes and aggregates. `rows.jsonl.gz` contains a JSON object for each pair. Keep both files. The uncompressed `rows.jsonl` and `run.json` are local recovery files. To verify the compressed archive, per-image scores, timings and aggregates without rerunning the models, use `node scripts/vision/evaluation/verify.mjs "$RUN/final"`.
+
+| Field | Definition |
+| --- | --- |
+| `primary` | 4,096 ordinary pages and 2,048 forced busy pages, all using the 70 regular themes. The ordinary generator itself enables busy mode about 30% of the time. |
+| `separate` | 1,536 pages with Chessboart, Minimal Warmth or Monarchy. `separateThemes` has the breakdown. |
+| `regression` | Native-size images scored with `readBoard`. A plausible placement, the expected orientation and the resulting FEN placement must all match. |
+| `negatives` | A rejection means `readBoard` found no plausible position. `regionReturned`, `regionPlausible` and `regionReliable` describe the separate `readRegion` fallback check. Repeated controls are counted and distinct image hashes are reported. |
+| `exact` | Site pages require all 64 labels from `readRegion` to match in screen order. An exact flagged placement still counts. Missing reads count as failures and contribute zero correct tiles. |
+| `orientedExact` | Both inferred orientation and the oriented placement match, independently of plausibility. The orientation score for positions with both pawn colors is also listed separately. |
+| `wrongFlagged`, `wrongReliable` | Returned incorrect reads split by the reader's reliability flag. Misses have their own count. |
+| `paired.errorReductionFactor` | Baseline failures divided by candidate failures on the same inputs. A null value means zero candidate failures, so there is no finite ratio to quote. |
+| `paired.medianSpeedup` | Median of per-image baseline time divided by candidate time, including failures. The p50 uses the average of the middle two observations when the count is even. The p95 uses nearest rank. |
+| `known` | The 0.3 sampler cuts the ground-truth crop for both classifiers. Each model receives the same 64 grayscale tiles and uses the same argmax decoder. The runner calls `predict(tiles, { board: true })` to select the whole-board output when available. The clock covers that call alone. |
+| `known.candidate.independent` | The candidate classifies those tiles again without board context. `contextVsIndependent` counts the boards that context fixes or breaks. A model with a single output should return the same placements in both passes. |
+| `rgbShadow` | A supplementary pass for models with native color support. It measures the candidate on the original RGB pixels after the paired grayscale runs. |
+
+For color-capable models the runner saves a separate `rgbShadow` read in each row that has color data. Both passes use the same decoded, resized image. The primary pass supplies only luminance to both readers. The extra pass retains the RGB channels for sampling, including for the direct classifier if bounds are available. The raw grayscale fixture has no color data and stays in the grayscale comparison only.
+
+In `summary.json`, `rgbShadow.primary.grayscale` and `rgbShadow.primary.rgb` compare the candidate with and without color on exactly the same subset. `vsGrayscale` counts changes in accuracy. The separate themes, regression cases and negatives follow the same grouping as the paired results. Color and independent-tile measurements always run after their corresponding paired measurements, so they report separate latency percentiles without a paired speedup claim.
+
+Full-scan clocks cover finding, sampling, classification and the reader's fallback logic. They exclude decode, resizing, model startup, orientation, scoring, UI, Stockfish and disk I/O. Both sessions use single-threaded ONNX Runtime Web WASM. Each pair alternates which reader starts, including across repeated rounds. Six development pages warm the sessions for each full run. The development smoke uses one warm-up page.
+
+`expected.bounds` uses source pixels. `corners` uses the decoded network input. Map each axis back using `sourceWidth / width` and `sourceHeight / height` to account for resize rounding. All `errors`, `uncertain` and optional `confidences` arrays use screen order, starting at the top left. For a missing read, `errors` is null. `replayImage(row, themes, fixtures)` in [scenes.mjs](scenes.mjs) regenerates the original encoded image and checks its SHA-256 before returning it.

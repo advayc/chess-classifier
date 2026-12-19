@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import { appendFile, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { gunzipSync } from 'node:zlib'
+import sharp from 'sharp'
+import { orientPlacement, rgbaToGray, UNCERTAIN_BELOW } from '../../../packages/bettertile/detect.js'
+import { aggregate, scoreRead } from './metrics.mjs'
+import { journal } from './run.mjs'
+import { prepare, sha256, siteCases } from './scenes.mjs'
+
+const engine = { orientPlacement, UNCERTAIN_BELOW }
+const placement = 'r3k3/7p/8/8/8/8/P7/4K3'
+const expected = { placement, fen: placement, orientation: 'white' }
+const sample = { id: 'seen-0', group: 'seen', seed: 962128863, expected, sha256: 'a' }
+const read = { placement, plausible: true, reliable: true, confidences: Array(64).fill(0.99), minConfidence: 0.99 }
+
+test('development seeds preserve the renderer offsets and avoid overlap across cohorts', () => {
+  const scenes = siteCases(2)
+  assert.deepEqual(scenes.map(s => s.seed - sample.seed), [0, 7919, 2, 7921, 1, 7920])
+  assert.equal(new Set(scenes.map(s => s.id)).size, 6)
+})
+
+test('the registered site split excludes training and all development seeds', () => {
+  const cases = siteCases()
+  const development = new Set(siteCases(4096).map(s => s.seed))
+  for (const offset of [0, 1, 2]) {
+    for (let i = 0; i < 100; i++) development.add(913 * 100003 + i * 7919 + offset)
+  }
+  assert.equal(cases.length, 7680)
+  assert.equal(cases.filter(s => s.group === 'seen').length, 4096)
+  assert.equal(cases.filter(s => s.group === 'busy').length, 2048)
+  assert.equal(cases.filter(s => s.group === 'separate').length, 1536)
+  assert.equal(cases[0].seed, 17839 * 100003)
+  assert.ok(cases.every(s => !development.has(s.seed)))
+})
+
+test('preparing a site page keeps raw source bounds and scales the known crop on each axis', async () => {
+  const image = await sharp({ create: { width: 2000, height: 801, channels: 3, background: '#dedede' } }).png().toBuffer()
+  const bounds = { x0: 120, y0: 41, x1: 840, y1: 761 }
+  const fen = '3K4/7P/8/8/8/8/p7/3k3r'
+  const { row, crop, gray, rgba } = await prepare(sample, { image, fen, orientation: 'black', bounds }, rgbaToGray)
+  assert.deepEqual([gray.width, gray.height], [1600, 641])
+  assert.equal(gray.rgba, undefined)
+  assert.equal(rgba.length, 1600 * 641 * 4)
+  assert.equal(row.expected.placement, placement)
+  assert.equal(row.sha256, sha256(image))
+  assert.deepEqual(row.expected.bounds, bounds)
+  assert.deepEqual(crop, { x0: 96, x1: 672, y0: 41 * 641 / 801, y1: 761 * 641 / 801 })
+})
+
+test('error and warning indices use the same top-left screen origin', () => {
+  const confidences = [0.5, ...Array(62).fill(0.91), 0.6]
+  const actual = { ...read, placement: 'r3k2N/7p/8/8/8/8/P7/p3K3', confidences, minConfidence: 0.5, reliable: false }
+  const result = scoreRead(sample, actual, engine, true)
+  assert.deepEqual(result.uncertain, [7, 56])
+  assert.deepEqual(result.errors, [7, 56])
+  assert.equal(result.confidences[7], 0.6)
+  assert.equal(result.confidences[56], 0.5)
+  assert.equal(result.tilesCorrect, 62)
+  assert.equal(result.exact, false)
+})
+
+test('site scoring uses raw placement while historical scoring also requires plausibility and orientation', () => {
+  const opposite = { ...expected, orientation: 'black' }
+  assert.equal(scoreRead({ ...sample, expected: opposite }, read, engine).exact, true)
+  assert.equal(scoreRead({ expected: opposite }, read, engine).exact, false)
+  assert.equal(scoreRead({ expected }, read, engine).exact, true)
+  assert.equal(scoreRead({ expected }, { ...read, plausible: false }, engine).missed, true)
+  assert.equal(scoreRead(sample, null, engine).tilesCorrect, 0)
+})
+
+test('paired metrics include misses and regressions, separate themes stay out of the primary cohort', () => {
+  const exact = scoreRead(sample, read, engine)
+  const missed = scoreRead(sample, null, engine)
+  const wrong = scoreRead(sample, { ...read, placement: placement.replace('r', 'R') }, engine)
+  const result = aggregate([
+    { ...sample, baseline: { ...wrong, ms: 10 }, candidate: { ...exact, ms: 1 } },
+    { ...sample, baseline: { ...missed, ms: 30 }, candidate: { ...exact, ms: 10 } },
+    { ...sample, group: 'busy', baseline: { ...exact, ms: 80 }, candidate: { ...wrong, ms: 2 } },
+    { ...sample, group: 'separate', theme: 'other', baseline: { ...wrong, ms: 40 }, candidate: { ...exact, ms: 5 } },
+  ])
+  const { primary } = result
+  assert.deepEqual(primary.paired, { fixed: 2, regressions: 1, errorReductionFactor: 2, faster: 3, medianSpeedup: 10 })
+  assert.equal(primary.baseline.tilesCorrect, 127)
+  assert.equal(primary.baseline.missed, 1)
+  assert.equal(primary.baseline.wrongReliable, 1)
+  assert.equal(primary.baseline.p95Ms, 80)
+  assert.equal(primary.candidate.p50Ms, 2)
+  assert.equal(result.separate.paired.errorReductionFactor, null)
+})
+
+test('negative controls distinguish plausible or reliable detections from an unverified fallback', () => {
+  const baseline = { plausible: false, reliable: false, region: { returned: true, plausible: false, reliable: false } }
+  const candidate = { ...baseline, region: { returned: false, plausible: false, reliable: false } }
+  const { negatives } = aggregate([{ group: 'no-board', expected: null, baseline, candidate }])
+  assert.equal(negatives.baseline.rejected, 1)
+  assert.equal(negatives.baseline.regionReturned, 1)
+  assert.equal(negatives.baseline.regionReliable, 0)
+  assert.equal(negatives.candidate.regionReturned, 0)
+})
+
+test('optional color and independent scores cannot replace either primary grayscale result or its time', () => {
+  const exact = { ...scoreRead(sample, read, engine), ms: 10 }
+  const wrong = { ...scoreRead(sample, { ...read, placement: placement.replace('r', 'R') }, engine), ms: 40 }
+  const pair = {
+    ...sample,
+    baseline: { ...exact, known: exact },
+    candidate: { ...wrong, known: { ...exact, independent: wrong } },
+  }
+  const shadow = { ...exact, ms: 2, known: { ...exact, independent: exact } }
+  const report = aggregate([{ ...pair, rgbShadow: shadow }])
+  assert.deepEqual(report.primary, aggregate([pair]).primary)
+  assert.equal(report.primary.candidate.exact, 0)
+  assert.equal(report.primary.paired.medianSpeedup, 0.25)
+  assert.equal(report.primary.known.candidate.contextVsIndependent.fixed, 1)
+  assert.equal(report.primary.known.candidate.independent.exact, 0)
+  assert.equal(report.rgbShadow.primary.vsGrayscale.fixed, 1)
+  assert.equal(report.rgbShadow.primary.vsGrayscale.medianSpeedup, undefined)
+  assert.equal(report.rgbShadow.primary.rgb.p50Ms, 2)
+  assert.equal(report.rgbShadow.primary.grayscale.p50Ms, 40)
+  assert.equal(report.rgbShadow.primary.known.rgb.independent.exact, 1)
+})
+
+test('resume rejects changed inputs and ignores only an interrupted trailing row', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'bettertile-eval-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const cases = [sample, { ...sample, id: 'busy-0', group: 'busy', seed: sample.seed + 2 }]
+  const info = { candidate: { sha256: 'original' } }
+  const data = { ...scoreRead(sample, read, engine), ms: 8 }
+  const rows = cases.map(scene => ({ ...scene, baseline: data, candidate: data }))
+  const first = await journal(dir, info, cases)
+  await first.record(rows[0])
+  await appendFile(join(dir, 'rows.jsonl'), '{"incomplete":')
+  await assert.rejects(first.finish(), /incomplete/)
+  await assert.rejects(journal(dir, { candidate: { sha256: 'changed' } }, cases, true), /inputs changed/)
+  await assert.rejects(journal(dir, info, cases.toReversed(), true), /Unexpected result/)
+  const resumed = await journal(dir, info, cases, true)
+  assert.equal(resumed.offset, 1)
+  await resumed.record(rows[1])
+  const summary = await resumed.finish()
+  const packed = await readFile(join(dir, 'rows.jsonl.gz'))
+  assert.equal(sha256(packed), summary.rowsSha256)
+  assert.deepEqual(gunzipSync(packed).toString().trim().split('\n').map(s => JSON.parse(s)), rows)
+})

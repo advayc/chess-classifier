@@ -1,0 +1,33 @@
+# BetterTile 0.4 evaluation plan
+
+The reference is the model and finder in `93787747445eec7cad204208460a4be42f3c1848`. The December update added cursors, badges, dimming and heavier annotations to the renderer after 0.3 shipped. The old 397/400 figure used the earlier renderer. Both versions must see the same pixels from the current renderer.
+
+## What counts as better
+
+The primary goal is 50× fewer **whole-board placement failures** on the site themes used for training, with 20× as the minimum target. A single color mistake, an extra piece, an omitted piece or no result is a failure. We count exact reads with a review warning as correct, and report warnings and unflagged errors separately. Score the raw screen-order placement against all 64 rendered labels, before the app guesses which player is at the bottom. Some generated endgames have no orientation cues. Score orientation separately where ground truth is available.
+
+Measure full scan latency as a second target. Use the same grayscale input, single-threaded WebAssembly backend and warmed sessions. Alternate which version goes first. Include board finding, sampling and classification. Exclude file decode, resizing, session startup, UI and Stockfish. Report p50, p95 and the median ratio of paired latencies. Speed and error reduction are different metrics.
+
+## Splits fixed before model selection
+
+| Split | Boards | Use |
+| --- | ---: | --- |
+| Rendered training | 40,960 | Independent training streams, including busy screens and extra examples of difficult styles |
+| Rendered validation | 2,048 | Checkpoint selection by exact boards, then square accuracy |
+| Development screenshots | seed 913 and 9621 | Inspect errors and tune the scan path |
+| Test, ordinary renderer | 4,096 | Primary, includes the renderer's default 30% chance of busy mode |
+| Test, forced busy | 2,048 | Primary, with several types of clutter together |
+| Test, separate themes | 1,536 | Report separately from the primary result |
+| Regression suite | 155 + 25 negatives | Historical fixtures and rendered boards including orientation, then board-free controls |
+
+Use the existing site-benchmark seed formula with seed **17839** and group offsets 0, 2 and 1 respectively. Check for overlapping generator seeds before running. The 70 regular themes come from the repository and the pinned Lichess download. Chessboart, Monarchy and Minimal Warmth are outside the site training pool. Only Chessboart is also absent from 0.3's single-tile training. Prior uses of the regression suite make it a regression check, not a blind test.
+
+The site results measure synthetic pages rendered with the same software as the training boards. They cannot establish an error rate for user screenshots, photographs, arbitrary new piece art or perspective views.
+
+## Development decisions
+
+Keep the primary comparison in grayscale. If a model supports RGB, run it again on the original color data after the paired timing pass. Keep those results separate. Measure each classifier on the same known crops too, so gains from the model and changes in the search can be inspected independently.
+
+Match the 0.3 sprite pool for the final training run. The first two pilots omitted Monarchy and Minimal Warmth and struggled on both in development. Including them in the single-square training data again leaves both outside the 70 full-board styles. Chessboart stays outside both training sources.
+
+The [comparison runner](../../scripts/vision/evaluation/README.md) checks the baseline files and generator seeds, warms both sessions and archives individual reads. The test split stays closed until the reader and its thresholds have been selected on development data.

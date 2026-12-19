@@ -70,7 +70,7 @@ export function createDetectionView({ details, reveal, svg, photo, outline, squa
   function describe(box: Box): string {
     const square = squareAt(orientation === 'black' ? 63 - box.index : box.index)
     const confidence = Math.round(box.confidence * 100)
-    return `${square} · ${pieceName(box.piece)} · ${confidence}% model confidence${box.uncertain ? ' · needs review' : ''}`
+    return `${square} · ${pieceName(box.piece)} · ${confidence}% model confidence${box.uncertain ? ' · flagged on scan' : ''}`
   }
 
   function select(index: number): void {
@@ -152,7 +152,7 @@ export function createDetectionView({ details, reveal, svg, photo, outline, squa
       squares.replaceChildren(...boxes.map(box => box.group))
       const piecesRead = pieces.filter(Boolean).length
       const uncertain = boxes.filter(box => box.uncertain).length
-      count.textContent = `${piecesRead} ${piecesRead === 1 ? 'piece' : 'pieces'}${uncertain ? ` · ${uncertain} to check` : ''}`
+      count.textContent = `${piecesRead} ${piecesRead === 1 ? 'piece' : 'pieces'}${uncertain ? ` · ${uncertain} flagged on scan` : ''}`
       updateViewport()
       select(-1)
       setSource(url)

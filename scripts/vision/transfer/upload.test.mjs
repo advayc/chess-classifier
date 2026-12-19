@@ -12,12 +12,17 @@ async function exerciseUpload(startApp) {
   function check(ok, message) {
     if (!ok) throw new Error(message)
   }
-  let request, reply, copied
+  let request, reply, copied, engine, command
   // The private pipe harness permits only data: resources, including local previews.
   const previews = new Map()
   URL.createObjectURL = file => previews.get(file.name)
   window.Worker = class {
     postMessage(scan) {
+      if (typeof scan === 'string') {
+        engine = data => this.onmessage({ data })
+        if (scan.startsWith('position ')) command = scan
+        return
+      }
       if (scan.type !== 'scan') return
       request = scan
       reply = data => this.onmessage({ data: { ...data, id: scan.id } })
@@ -83,6 +88,11 @@ async function exerciseUpload(startApp) {
   check(copyFen() === previous && el('source-name').textContent === 'original.png', 'Dismissal restores the accepted scan')
   check(document.querySelector('#chessboard .square').dataset.square === 'h1', 'Black remains at the bottom')
   check(!el('rotate-import').hidden && !el('detection').hidden, 'Orientation correction and overlay return')
+  await openCrop()
+  el('scan-crop').click()
+  succeed('4k3/8/8/8/8/8/8/R3K3')
+  check(copyFen() === previous, 'An ambiguous crop cannot silently undo a manual correction')
+  check(document.querySelector('#chessboard .square').dataset.square === 'h1', 'The corrected view survives a retry')
 
   await upload('cancel.png')
   el('remove-button').click()
@@ -106,6 +116,61 @@ async function exerciseUpload(startApp) {
   check(el('scan-message').textContent.includes('Widen'), 'A clipped board should invite a wider crop')
   check(el('scan-message').textContent.includes('Correct orientation'), 'Keep the viewing direction prompt')
   check(el('detection').querySelectorAll('.uncertain-box').length === 28, 'Mark the full outer ring for review')
+
+  const square = name => document.querySelector(`#chessboard [data-square="${name}"]`)
+  const marks = () => document.querySelectorAll('#chessboard .square.uncertain').length
+  square('c4').click()
+  square('c5').click()
+  check(marks() === 0 && el('rotate-import').hidden, 'The new move has no screenshot marks')
+  el('history-previous').click()
+  check(marks() === 28 && !el('rotate-import').hidden, 'Returning to the start restores review')
+  check(el('board-heading').textContent === 'Review position', 'The history root is still the imported position')
+  el('history-next').click()
+  document.querySelector('input[name=turn][value=w]').click()
+  check(el('game-history').hidden && el('scan-message').hidden, 'A detached edit cannot direct you to removed history')
+
+  const rooks = 'r3k2r/8/8/8/8/8/8/R3K2R'
+  await upload('setup.png', 214)
+  succeed(rooks, 214)
+  document.querySelector('input[name=turn][value=b]').click()
+  document.querySelector('.castling input[value=Q]').click()
+  el('fullmove').value = '31'
+  el('fullmove').dispatchEvent(new Event('change'))
+  const setup = rooks + ' b Kkq - 0 31'
+  check(copyFen() === setup, 'User-specified fields are part of the scan setup')
+  el('rotate-import').click()
+  el('rotate-import').click()
+  check(copyFen() === setup, 'Undoing orientation restores setup')
+  async function openCrop() {
+    await el('source-thumbnail').decode()
+    el('crop-button').click()
+    await el('crop-image').decode()
+  }
+  await openCrop()
+  el('crop-y').value = '1000'
+  el('crop-y').dispatchEvent(new Event('input'))
+  el('scan-crop').click()
+  const initial = JSON.stringify(request.crop)
+  succeed(rooks, 214)
+  check(copyFen() === setup, 'An identical position on the same source keeps the setup')
+  await openCrop()
+  el('scan-crop').click()
+  check(JSON.stringify(request.crop) === initial, 'Reopening a crop restores the last submitted bounds')
+  succeed(rooks, 214)
+  el('analyze').click()
+  engine('uciok')
+  engine('readyok')
+  check(command === 'position fen ' + setup, 'Analysis receives the selected side and castling rights')
+  engine('info depth 11 multipv 1 score cp 25 pv e8g8')
+  engine('bestmove e8g8')
+  check(!el('rotate-import').hidden, 'A completed engine line still allows orientation correction at the root')
+  el('next').click()
+  check(el('rotate-import').hidden, 'The preview cannot rotate the imported position')
+  el('previous').click()
+  check(!el('rotate-import').hidden, 'The preview returns to the editable scan')
+  await upload('another.png')
+  succeed(rooks)
+  check(copyFen() === rooks + ' w KQkq - 0 1', 'A new source cannot inherit the last setup')
 }
 
 test('upload recovery preserves a corrected position until a replacement succeeds', {

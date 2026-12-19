@@ -88,7 +88,7 @@ export function createCropEditor({ wrap, image, outline, horizontal, vertical, s
       crop.y + (crop.h - side / image.naturalHeight) / 2, side)
   })
   return {
-    async open(url: string): Promise<void> {
+    async open(url: string, previous?: CropRect): Promise<void> {
       crop = null
       drag = null
       outline.hidden = true
@@ -99,8 +99,12 @@ export function createCropEditor({ wrap, image, outline, horizontal, vertical, s
       if (limit < MIN_CROP_SIZE) throw new Error('Image is too small to crop')
       size.min = String(Math.ceil(1000 * MIN_CROP_SIZE / limit))
       size.disabled = size.min === size.max
-      const side = Math.max(MIN_CROP_SIZE, Math.round(limit * 0.9))
-      set((1 - side / image.naturalWidth) / 2, (1 - side / image.naturalHeight) / 2, side)
+      if (previous) {
+        set(previous.x, previous.y, previous.w * image.naturalWidth)
+      } else {
+        const side = Math.max(MIN_CROP_SIZE, Math.round(limit * 0.9))
+        set((1 - side / image.naturalWidth) / 2, (1 - side / image.naturalHeight) / 2, side)
+      }
       outline.hidden = false
     },
     get selection(): CropRect | null {

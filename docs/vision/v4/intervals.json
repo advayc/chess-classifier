@@ -1,0 +1,26 @@
+{
+  "seed": 10047,
+  "draws": 10000,
+  "errorReductionFactor": {
+    "point": 179.875,
+    "lower95": 104.3571,
+    "upper95": 480.6667,
+    "undefinedDraws": 0,
+    "infiniteDraws": 3
+  },
+  "medianSpeedup": {
+    "point": 70.6749,
+    "lower95": 70.0637,
+    "upper95": 71.192,
+    "undefinedDraws": 0,
+    "infiniteDraws": 0
+  },
+  "knownCropErrorReductionFactor": {
+    "point": 204.125,
+    "lower95": 117.7143,
+    "upper95": 542.3333,
+    "undefinedDraws": 0,
+    "infiniteDraws": 3
+  },
+  "rowsSha256": "9d0267202bd33241e23709cba2ddde1ef6e0bd170d9d699f3769163c08072bf2"
+}

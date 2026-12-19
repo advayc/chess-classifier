@@ -1,0 +1,2595 @@
+{
+  "run": {
+    "schemaVersion": 3,
+    "suite": "all",
+    "siteSeed": 17839,
+    "rounds": 1,
+    "warmups": 6,
+    "knownBounds": true,
+    "confidences": true,
+    "primaryInput": "grayscale",
+    "cases": 7860,
+    "planSha256": "81ef8df321cf8bc04e4e54332a2ca5e9faa5a346116315a50e3930047713a1d2",
+    "environment": {
+      "node": "v24.22.0",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cpu": "Apple M3",
+      "ort": "1.27.0",
+      "wasmThreads": 1,
+      "sharp": "0.35.5",
+      "vips": "8.18.7"
+    },
+    "baseline": {
+      "version": "0.3.0",
+      "bytes": 688648,
+      "sha256": "38ce0f8aa72ab0cc018638892e5788b4ecd568936311d217a08cf2817326732a",
+      "sources": {
+        "board.js": "0bf0a80bd2dcde513e66b335a284beb0fc547aad30dfc882a65a94122acd6411",
+        "detect.js": "6acca41cc557640edea41177cf7c23a8146bcb9ca582494d5ab08b76002a2fb9",
+        "index.js": "86e6d1bc348bbff966e343b5bf05c3bc077240cd5d6d8c287c461c27cf98d585",
+        "node.js": "a815d6bd3aa83d006e73e904b8c0f3badbf587e6be2233a64d0a3520a9a9ffe0",
+        "runtime.js": "89fa3140347f6ff7bd2bb4d85902bf9bfe554d87d40311a6f9f0fe6b8a36383d"
+      },
+      "uncertainBelow": 0.7
+    },
+    "candidate": {
+      "version": "0.4.0",
+      "bytes": 2065581,
+      "sha256": "f0e41421adc24ac008fc3b8f02c9bd707610776e1fb90691bb47524ddec70908",
+      "sources": {
+        "board.js": "b768c0a77fa90cbfd493cab1cd7bf196026baabb73b6ac3e1f15e176766eedab",
+        "coordinate-weights.js": "d20505ad0efd32e9438321d3073113dc064d90e9fd326164b95ccea648e1f5f1",
+        "coordinates.js": "0bcf9fbf76499b6d7c5685c0d77e9e3ce1e480ae855499eaccfb356352de892c",
+        "detect.js": "07c05e9cb53a40c565be313180b9c5b61ceeadd7cac145d84a886b1e3424cd59",
+        "grid.js": "3143b5cee46f45feedeea372dba27b0ed920c00d5eaba35f218ec97d085d267c",
+        "index.js": "86e6d1bc348bbff966e343b5bf05c3bc077240cd5d6d8c287c461c27cf98d585",
+        "node.js": "33030df3b1e460567cdc9c0fc7fe6ac286a767409ac1660f035452ae3197c5c0",
+        "runtime.js": "8b6b43752b68d1ae46d2b05933ca69da14b177f5397da488e9546ce8afeced58"
+      },
+      "uncertainBelow": 0.98
+    },
+    "scriptSha256": "1e8a9f68617c350664c026e2580d5f67c81c3cad18fd78848185cc562db93732",
+    "assetSha256": "56c86451949a4d9c383bc7dd1dc2d3dea44b8372c1938a522beea03255c374c7",
+    "rgbShadow": true
+  },
+  "rowsSha256": "9d0267202bd33241e23709cba2ddde1ef6e0bd170d9d699f3769163c08072bf2",
+  "primary": {
+    "boards": 6144,
+    "distinctImages": 6144,
+    "tiles": 393216,
+    "baseline": {
+      "exact": 4705,
+      "failures": 1439,
+      "missed": 0,
+      "exactFlagged": 945,
+      "wrongFlagged": 1383,
+      "wrongReliable": 56,
+      "rawExact": 4705,
+      "orientedExact": 4556,
+      "reliableWrongOriented": 169,
+      "orientationWarnings": 0,
+      "wrongWithoutWarning": 169,
+      "tilesCorrect": 388415,
+      "orientationCorrect": 5896,
+      "orientationFromPawnsCorrect": 5896,
+      "orientationFixed": 0,
+      "orientationRegressed": 0,
+      "orientationWithBothPawns": {
+        "boards": 5725,
+        "correct": 5630
+      },
+      "p50Ms": 766.3444,
+      "p95Ms": 2155.2498
+    },
+    "candidate": {
+      "exact": 6136,
+      "failures": 8,
+      "missed": 1,
+      "exactFlagged": 83,
+      "wrongFlagged": 7,
+      "wrongReliable": 0,
+      "rawExact": 6136,
+      "orientedExact": 6085,
+      "reliableWrongOriented": 50,
+      "orientationWarnings": 210,
+      "wrongWithoutWarning": 0,
+      "tilesCorrect": 393145,
+      "orientationCorrect": 6092,
+      "orientationFromPawnsCorrect": 5942,
+      "orientationFixed": 150,
+      "orientationRegressed": 0,
+      "orientationWithBothPawns": {
+        "boards": 5725,
+        "correct": 5712
+      },
+      "p50Ms": 9.8171,
+      "p95Ms": 33.9198
+    },
+    "paired": {
+      "fixed": 1431,
+      "regressions": 0,
+      "errorReductionFactor": 179.875,
+      "faster": 6135,
+      "medianSpeedup": 70.6749
+    },
+    "known": {
+      "boards": 6144,
+      "tiles": 393216,
+      "baseline": {
+        "exact": 4511,
+        "tilesCorrect": 388386,
+        "p50Ms": 14.7553,
+        "p95Ms": 40.2989
+      },
+      "candidate": {
+        "exact": 6136,
+        "tilesCorrect": 393208,
+        "p50Ms": 7.9886,
+        "p95Ms": 23.7841,
+        "independent": {
+          "exact": 5857,
+          "tilesCorrect": 392567,
+          "p50Ms": 7.9566,
+          "p95Ms": 23.7841
+        },
+        "contextVsIndependent": {
+          "fixed": 282,
+          "regressions": 3,
+          "errorReductionFactor": 35.875
+        }
+      },
+      "paired": {
+        "fixed": 1625,
+        "regressions": 0,
+        "errorReductionFactor": 204.125,
+        "faster": 5889,
+        "medianSpeedup": 1.8796
+      }
+    }
+  },
+  "separate": {
+    "boards": 1536,
+    "distinctImages": 1536,
+    "tiles": 98304,
+    "baseline": {
+      "exact": 1290,
+      "failures": 246,
+      "missed": 0,
+      "exactFlagged": 384,
+      "wrongFlagged": 238,
+      "wrongReliable": 8,
+      "rawExact": 1290,
+      "orientedExact": 1251,
+      "reliableWrongOriented": 38,
+      "orientationWarnings": 0,
+      "wrongWithoutWarning": 38,
+      "tilesCorrect": 97974,
+      "orientationCorrect": 1477,
+      "orientationFromPawnsCorrect": 1477,
+      "orientationFixed": 0,
+      "orientationRegressed": 0,
+      "orientationWithBothPawns": {
+        "boards": 1426,
+        "correct": 1419
+      },
+      "p50Ms": 864.3091,
+      "p95Ms": 2539.1658
+    },
+    "candidate": {
+      "exact": 1535,
+      "failures": 1,
+      "missed": 0,
+      "exactFlagged": 36,
+      "wrongFlagged": 1,
+      "wrongReliable": 0,
+      "rawExact": 1535,
+      "orientedExact": 1530,
+      "reliableWrongOriented": 5,
+      "orientationWarnings": 39,
+      "wrongWithoutWarning": 0,
+      "tilesCorrect": 98302,
+      "orientationCorrect": 1531,
+      "orientationFromPawnsCorrect": 1478,
+      "orientationFixed": 53,
+      "orientationRegressed": 0,
+      "orientationWithBothPawns": {
+        "boards": 1426,
+        "correct": 1426
+      },
+      "p50Ms": 12.6728,
+      "p95Ms": 53.5118
+    },
+    "paired": {
+      "fixed": 245,
+      "regressions": 0,
+      "errorReductionFactor": 246,
+      "faster": 1535,
+      "medianSpeedup": 67.7893
+    },
+    "known": {
+      "boards": 1536,
+      "tiles": 98304,
+      "baseline": {
+        "exact": 1190,
+        "tilesCorrect": 97844,
+        "p50Ms": 17.4186,
+        "p95Ms": 44.5662
+      },
+      "candidate": {
+        "exact": 1533,
+        "tilesCorrect": 98297,
+        "p50Ms": 10.482,
+        "p95Ms": 38.7355,
+        "independent": {
+          "exact": 1504,
+          "tilesCorrect": 98268,
+          "p50Ms": 10.3973,
+          "p95Ms": 37.1689
+        },
+        "contextVsIndependent": {
+          "fixed": 29,
+          "regressions": 0,
+          "errorReductionFactor": 10.6667
+        }
+      },
+      "paired": {
+        "fixed": 343,
+        "regressions": 0,
+        "errorReductionFactor": 115.3333,
+        "faster": 1300,
+        "medianSpeedup": 1.8605
+      }
+    }
+  },
+  "separateThemes": {
+    "lichess-chessboart": {
+      "boards": 516,
+      "distinctImages": 516,
+      "tiles": 33024,
+      "baseline": {
+        "exact": 405,
+        "failures": 111,
+        "missed": 0,
+        "exactFlagged": 245,
+        "wrongFlagged": 108,
+        "wrongReliable": 3,
+        "rawExact": 405,
+        "orientedExact": 394,
+        "reliableWrongOriented": 6,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 6,
+        "tilesCorrect": 32847,
+        "orientationCorrect": 501,
+        "orientationFromPawnsCorrect": 501,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 479,
+          "correct": 476
+        },
+        "p50Ms": 869.0063,
+        "p95Ms": 2184.4084
+      },
+      "candidate": {
+        "exact": 515,
+        "failures": 1,
+        "missed": 0,
+        "exactFlagged": 25,
+        "wrongFlagged": 1,
+        "wrongReliable": 0,
+        "rawExact": 515,
+        "orientedExact": 512,
+        "reliableWrongOriented": 3,
+        "orientationWarnings": 20,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 33022,
+        "orientationCorrect": 513,
+        "orientationFromPawnsCorrect": 501,
+        "orientationFixed": 12,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 479,
+          "correct": 479
+        },
+        "p50Ms": 14.1152,
+        "p95Ms": 73.058
+      },
+      "paired": {
+        "fixed": 110,
+        "regressions": 0,
+        "errorReductionFactor": 111,
+        "faster": 515,
+        "medianSpeedup": 61.0815
+      },
+      "known": {
+        "boards": 516,
+        "tiles": 33024,
+        "baseline": {
+          "exact": 335,
+          "tilesCorrect": 32765,
+          "p50Ms": 17.3365,
+          "p95Ms": 42.5308
+        },
+        "candidate": {
+          "exact": 513,
+          "tilesCorrect": 33017,
+          "p50Ms": 12.0745,
+          "p95Ms": 43.7481,
+          "independent": {
+            "exact": 499,
+            "tilesCorrect": 33003,
+            "p50Ms": 12.1451,
+            "p95Ms": 43.5991
+          },
+          "contextVsIndependent": {
+            "fixed": 14,
+            "regressions": 0,
+            "errorReductionFactor": 5.6667
+          }
+        },
+        "paired": {
+          "fixed": 178,
+          "regressions": 0,
+          "errorReductionFactor": 60.3333,
+          "faster": 374,
+          "medianSpeedup": 1.8455
+        }
+      }
+    },
+    "lichess-monarchy": {
+      "boards": 523,
+      "distinctImages": 523,
+      "tiles": 33472,
+      "baseline": {
+        "exact": 452,
+        "failures": 71,
+        "missed": 0,
+        "exactFlagged": 94,
+        "wrongFlagged": 69,
+        "wrongReliable": 2,
+        "rawExact": 452,
+        "orientedExact": 438,
+        "reliableWrongOriented": 15,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 15,
+        "tilesCorrect": 33390,
+        "orientationCorrect": 499,
+        "orientationFromPawnsCorrect": 499,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 483,
+          "correct": 480
+        },
+        "p50Ms": 841.5779,
+        "p95Ms": 2803.9598
+      },
+      "candidate": {
+        "exact": 523,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 6,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 523,
+        "orientedExact": 523,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 11,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 33472,
+        "orientationCorrect": 523,
+        "orientationFromPawnsCorrect": 502,
+        "orientationFixed": 21,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 483,
+          "correct": 483
+        },
+        "p50Ms": 12.5295,
+        "p95Ms": 45.6833
+      },
+      "paired": {
+        "fixed": 71,
+        "regressions": 0,
+        "errorReductionFactor": null,
+        "faster": 523,
+        "medianSpeedup": 67.9332
+      },
+      "known": {
+        "boards": 523,
+        "tiles": 33472,
+        "baseline": {
+          "exact": 431,
+          "tilesCorrect": 33353,
+          "p50Ms": 17.479,
+          "p95Ms": 47.1419
+        },
+        "candidate": {
+          "exact": 523,
+          "tilesCorrect": 33472,
+          "p50Ms": 10.5769,
+          "p95Ms": 44.3578,
+          "independent": {
+            "exact": 511,
+            "tilesCorrect": 33460,
+            "p50Ms": 10.4273,
+            "p95Ms": 38.076
+          },
+          "contextVsIndependent": {
+            "fixed": 12,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        },
+        "paired": {
+          "fixed": 92,
+          "regressions": 0,
+          "errorReductionFactor": null,
+          "faster": 445,
+          "medianSpeedup": 1.8582
+        }
+      }
+    },
+    "lichess-minimal-warmth": {
+      "boards": 497,
+      "distinctImages": 497,
+      "tiles": 31808,
+      "baseline": {
+        "exact": 433,
+        "failures": 64,
+        "missed": 0,
+        "exactFlagged": 45,
+        "wrongFlagged": 61,
+        "wrongReliable": 3,
+        "rawExact": 433,
+        "orientedExact": 419,
+        "reliableWrongOriented": 17,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 17,
+        "tilesCorrect": 31737,
+        "orientationCorrect": 477,
+        "orientationFromPawnsCorrect": 477,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 464,
+          "correct": 463
+        },
+        "p50Ms": 880.6489,
+        "p95Ms": 2791.162
+      },
+      "candidate": {
+        "exact": 497,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 5,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 497,
+        "orientedExact": 495,
+        "reliableWrongOriented": 2,
+        "orientationWarnings": 8,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 31808,
+        "orientationCorrect": 495,
+        "orientationFromPawnsCorrect": 475,
+        "orientationFixed": 20,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 464,
+          "correct": 464
+        },
+        "p50Ms": 12.1541,
+        "p95Ms": 39.7145
+      },
+      "paired": {
+        "fixed": 64,
+        "regressions": 0,
+        "errorReductionFactor": null,
+        "faster": 497,
+        "medianSpeedup": 72.92
+      },
+      "known": {
+        "boards": 497,
+        "tiles": 31808,
+        "baseline": {
+          "exact": 424,
+          "tilesCorrect": 31726,
+          "p50Ms": 17.3957,
+          "p95Ms": 44.6021
+        },
+        "candidate": {
+          "exact": 497,
+          "tilesCorrect": 31808,
+          "p50Ms": 9.5366,
+          "p95Ms": 27.0566,
+          "independent": {
+            "exact": 494,
+            "tilesCorrect": 31805,
+            "p50Ms": 9.5712,
+            "p95Ms": 26.757
+          },
+          "contextVsIndependent": {
+            "fixed": 3,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        },
+        "paired": {
+          "fixed": 73,
+          "regressions": 0,
+          "errorReductionFactor": null,
+          "faster": 481,
+          "medianSpeedup": 1.8831
+        }
+      }
+    }
+  },
+  "regression": {
+    "boards": 155,
+    "distinctImages": 155,
+    "tiles": 9920,
+    "baseline": {
+      "exact": 110,
+      "failures": 45,
+      "missed": 25,
+      "exactFlagged": 10,
+      "wrongFlagged": 19,
+      "wrongReliable": 1,
+      "rawExact": 110,
+      "orientedExact": 110,
+      "reliableWrongOriented": 1,
+      "orientationWarnings": 0,
+      "wrongWithoutWarning": 1,
+      "tilesCorrect": 9582,
+      "orientationCorrect": 153,
+      "orientationFromPawnsCorrect": 153,
+      "orientationFixed": 0,
+      "orientationRegressed": 0,
+      "orientationWithBothPawns": {
+        "boards": 154,
+        "correct": 152
+      },
+      "p50Ms": 624.7979,
+      "p95Ms": 1346.3615
+    },
+    "candidate": {
+      "exact": 155,
+      "failures": 0,
+      "missed": 0,
+      "exactFlagged": 0,
+      "wrongFlagged": 0,
+      "wrongReliable": 0,
+      "rawExact": 155,
+      "orientedExact": 155,
+      "reliableWrongOriented": 0,
+      "orientationWarnings": 7,
+      "wrongWithoutWarning": 0,
+      "tilesCorrect": 9920,
+      "orientationCorrect": 155,
+      "orientationFromPawnsCorrect": 155,
+      "orientationFixed": 0,
+      "orientationRegressed": 0,
+      "orientationWithBothPawns": {
+        "boards": 154,
+        "correct": 154
+      },
+      "p50Ms": 16.5844,
+      "p95Ms": 30.0884
+    },
+    "paired": {
+      "fixed": 45,
+      "regressions": 0,
+      "errorReductionFactor": null,
+      "faster": 153,
+      "medianSpeedup": 35.3397
+    },
+    "known": {
+      "boards": 145,
+      "tiles": 9280,
+      "baseline": {
+        "exact": 99,
+        "tilesCorrect": 8920,
+        "p50Ms": 26.0522,
+        "p95Ms": 42.8084
+      },
+      "candidate": {
+        "exact": 145,
+        "tilesCorrect": 9280,
+        "p50Ms": 13.939,
+        "p95Ms": 27.3609,
+        "independent": {
+          "exact": 139,
+          "tilesCorrect": 9260,
+          "p50Ms": 13.9946,
+          "p95Ms": 23.6977
+        },
+        "contextVsIndependent": {
+          "fixed": 6,
+          "regressions": 0,
+          "errorReductionFactor": null
+        }
+      },
+      "paired": {
+        "fixed": 46,
+        "regressions": 0,
+        "errorReductionFactor": null,
+        "faster": 143,
+        "medianSpeedup": 1.8833
+      }
+    }
+  },
+  "negatives": {
+    "total": 25,
+    "distinctImages": 19,
+    "baseline": {
+      "rejected": 25,
+      "reliable": 0,
+      "regionReturned": 25,
+      "regionPlausible": 14,
+      "regionReliable": 0
+    },
+    "candidate": {
+      "rejected": 25,
+      "reliable": 0,
+      "regionReturned": 0,
+      "regionPlausible": 0,
+      "regionReliable": 0
+    }
+  },
+  "groups": {
+    "seen": {
+      "boards": 4096,
+      "distinctImages": 4096,
+      "tiles": 262144,
+      "baseline": {
+        "exact": 3305,
+        "failures": 791,
+        "missed": 0,
+        "exactFlagged": 515,
+        "wrongFlagged": 761,
+        "wrongReliable": 30,
+        "rawExact": 3305,
+        "orientedExact": 3204,
+        "reliableWrongOriented": 116,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 116,
+        "tilesCorrect": 259094,
+        "orientationCorrect": 3937,
+        "orientationFromPawnsCorrect": 3937,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 3815,
+          "correct": 3751
+        },
+        "p50Ms": 809.1575,
+        "p95Ms": 2383.2617
+      },
+      "candidate": {
+        "exact": 4091,
+        "failures": 5,
+        "missed": 0,
+        "exactFlagged": 41,
+        "wrongFlagged": 5,
+        "wrongReliable": 0,
+        "rawExact": 4091,
+        "orientedExact": 4060,
+        "reliableWrongOriented": 31,
+        "orientationWarnings": 142,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 262139,
+        "orientationCorrect": 4065,
+        "orientationFromPawnsCorrect": 3967,
+        "orientationFixed": 98,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 3815,
+          "correct": 3808
+        },
+        "p50Ms": 10.0118,
+        "p95Ms": 35.6443
+      },
+      "paired": {
+        "fixed": 786,
+        "regressions": 0,
+        "errorReductionFactor": 158.2,
+        "faster": 4093,
+        "medianSpeedup": 71.2169
+      },
+      "known": {
+        "boards": 4096,
+        "tiles": 262144,
+        "baseline": {
+          "exact": 3210,
+          "tilesCorrect": 259098,
+          "p50Ms": 14.9073,
+          "p95Ms": 45.3487
+        },
+        "candidate": {
+          "exact": 4089,
+          "tilesCorrect": 262137,
+          "p50Ms": 8.0665,
+          "p95Ms": 26.5959,
+          "independent": {
+            "exact": 3911,
+            "tilesCorrect": 261715,
+            "p50Ms": 8.0387,
+            "p95Ms": 27.1269
+          },
+          "contextVsIndependent": {
+            "fixed": 181,
+            "regressions": 3,
+            "errorReductionFactor": 26.4286
+          }
+        },
+        "paired": {
+          "fixed": 879,
+          "regressions": 0,
+          "errorReductionFactor": 126.5714,
+          "faster": 3943,
+          "medianSpeedup": 1.8818
+        }
+      }
+    },
+    "busy": {
+      "boards": 2048,
+      "distinctImages": 2048,
+      "tiles": 131072,
+      "baseline": {
+        "exact": 1400,
+        "failures": 648,
+        "missed": 0,
+        "exactFlagged": 430,
+        "wrongFlagged": 622,
+        "wrongReliable": 26,
+        "rawExact": 1400,
+        "orientedExact": 1352,
+        "reliableWrongOriented": 53,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 53,
+        "tilesCorrect": 129321,
+        "orientationCorrect": 1959,
+        "orientationFromPawnsCorrect": 1959,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 1910,
+          "correct": 1879
+        },
+        "p50Ms": 711.0857,
+        "p95Ms": 1158.6371
+      },
+      "candidate": {
+        "exact": 2045,
+        "failures": 3,
+        "missed": 1,
+        "exactFlagged": 42,
+        "wrongFlagged": 2,
+        "wrongReliable": 0,
+        "rawExact": 2045,
+        "orientedExact": 2025,
+        "reliableWrongOriented": 19,
+        "orientationWarnings": 68,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 131006,
+        "orientationCorrect": 2027,
+        "orientationFromPawnsCorrect": 1975,
+        "orientationFixed": 52,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 1910,
+          "correct": 1904
+        },
+        "p50Ms": 9.6328,
+        "p95Ms": 23.4747
+      },
+      "paired": {
+        "fixed": 645,
+        "regressions": 0,
+        "errorReductionFactor": 216,
+        "faster": 2042,
+        "medianSpeedup": 69.4281
+      },
+      "known": {
+        "boards": 2048,
+        "tiles": 131072,
+        "baseline": {
+          "exact": 1301,
+          "tilesCorrect": 129288,
+          "p50Ms": 14.5084,
+          "p95Ms": 20.5452
+        },
+        "candidate": {
+          "exact": 2047,
+          "tilesCorrect": 131071,
+          "p50Ms": 7.8918,
+          "p95Ms": 20.185,
+          "independent": {
+            "exact": 1946,
+            "tilesCorrect": 130852,
+            "p50Ms": 7.8742,
+            "p95Ms": 20.1659
+          },
+          "contextVsIndependent": {
+            "fixed": 101,
+            "regressions": 0,
+            "errorReductionFactor": 102
+          }
+        },
+        "paired": {
+          "fixed": 746,
+          "regressions": 0,
+          "errorReductionFactor": 747,
+          "faster": 1946,
+          "medianSpeedup": 1.8724
+        }
+      }
+    },
+    "reference": {
+      "boards": 11,
+      "distinctImages": 11,
+      "tiles": 704,
+      "baseline": {
+        "exact": 11,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 0,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 11,
+        "orientedExact": 11,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 704,
+        "orientationCorrect": 11,
+        "orientationFromPawnsCorrect": 11,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 10,
+          "correct": 10
+        },
+        "p50Ms": 1429.2949,
+        "p95Ms": 1691.6322
+      },
+      "candidate": {
+        "exact": 11,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 0,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 11,
+        "orientedExact": 11,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 1,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 704,
+        "orientationCorrect": 11,
+        "orientationFromPawnsCorrect": 11,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 10,
+          "correct": 10
+        },
+        "p50Ms": 20.3805,
+        "p95Ms": 1444.2849
+      },
+      "paired": {
+        "fixed": 0,
+        "regressions": 0,
+        "errorReductionFactor": null,
+        "faster": 9,
+        "medianSpeedup": 66.7387
+      },
+      "known": {
+        "boards": 1,
+        "tiles": 64,
+        "baseline": {
+          "exact": 1,
+          "tilesCorrect": 64,
+          "p50Ms": 33.4274,
+          "p95Ms": 33.4274
+        },
+        "candidate": {
+          "exact": 1,
+          "tilesCorrect": 64,
+          "p50Ms": 15.6965,
+          "p95Ms": 15.6965,
+          "independent": {
+            "exact": 1,
+            "tilesCorrect": 64,
+            "p50Ms": 14.4361,
+            "p95Ms": 14.4361
+          },
+          "contextVsIndependent": {
+            "fixed": 0,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        },
+        "paired": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null,
+          "faster": 1,
+          "medianSpeedup": 2.1296
+        }
+      }
+    },
+    "familiar": {
+      "boards": 48,
+      "distinctImages": 48,
+      "tiles": 3072,
+      "baseline": {
+        "exact": 47,
+        "failures": 1,
+        "missed": 1,
+        "exactFlagged": 4,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 47,
+        "orientedExact": 47,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 3068,
+        "orientationCorrect": 48,
+        "orientationFromPawnsCorrect": 48,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 48,
+          "correct": 48
+        },
+        "p50Ms": 657.1459,
+        "p95Ms": 1029.1515
+      },
+      "candidate": {
+        "exact": 48,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 0,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 48,
+        "orientedExact": 48,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 3072,
+        "orientationCorrect": 48,
+        "orientationFromPawnsCorrect": 48,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 48,
+          "correct": 48
+        },
+        "p50Ms": 17.8092,
+        "p95Ms": 26.8255
+      },
+      "paired": {
+        "fixed": 1,
+        "regressions": 0,
+        "errorReductionFactor": null,
+        "faster": 48,
+        "medianSpeedup": 35.0182
+      },
+      "known": {
+        "boards": 48,
+        "tiles": 3072,
+        "baseline": {
+          "exact": 46,
+          "tilesCorrect": 3058,
+          "p50Ms": 28.4501,
+          "p95Ms": 45.2619
+        },
+        "candidate": {
+          "exact": 48,
+          "tilesCorrect": 3072,
+          "p50Ms": 15.0146,
+          "p95Ms": 21.9605,
+          "independent": {
+            "exact": 46,
+            "tilesCorrect": 3064,
+            "p50Ms": 15.7502,
+            "p95Ms": 32.3313
+          },
+          "contextVsIndependent": {
+            "fixed": 2,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        },
+        "paired": {
+          "fixed": 2,
+          "regressions": 0,
+          "errorReductionFactor": null,
+          "faster": 48,
+          "medianSpeedup": 1.9187
+        }
+      }
+    },
+    "prior-hard": {
+      "boards": 24,
+      "distinctImages": 24,
+      "tiles": 1536,
+      "baseline": {
+        "exact": 24,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 1,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 24,
+        "orientedExact": 24,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 1536,
+        "orientationCorrect": 24,
+        "orientationFromPawnsCorrect": 24,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 24,
+          "correct": 24
+        },
+        "p50Ms": 574.0995,
+        "p95Ms": 798.2228
+      },
+      "candidate": {
+        "exact": 24,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 0,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 24,
+        "orientedExact": 24,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 1536,
+        "orientationCorrect": 24,
+        "orientationFromPawnsCorrect": 24,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 24,
+          "correct": 24
+        },
+        "p50Ms": 15.7783,
+        "p95Ms": 30.0884
+      },
+      "paired": {
+        "fixed": 0,
+        "regressions": 0,
+        "errorReductionFactor": null,
+        "faster": 24,
+        "medianSpeedup": 35.0083
+      },
+      "known": {
+        "boards": 24,
+        "tiles": 1536,
+        "baseline": {
+          "exact": 24,
+          "tilesCorrect": 1536,
+          "p50Ms": 25.5898,
+          "p95Ms": 45.9178
+        },
+        "candidate": {
+          "exact": 24,
+          "tilesCorrect": 1536,
+          "p50Ms": 14.197,
+          "p95Ms": 22.3019,
+          "independent": {
+            "exact": 24,
+            "tilesCorrect": 1536,
+            "p50Ms": 13.8514,
+            "p95Ms": 23.6977
+          },
+          "contextVsIndependent": {
+            "fixed": 0,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        },
+        "paired": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null,
+          "faster": 24,
+          "medianSpeedup": 1.9079
+        }
+      }
+    },
+    "unseen": {
+      "boards": 24,
+      "distinctImages": 24,
+      "tiles": 1536,
+      "baseline": {
+        "exact": 24,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 5,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 24,
+        "orientedExact": 24,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 1536,
+        "orientationCorrect": 24,
+        "orientationFromPawnsCorrect": 24,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 24,
+          "correct": 24
+        },
+        "p50Ms": 549.3081,
+        "p95Ms": 753.051
+      },
+      "candidate": {
+        "exact": 24,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 0,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 24,
+        "orientedExact": 24,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 2,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 1536,
+        "orientationCorrect": 24,
+        "orientationFromPawnsCorrect": 24,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 24,
+          "correct": 24
+        },
+        "p50Ms": 16.2704,
+        "p95Ms": 29.8036
+      },
+      "paired": {
+        "fixed": 0,
+        "regressions": 0,
+        "errorReductionFactor": null,
+        "faster": 24,
+        "medianSpeedup": 32.7487
+      },
+      "known": {
+        "boards": 24,
+        "tiles": 1536,
+        "baseline": {
+          "exact": 24,
+          "tilesCorrect": 1536,
+          "p50Ms": 24.2285,
+          "p95Ms": 40.3974
+        },
+        "candidate": {
+          "exact": 24,
+          "tilesCorrect": 1536,
+          "p50Ms": 12.7623,
+          "p95Ms": 20.3957,
+          "independent": {
+            "exact": 24,
+            "tilesCorrect": 1536,
+            "p50Ms": 12.8712,
+            "p95Ms": 21.1235
+          },
+          "contextVsIndependent": {
+            "fixed": 0,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        },
+        "paired": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null,
+          "faster": 24,
+          "medianSpeedup": 1.9043
+        }
+      }
+    },
+    "style-regression": {
+      "boards": 48,
+      "distinctImages": 48,
+      "tiles": 3072,
+      "baseline": {
+        "exact": 4,
+        "failures": 44,
+        "missed": 24,
+        "exactFlagged": 0,
+        "wrongFlagged": 19,
+        "wrongReliable": 1,
+        "rawExact": 4,
+        "orientedExact": 4,
+        "reliableWrongOriented": 1,
+        "orientationWarnings": 0,
+        "wrongWithoutWarning": 1,
+        "tilesCorrect": 2738,
+        "orientationCorrect": 46,
+        "orientationFromPawnsCorrect": 46,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 48,
+          "correct": 46
+        },
+        "p50Ms": 570.0243,
+        "p95Ms": 974.9861
+      },
+      "candidate": {
+        "exact": 48,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 0,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 48,
+        "orientedExact": 48,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 4,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 3072,
+        "orientationCorrect": 48,
+        "orientationFromPawnsCorrect": 48,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 48,
+          "correct": 48
+        },
+        "p50Ms": 15.9361,
+        "p95Ms": 21.7125
+      },
+      "paired": {
+        "fixed": 44,
+        "regressions": 0,
+        "errorReductionFactor": null,
+        "faster": 48,
+        "medianSpeedup": 35.6635
+      },
+      "known": {
+        "boards": 48,
+        "tiles": 3072,
+        "baseline": {
+          "exact": 4,
+          "tilesCorrect": 2726,
+          "p50Ms": 24.562,
+          "p95Ms": 40.995
+        },
+        "candidate": {
+          "exact": 48,
+          "tilesCorrect": 3072,
+          "p50Ms": 13.6524,
+          "p95Ms": 31.8526,
+          "independent": {
+            "exact": 44,
+            "tilesCorrect": 3060,
+            "p50Ms": 13.5184,
+            "p95Ms": 22.2008
+          },
+          "contextVsIndependent": {
+            "fixed": 4,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        },
+        "paired": {
+          "fixed": 44,
+          "regressions": 0,
+          "errorReductionFactor": null,
+          "faster": 46,
+          "medianSpeedup": 1.8178
+        }
+      }
+    }
+  },
+  "rgbShadow": {
+    "primary": {
+      "boards": 6144,
+      "distinctImages": 6144,
+      "tiles": 393216,
+      "grayscale": {
+        "exact": 6136,
+        "failures": 8,
+        "missed": 1,
+        "exactFlagged": 83,
+        "wrongFlagged": 7,
+        "wrongReliable": 0,
+        "rawExact": 6136,
+        "orientedExact": 6085,
+        "reliableWrongOriented": 50,
+        "orientationWarnings": 210,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 393145,
+        "orientationCorrect": 6092,
+        "orientationFromPawnsCorrect": 5942,
+        "orientationFixed": 150,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 5725,
+          "correct": 5712
+        },
+        "p50Ms": 9.8171,
+        "p95Ms": 33.9198
+      },
+      "rgb": {
+        "exact": 6135,
+        "failures": 9,
+        "missed": 1,
+        "exactFlagged": 46,
+        "wrongFlagged": 8,
+        "wrongReliable": 0,
+        "rawExact": 6135,
+        "orientedExact": 6084,
+        "reliableWrongOriented": 51,
+        "orientationWarnings": 210,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 393144,
+        "orientationCorrect": 6092,
+        "orientationFromPawnsCorrect": 5942,
+        "orientationFixed": 150,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 5725,
+          "correct": 5712
+        },
+        "p50Ms": 11.3838,
+        "p95Ms": 36.4688
+      },
+      "vsGrayscale": {
+        "fixed": 1,
+        "regressions": 2,
+        "errorReductionFactor": 0.8889
+      },
+      "known": {
+        "boards": 6144,
+        "tiles": 393216,
+        "grayscale": {
+          "exact": 6136,
+          "tilesCorrect": 393208,
+          "p50Ms": 7.9886,
+          "p95Ms": 23.7841,
+          "independent": {
+            "exact": 5857,
+            "tilesCorrect": 392567,
+            "p50Ms": 7.9566,
+            "p95Ms": 23.7841
+          },
+          "contextVsIndependent": {
+            "fixed": 282,
+            "regressions": 3,
+            "errorReductionFactor": 35.875
+          }
+        },
+        "rgb": {
+          "exact": 6136,
+          "tilesCorrect": 393208,
+          "p50Ms": 7.8175,
+          "p95Ms": 22.4785,
+          "independent": {
+            "exact": 5991,
+            "tilesCorrect": 392970,
+            "p50Ms": 7.759,
+            "p95Ms": 22.4948
+          },
+          "contextVsIndependent": {
+            "fixed": 149,
+            "regressions": 4,
+            "errorReductionFactor": 19.125
+          }
+        },
+        "vsGrayscale": {
+          "fixed": 2,
+          "regressions": 2,
+          "errorReductionFactor": 1
+        }
+      }
+    },
+    "separate": {
+      "boards": 1536,
+      "distinctImages": 1536,
+      "tiles": 98304,
+      "grayscale": {
+        "exact": 1535,
+        "failures": 1,
+        "missed": 0,
+        "exactFlagged": 36,
+        "wrongFlagged": 1,
+        "wrongReliable": 0,
+        "rawExact": 1535,
+        "orientedExact": 1530,
+        "reliableWrongOriented": 5,
+        "orientationWarnings": 39,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 98302,
+        "orientationCorrect": 1531,
+        "orientationFromPawnsCorrect": 1478,
+        "orientationFixed": 53,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 1426,
+          "correct": 1426
+        },
+        "p50Ms": 12.6728,
+        "p95Ms": 53.5118
+      },
+      "rgb": {
+        "exact": 1535,
+        "failures": 1,
+        "missed": 0,
+        "exactFlagged": 26,
+        "wrongFlagged": 1,
+        "wrongReliable": 0,
+        "rawExact": 1535,
+        "orientedExact": 1530,
+        "reliableWrongOriented": 5,
+        "orientationWarnings": 39,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 98303,
+        "orientationCorrect": 1531,
+        "orientationFromPawnsCorrect": 1478,
+        "orientationFixed": 53,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 1426,
+          "correct": 1426
+        },
+        "p50Ms": 14.4775,
+        "p95Ms": 52.6438
+      },
+      "vsGrayscale": {
+        "fixed": 0,
+        "regressions": 0,
+        "errorReductionFactor": 1
+      },
+      "known": {
+        "boards": 1536,
+        "tiles": 98304,
+        "grayscale": {
+          "exact": 1533,
+          "tilesCorrect": 98297,
+          "p50Ms": 10.482,
+          "p95Ms": 38.7355,
+          "independent": {
+            "exact": 1504,
+            "tilesCorrect": 98268,
+            "p50Ms": 10.3973,
+            "p95Ms": 37.1689
+          },
+          "contextVsIndependent": {
+            "fixed": 29,
+            "regressions": 0,
+            "errorReductionFactor": 10.6667
+          }
+        },
+        "rgb": {
+          "exact": 1534,
+          "tilesCorrect": 98298,
+          "p50Ms": 10.1524,
+          "p95Ms": 36.6454,
+          "independent": {
+            "exact": 1510,
+            "tilesCorrect": 98273,
+            "p50Ms": 10.111,
+            "p95Ms": 37.5646
+          },
+          "contextVsIndependent": {
+            "fixed": 24,
+            "regressions": 0,
+            "errorReductionFactor": 13
+          }
+        },
+        "vsGrayscale": {
+          "fixed": 1,
+          "regressions": 0,
+          "errorReductionFactor": 1.5
+        }
+      }
+    },
+    "separateThemes": {
+      "lichess-chessboart": {
+        "boards": 516,
+        "distinctImages": 516,
+        "tiles": 33024,
+        "grayscale": {
+          "exact": 515,
+          "failures": 1,
+          "missed": 0,
+          "exactFlagged": 25,
+          "wrongFlagged": 1,
+          "wrongReliable": 0,
+          "rawExact": 515,
+          "orientedExact": 512,
+          "reliableWrongOriented": 3,
+          "orientationWarnings": 20,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 33022,
+          "orientationCorrect": 513,
+          "orientationFromPawnsCorrect": 501,
+          "orientationFixed": 12,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 479,
+            "correct": 479
+          },
+          "p50Ms": 14.1152,
+          "p95Ms": 73.058
+        },
+        "rgb": {
+          "exact": 515,
+          "failures": 1,
+          "missed": 0,
+          "exactFlagged": 19,
+          "wrongFlagged": 1,
+          "wrongReliable": 0,
+          "rawExact": 515,
+          "orientedExact": 512,
+          "reliableWrongOriented": 3,
+          "orientationWarnings": 20,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 33023,
+          "orientationCorrect": 513,
+          "orientationFromPawnsCorrect": 501,
+          "orientationFixed": 12,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 479,
+            "correct": 479
+          },
+          "p50Ms": 15.7837,
+          "p95Ms": 64.0969
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": 1
+        },
+        "known": {
+          "boards": 516,
+          "tiles": 33024,
+          "grayscale": {
+            "exact": 513,
+            "tilesCorrect": 33017,
+            "p50Ms": 12.0745,
+            "p95Ms": 43.7481,
+            "independent": {
+              "exact": 499,
+              "tilesCorrect": 33003,
+              "p50Ms": 12.1451,
+              "p95Ms": 43.5991
+            },
+            "contextVsIndependent": {
+              "fixed": 14,
+              "regressions": 0,
+              "errorReductionFactor": 5.6667
+            }
+          },
+          "rgb": {
+            "exact": 514,
+            "tilesCorrect": 33018,
+            "p50Ms": 11.7892,
+            "p95Ms": 43.9663,
+            "independent": {
+              "exact": 499,
+              "tilesCorrect": 33002,
+              "p50Ms": 11.6136,
+              "p95Ms": 44.0522
+            },
+            "contextVsIndependent": {
+              "fixed": 15,
+              "regressions": 0,
+              "errorReductionFactor": 8.5
+            }
+          },
+          "vsGrayscale": {
+            "fixed": 1,
+            "regressions": 0,
+            "errorReductionFactor": 1.5
+          }
+        }
+      },
+      "lichess-monarchy": {
+        "boards": 523,
+        "distinctImages": 523,
+        "tiles": 33472,
+        "grayscale": {
+          "exact": 523,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 6,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 523,
+          "orientedExact": 523,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 11,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 33472,
+          "orientationCorrect": 523,
+          "orientationFromPawnsCorrect": 502,
+          "orientationFixed": 21,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 483,
+            "correct": 483
+          },
+          "p50Ms": 12.5295,
+          "p95Ms": 45.6833
+        },
+        "rgb": {
+          "exact": 523,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 3,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 523,
+          "orientedExact": 523,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 11,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 33472,
+          "orientationCorrect": 523,
+          "orientationFromPawnsCorrect": 502,
+          "orientationFixed": 21,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 483,
+            "correct": 483
+          },
+          "p50Ms": 14.4195,
+          "p95Ms": 44.9611
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null
+        },
+        "known": {
+          "boards": 523,
+          "tiles": 33472,
+          "grayscale": {
+            "exact": 523,
+            "tilesCorrect": 33472,
+            "p50Ms": 10.5769,
+            "p95Ms": 44.3578,
+            "independent": {
+              "exact": 511,
+              "tilesCorrect": 33460,
+              "p50Ms": 10.4273,
+              "p95Ms": 38.076
+            },
+            "contextVsIndependent": {
+              "fixed": 12,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "rgb": {
+            "exact": 523,
+            "tilesCorrect": 33472,
+            "p50Ms": 10.1335,
+            "p95Ms": 35.1945,
+            "independent": {
+              "exact": 516,
+              "tilesCorrect": 33465,
+              "p50Ms": 10.0307,
+              "p95Ms": 39.8691
+            },
+            "contextVsIndependent": {
+              "fixed": 7,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "vsGrayscale": {
+            "fixed": 0,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        }
+      },
+      "lichess-minimal-warmth": {
+        "boards": 497,
+        "distinctImages": 497,
+        "tiles": 31808,
+        "grayscale": {
+          "exact": 497,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 5,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 497,
+          "orientedExact": 495,
+          "reliableWrongOriented": 2,
+          "orientationWarnings": 8,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 31808,
+          "orientationCorrect": 495,
+          "orientationFromPawnsCorrect": 475,
+          "orientationFixed": 20,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 464,
+            "correct": 464
+          },
+          "p50Ms": 12.1541,
+          "p95Ms": 39.7145
+        },
+        "rgb": {
+          "exact": 497,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 4,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 497,
+          "orientedExact": 495,
+          "reliableWrongOriented": 2,
+          "orientationWarnings": 8,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 31808,
+          "orientationCorrect": 495,
+          "orientationFromPawnsCorrect": 475,
+          "orientationFixed": 20,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 464,
+            "correct": 464
+          },
+          "p50Ms": 13.6935,
+          "p95Ms": 46.1294
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null
+        },
+        "known": {
+          "boards": 497,
+          "tiles": 31808,
+          "grayscale": {
+            "exact": 497,
+            "tilesCorrect": 31808,
+            "p50Ms": 9.5366,
+            "p95Ms": 27.0566,
+            "independent": {
+              "exact": 494,
+              "tilesCorrect": 31805,
+              "p50Ms": 9.5712,
+              "p95Ms": 26.757
+            },
+            "contextVsIndependent": {
+              "fixed": 3,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "rgb": {
+            "exact": 497,
+            "tilesCorrect": 31808,
+            "p50Ms": 9.3258,
+            "p95Ms": 27.3589,
+            "independent": {
+              "exact": 495,
+              "tilesCorrect": 31806,
+              "p50Ms": 9.294,
+              "p95Ms": 27.2343
+            },
+            "contextVsIndependent": {
+              "fixed": 2,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "vsGrayscale": {
+            "fixed": 0,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        }
+      }
+    },
+    "regression": {
+      "boards": 154,
+      "distinctImages": 154,
+      "tiles": 9856,
+      "grayscale": {
+        "exact": 154,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 0,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 154,
+        "orientedExact": 154,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 7,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 9856,
+        "orientationCorrect": 154,
+        "orientationFromPawnsCorrect": 154,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 153,
+          "correct": 153
+        },
+        "p50Ms": 16.5511,
+        "p95Ms": 29.8036
+      },
+      "rgb": {
+        "exact": 154,
+        "failures": 0,
+        "missed": 0,
+        "exactFlagged": 0,
+        "wrongFlagged": 0,
+        "wrongReliable": 0,
+        "rawExact": 154,
+        "orientedExact": 154,
+        "reliableWrongOriented": 0,
+        "orientationWarnings": 7,
+        "wrongWithoutWarning": 0,
+        "tilesCorrect": 9856,
+        "orientationCorrect": 154,
+        "orientationFromPawnsCorrect": 154,
+        "orientationFixed": 0,
+        "orientationRegressed": 0,
+        "orientationWithBothPawns": {
+          "boards": 153,
+          "correct": 153
+        },
+        "p50Ms": 19.144,
+        "p95Ms": 49.9141
+      },
+      "vsGrayscale": {
+        "fixed": 0,
+        "regressions": 0,
+        "errorReductionFactor": null
+      },
+      "known": {
+        "boards": 144,
+        "tiles": 9216,
+        "grayscale": {
+          "exact": 144,
+          "tilesCorrect": 9216,
+          "p50Ms": 13.9239,
+          "p95Ms": 27.3609,
+          "independent": {
+            "exact": 138,
+            "tilesCorrect": 9196,
+            "p50Ms": 13.9933,
+            "p95Ms": 23.6977
+          },
+          "contextVsIndependent": {
+            "fixed": 6,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        },
+        "rgb": {
+          "exact": 144,
+          "tilesCorrect": 9216,
+          "p50Ms": 13.4845,
+          "p95Ms": 25.4043,
+          "independent": {
+            "exact": 137,
+            "tilesCorrect": 9196,
+            "p50Ms": 13.8127,
+            "p95Ms": 21.3131
+          },
+          "contextVsIndependent": {
+            "fixed": 7,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null
+        }
+      }
+    },
+    "negatives": {
+      "total": 25,
+      "distinctImages": 19,
+      "grayscale": {
+        "rejected": 25,
+        "reliable": 0,
+        "regionReturned": 0,
+        "regionPlausible": 0,
+        "regionReliable": 0
+      },
+      "rgb": {
+        "rejected": 25,
+        "reliable": 0,
+        "regionReturned": 0,
+        "regionPlausible": 0,
+        "regionReliable": 0
+      }
+    },
+    "groups": {
+      "seen": {
+        "boards": 4096,
+        "distinctImages": 4096,
+        "tiles": 262144,
+        "grayscale": {
+          "exact": 4091,
+          "failures": 5,
+          "missed": 0,
+          "exactFlagged": 41,
+          "wrongFlagged": 5,
+          "wrongReliable": 0,
+          "rawExact": 4091,
+          "orientedExact": 4060,
+          "reliableWrongOriented": 31,
+          "orientationWarnings": 142,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 262139,
+          "orientationCorrect": 4065,
+          "orientationFromPawnsCorrect": 3967,
+          "orientationFixed": 98,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 3815,
+            "correct": 3808
+          },
+          "p50Ms": 10.0118,
+          "p95Ms": 35.6443
+        },
+        "rgb": {
+          "exact": 4090,
+          "failures": 6,
+          "missed": 0,
+          "exactFlagged": 23,
+          "wrongFlagged": 6,
+          "wrongReliable": 0,
+          "rawExact": 4090,
+          "orientedExact": 4059,
+          "reliableWrongOriented": 31,
+          "orientationWarnings": 142,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 262138,
+          "orientationCorrect": 4065,
+          "orientationFromPawnsCorrect": 3967,
+          "orientationFixed": 98,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 3815,
+            "correct": 3808
+          },
+          "p50Ms": 11.5263,
+          "p95Ms": 39.8338
+        },
+        "vsGrayscale": {
+          "fixed": 1,
+          "regressions": 2,
+          "errorReductionFactor": 0.8333
+        },
+        "known": {
+          "boards": 4096,
+          "tiles": 262144,
+          "grayscale": {
+            "exact": 4089,
+            "tilesCorrect": 262137,
+            "p50Ms": 8.0665,
+            "p95Ms": 26.5959,
+            "independent": {
+              "exact": 3911,
+              "tilesCorrect": 261715,
+              "p50Ms": 8.0387,
+              "p95Ms": 27.1269
+            },
+            "contextVsIndependent": {
+              "fixed": 181,
+              "regressions": 3,
+              "errorReductionFactor": 26.4286
+            }
+          },
+          "rgb": {
+            "exact": 4090,
+            "tilesCorrect": 262138,
+            "p50Ms": 7.8778,
+            "p95Ms": 24.5708,
+            "independent": {
+              "exact": 4005,
+              "tilesCorrect": 261998,
+              "p50Ms": 7.81,
+              "p95Ms": 24.9785
+            },
+            "contextVsIndependent": {
+              "fixed": 89,
+              "regressions": 4,
+              "errorReductionFactor": 15.1667
+            }
+          },
+          "vsGrayscale": {
+            "fixed": 2,
+            "regressions": 1,
+            "errorReductionFactor": 1.1667
+          }
+        }
+      },
+      "busy": {
+        "boards": 2048,
+        "distinctImages": 2048,
+        "tiles": 131072,
+        "grayscale": {
+          "exact": 2045,
+          "failures": 3,
+          "missed": 1,
+          "exactFlagged": 42,
+          "wrongFlagged": 2,
+          "wrongReliable": 0,
+          "rawExact": 2045,
+          "orientedExact": 2025,
+          "reliableWrongOriented": 19,
+          "orientationWarnings": 68,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 131006,
+          "orientationCorrect": 2027,
+          "orientationFromPawnsCorrect": 1975,
+          "orientationFixed": 52,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 1910,
+            "correct": 1904
+          },
+          "p50Ms": 9.6328,
+          "p95Ms": 23.4747
+        },
+        "rgb": {
+          "exact": 2045,
+          "failures": 3,
+          "missed": 1,
+          "exactFlagged": 23,
+          "wrongFlagged": 2,
+          "wrongReliable": 0,
+          "rawExact": 2045,
+          "orientedExact": 2025,
+          "reliableWrongOriented": 20,
+          "orientationWarnings": 68,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 131006,
+          "orientationCorrect": 2027,
+          "orientationFromPawnsCorrect": 1975,
+          "orientationFixed": 52,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 1910,
+            "correct": 1904
+          },
+          "p50Ms": 11.1684,
+          "p95Ms": 23.5333
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": 1
+        },
+        "known": {
+          "boards": 2048,
+          "tiles": 131072,
+          "grayscale": {
+            "exact": 2047,
+            "tilesCorrect": 131071,
+            "p50Ms": 7.8918,
+            "p95Ms": 20.185,
+            "independent": {
+              "exact": 1946,
+              "tilesCorrect": 130852,
+              "p50Ms": 7.8742,
+              "p95Ms": 20.1659
+            },
+            "contextVsIndependent": {
+              "fixed": 101,
+              "regressions": 0,
+              "errorReductionFactor": 102
+            }
+          },
+          "rgb": {
+            "exact": 2046,
+            "tilesCorrect": 131070,
+            "p50Ms": 7.759,
+            "p95Ms": 13.4267,
+            "independent": {
+              "exact": 1986,
+              "tilesCorrect": 130972,
+              "p50Ms": 7.6502,
+              "p95Ms": 13.2538
+            },
+            "contextVsIndependent": {
+              "fixed": 60,
+              "regressions": 0,
+              "errorReductionFactor": 31
+            }
+          },
+          "vsGrayscale": {
+            "fixed": 0,
+            "regressions": 1,
+            "errorReductionFactor": 0.5
+          }
+        }
+      },
+      "reference": {
+        "boards": 10,
+        "distinctImages": 10,
+        "tiles": 640,
+        "grayscale": {
+          "exact": 10,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 10,
+          "orientedExact": 10,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 1,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 640,
+          "orientationCorrect": 10,
+          "orientationFromPawnsCorrect": 10,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 9,
+            "correct": 9
+          },
+          "p50Ms": 20.1588,
+          "p95Ms": 1444.2849
+        },
+        "rgb": {
+          "exact": 10,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 10,
+          "orientedExact": 10,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 1,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 640,
+          "orientationCorrect": 10,
+          "orientationFromPawnsCorrect": 10,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 9,
+            "correct": 9
+          },
+          "p50Ms": 22.7217,
+          "p95Ms": 1891.347
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null
+        }
+      },
+      "familiar": {
+        "boards": 48,
+        "distinctImages": 48,
+        "tiles": 3072,
+        "grayscale": {
+          "exact": 48,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 48,
+          "orientedExact": 48,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 0,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 3072,
+          "orientationCorrect": 48,
+          "orientationFromPawnsCorrect": 48,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 48,
+            "correct": 48
+          },
+          "p50Ms": 17.8092,
+          "p95Ms": 26.8255
+        },
+        "rgb": {
+          "exact": 48,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 48,
+          "orientedExact": 48,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 0,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 3072,
+          "orientationCorrect": 48,
+          "orientationFromPawnsCorrect": 48,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 48,
+            "correct": 48
+          },
+          "p50Ms": 20.1016,
+          "p95Ms": 36.9411
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null
+        },
+        "known": {
+          "boards": 48,
+          "tiles": 3072,
+          "grayscale": {
+            "exact": 48,
+            "tilesCorrect": 3072,
+            "p50Ms": 15.0146,
+            "p95Ms": 21.9605,
+            "independent": {
+              "exact": 46,
+              "tilesCorrect": 3064,
+              "p50Ms": 15.7502,
+              "p95Ms": 32.3313
+            },
+            "contextVsIndependent": {
+              "fixed": 2,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "rgb": {
+            "exact": 48,
+            "tilesCorrect": 3072,
+            "p50Ms": 15.2034,
+            "p95Ms": 25.4043,
+            "independent": {
+              "exact": 45,
+              "tilesCorrect": 3063,
+              "p50Ms": 15.3135,
+              "p95Ms": 22.3091
+            },
+            "contextVsIndependent": {
+              "fixed": 3,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "vsGrayscale": {
+            "fixed": 0,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        }
+      },
+      "prior-hard": {
+        "boards": 24,
+        "distinctImages": 24,
+        "tiles": 1536,
+        "grayscale": {
+          "exact": 24,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 24,
+          "orientedExact": 24,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 0,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 1536,
+          "orientationCorrect": 24,
+          "orientationFromPawnsCorrect": 24,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 24,
+            "correct": 24
+          },
+          "p50Ms": 15.7783,
+          "p95Ms": 30.0884
+        },
+        "rgb": {
+          "exact": 24,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 24,
+          "orientedExact": 24,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 0,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 1536,
+          "orientationCorrect": 24,
+          "orientationFromPawnsCorrect": 24,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 24,
+            "correct": 24
+          },
+          "p50Ms": 18.599,
+          "p95Ms": 30.4217
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null
+        },
+        "known": {
+          "boards": 24,
+          "tiles": 1536,
+          "grayscale": {
+            "exact": 24,
+            "tilesCorrect": 1536,
+            "p50Ms": 14.197,
+            "p95Ms": 22.3019,
+            "independent": {
+              "exact": 24,
+              "tilesCorrect": 1536,
+              "p50Ms": 13.8514,
+              "p95Ms": 23.6977
+            },
+            "contextVsIndependent": {
+              "fixed": 0,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "rgb": {
+            "exact": 24,
+            "tilesCorrect": 1536,
+            "p50Ms": 14.0124,
+            "p95Ms": 18.3567,
+            "independent": {
+              "exact": 24,
+              "tilesCorrect": 1536,
+              "p50Ms": 14.068,
+              "p95Ms": 20.1717
+            },
+            "contextVsIndependent": {
+              "fixed": 0,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "vsGrayscale": {
+            "fixed": 0,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        }
+      },
+      "unseen": {
+        "boards": 24,
+        "distinctImages": 24,
+        "tiles": 1536,
+        "grayscale": {
+          "exact": 24,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 24,
+          "orientedExact": 24,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 2,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 1536,
+          "orientationCorrect": 24,
+          "orientationFromPawnsCorrect": 24,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 24,
+            "correct": 24
+          },
+          "p50Ms": 16.2704,
+          "p95Ms": 29.8036
+        },
+        "rgb": {
+          "exact": 24,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 24,
+          "orientedExact": 24,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 2,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 1536,
+          "orientationCorrect": 24,
+          "orientationFromPawnsCorrect": 24,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 24,
+            "correct": 24
+          },
+          "p50Ms": 18.2098,
+          "p95Ms": 28.2281
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null
+        },
+        "known": {
+          "boards": 24,
+          "tiles": 1536,
+          "grayscale": {
+            "exact": 24,
+            "tilesCorrect": 1536,
+            "p50Ms": 12.7623,
+            "p95Ms": 20.3957,
+            "independent": {
+              "exact": 24,
+              "tilesCorrect": 1536,
+              "p50Ms": 12.8712,
+              "p95Ms": 21.1235
+            },
+            "contextVsIndependent": {
+              "fixed": 0,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "rgb": {
+            "exact": 24,
+            "tilesCorrect": 1536,
+            "p50Ms": 12.5567,
+            "p95Ms": 19.0747,
+            "independent": {
+              "exact": 24,
+              "tilesCorrect": 1536,
+              "p50Ms": 12.6847,
+              "p95Ms": 17.8139
+            },
+            "contextVsIndependent": {
+              "fixed": 0,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "vsGrayscale": {
+            "fixed": 0,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        }
+      },
+      "style-regression": {
+        "boards": 48,
+        "distinctImages": 48,
+        "tiles": 3072,
+        "grayscale": {
+          "exact": 48,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 48,
+          "orientedExact": 48,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 4,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 3072,
+          "orientationCorrect": 48,
+          "orientationFromPawnsCorrect": 48,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 48,
+            "correct": 48
+          },
+          "p50Ms": 15.9361,
+          "p95Ms": 21.7125
+        },
+        "rgb": {
+          "exact": 48,
+          "failures": 0,
+          "missed": 0,
+          "exactFlagged": 0,
+          "wrongFlagged": 0,
+          "wrongReliable": 0,
+          "rawExact": 48,
+          "orientedExact": 48,
+          "reliableWrongOriented": 0,
+          "orientationWarnings": 4,
+          "wrongWithoutWarning": 0,
+          "tilesCorrect": 3072,
+          "orientationCorrect": 48,
+          "orientationFromPawnsCorrect": 48,
+          "orientationFixed": 0,
+          "orientationRegressed": 0,
+          "orientationWithBothPawns": {
+            "boards": 48,
+            "correct": 48
+          },
+          "p50Ms": 18.8337,
+          "p95Ms": 56.7601
+        },
+        "vsGrayscale": {
+          "fixed": 0,
+          "regressions": 0,
+          "errorReductionFactor": null
+        },
+        "known": {
+          "boards": 48,
+          "tiles": 3072,
+          "grayscale": {
+            "exact": 48,
+            "tilesCorrect": 3072,
+            "p50Ms": 13.6524,
+            "p95Ms": 31.8526,
+            "independent": {
+              "exact": 44,
+              "tilesCorrect": 3060,
+              "p50Ms": 13.5184,
+              "p95Ms": 22.2008
+            },
+            "contextVsIndependent": {
+              "fixed": 4,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "rgb": {
+            "exact": 48,
+            "tilesCorrect": 3072,
+            "p50Ms": 13.23,
+            "p95Ms": 26.2639,
+            "independent": {
+              "exact": 44,
+              "tilesCorrect": 3061,
+              "p50Ms": 13.2149,
+              "p95Ms": 18.9216
+            },
+            "contextVsIndependent": {
+              "fixed": 4,
+              "regressions": 0,
+              "errorReductionFactor": null
+            }
+          },
+          "vsGrayscale": {
+            "fixed": 0,
+            "regressions": 0,
+            "errorReductionFactor": null
+          }
+        }
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { checkManifest } from './positions.mjs'
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -37,7 +38,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const folder = process.argv[2] ?? 'docs/vision/v4'
   const pkg = fileURLToPath(new URL('../../../packages/bettertile/', import.meta.url))
   const read = name => readFile(join(folder, name))
-  const { run: { candidate }, rowsSha256 } = JSON.parse(await read('summary.json'))
+  const summary = JSON.parse(await read('summary.json'))
+  const { run: { candidate }, rowsSha256 } = summary
   const training = JSON.parse(await read('training.json'))
   const manifest = await read('training-tensors.json')
   const metadata = JSON.parse(await readFile(join(pkg, 'package.json')))
@@ -62,6 +64,24 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   assert.equal(positions.modelSha256, candidate.sha256)
   assert.equal(positions.manifestSha256, sha256(manifest))
   assert.equal(positions.rowsSha256, rowsSha256)
-  assert.equal(JSON.parse(await read('intervals.json')).rowsSha256, rowsSha256)
-  console.log('Verified reader files, model, manifest, checkpoint selections and result references.')
+  const { rowsSha256: intervalHash, ...intervals } = JSON.parse(await read('intervals.json'))
+  assert.equal(intervalHash, rowsSha256)
+
+  // The README, app replay and films use the compact primary report. Check it
+  // against the completed archive, including the exact bytes of the example.
+  const packed = await read('rows.jsonl.gz')
+  assert.equal(sha256(packed), rowsSha256)
+  const lines = gunzipSync(packed).toString('utf8').split('\n').slice(0, summary.primary.boards)
+  const measurements = JSON.parse(await read('measurements.json'))
+  const example = JSON.parse(lines.find(line => JSON.parse(line).id === measurements.example.id))
+  assert.equal(sha256(await read('example.jpg')), example.sha256)
+  assert.deepEqual(measurements, {
+    primaryRowsSha256: sha256(lines.join('\n') + '\n'),
+    environment: summary.run.environment,
+    primary: summary.primary,
+    groups: { seen: summary.groups.seen, busy: summary.groups.busy },
+    color: summary.rgbShadow.primary,
+    positions: positions.primary, intervals, example,
+  })
+  console.log('Verified reader, model, manifest, checkpoint selections, published measurements and example.')
 }

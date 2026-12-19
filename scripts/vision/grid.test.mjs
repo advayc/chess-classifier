@@ -148,8 +148,53 @@ test('empty-square certainty cannot turn a blank image or an empty checkerboard 
   const classifier = { predict: async x => predictions(Array(x.length / 1024).fill('1')) }
   const image = checker({ x: 0, y: 0, width: 128, height: 128, side: 128 })
   assert.equal(await readRegion(image, classifier), null)
+  assert.equal(await readRegion(image, classifier, { cropped: true }), null)
   image.data.fill(128)
   assert.equal(await readRegion(image, classifier), null)
+  assert.equal(await readRegion(image, classifier, { cropped: true }), null)
+})
+
+test('an exact user crop preserves the shifted correction and its instability warning', async () => {
+  const image = checker({ x: 0, y: 0, width: 256, height: 256, side: 256 })
+  for (const limit of [6, 0]) {
+    const labels = Array(64).fill('1')
+    labels[4] = 'K'
+    labels[60] = 'k'
+    labels[12] = 'P'
+    const batches = []
+    const read = await readRegion(image, {
+      supportsContext: true,
+      async predict(input, { board, context }) {
+        batches.push(input.length / 1024)
+        if (!board) {
+          assert.equal(context.length, 64 * 1024)
+          return predictions(Array(4).fill('1'))
+        }
+        const scores = predictions(labels)
+        scores[12 * LABELS.length + LABELS.indexOf('P')] = 0.9
+        scores[12 * LABELS.length] = 0.1
+        return scores
+      },
+    }, { cropped: true, limit })
+    // limit=0 bypasses the grid finder and forces the full-frame fallback.
+    assert.equal(Boolean(read.viaCrop), limit === 0)
+    assert.deepEqual(batches, [64, 4])
+    assert.equal(read.placement, '4k3/8/8/8/8/8/8/4K3')
+    assert.equal(read.reliable, false)
+    assert.equal(read.confidences[12], 0.5)
+    assert.ok(!('tiles' in read))
+  }
+})
+
+test('automatic crop guesses never repeat a region already evaluated', async () => {
+  const image = checker({ x: 0, y: 0, width: 320, height: 320, side: 320 })
+  const attempts = []
+  const read = await readRegion(image, {
+    predict: async () => predictions(Array(64).fill('1')),
+  }, { limit: 0, onCandidate: bounds => attempts.push(JSON.stringify(bounds)) })
+  assert.equal(read, null)
+  assert.ok(attempts.length > 1)
+  assert.equal(attempts.length, new Set(attempts).size)
 })
 
 test('a stronger empty grid cannot obscure a second playable board or mutate the screenshot', async () => {

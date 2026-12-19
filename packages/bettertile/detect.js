@@ -33,11 +33,6 @@ function sampleGrid(image, bounds, classifier, indices) {
   return sample(image, bounds, indices, Boolean(classifier.supportsRgb && image.rgba))
 }
 
-function scoreGrid(image, bounds, classifier, tiles = sampleGrid(image, bounds, classifier)) {
-  const rgb = Boolean(classifier.supportsRgb && image.rgba)
-  return classifier.predict(tiles, { board: true, rgb })
-}
-
 function integral(data, width, height) {
   const stride = width + 1
   const table = new Float64Array(stride * (height + 1))
@@ -410,24 +405,25 @@ export function orientPlacement(placement, { image, bounds } = {}) {
   return { placement: rotated, orientation: 'black' }
 }
 
+async function readCandidate(image, classifier, { x0, y0, x1, y1, score = 0 }) {
+  const corners = { x0, y0, x1, y1 }
+  const tiles = sampleGrid(image, corners, classifier)
+  const rgb = Boolean(classifier.supportsRgb && image.rgba)
+  const probabilities = await classifier.predict(tiles, { board: true, rgb })
+  const result = decodeBoard(probabilities)
+  const plausible = isPlausible(result.placement)
+  return {
+    ...result, corners, plausible, tiles, probabilities, gridScore: score,
+    reliable: plausible && result.minConfidence >= UNCERTAIN_BELOW,
+  }
+}
+
 /**
- * Find and read the board in a grayscale screenshot.
+ * Find and read the board in a screenshot.
  * `classifier` is the object from createTileClassifier. Returns the best read, or null when no
  * candidate region looks like a board.
  */
 export async function readBoard(image, classifier, { limit = 6, onCandidate } = {}) {
-  const read = async (bounds, gridScore = 0) => {
-    const tiles = sampleGrid(image, bounds, classifier)
-    const probabilities = await scoreGrid(image, bounds, classifier, tiles)
-    const result = { ...decodeBoard(probabilities), probabilities }
-    const plausible = isPlausible(result.placement)
-    const corners = { x0: bounds.x0, y0: bounds.y0, x1: bounds.x1, y1: bounds.y1 }
-    return {
-      ...result, corners, plausible, tiles,
-      reliable: plausible && result.minConfidence >= UNCERTAIN_BELOW,
-      gridScore,
-    }
-  }
   // Score every CNN read. A colour-flip can turn a knight into a second king, so the true window may
   // fail the both-kings test while a shifted window luckily has one king each. Grid score is the
   // gap between those (true boards land near 2, shifts near 1); kings and confidence are tie-breaks.
@@ -437,7 +433,7 @@ export async function readBoard(image, classifier, { limit = 6, onCandidate } = 
   const projected = limit > 1 && projectedGrid(image)
   for (const bounds of projected ? [projected] : findBoards(image, { limit })) {
     onCandidate?.(bounds)
-    const candidate = await read(bounds, bounds.score)
+    const candidate = await readCandidate(image, classifier, bounds)
     const quality = 3 * bounds.score + (bothKings(candidate.placement) ? 1 : 0) + candidate.meanConfidence
     if (quality > bestQuality) {
       best = candidate
@@ -459,12 +455,16 @@ export async function readBoard(image, classifier, { limit = 6, onCandidate } = 
       const next = projectedGrid({ data, width, height })
       if (next) {
         onCandidate?.(next)
-        const candidate = await read(next, next.score)
+        const candidate = await readCandidate(image, classifier, next)
         if (candidate.plausible) best = candidate
       }
     }
   }
 
+  return finishCandidate(image, classifier, best)
+}
+
+function finishCandidate(image, classifier, best) {
   const uncertain = []
   for (let tile = 0; tile < 64; tile++) {
     if (best.confidences[tile] < RECHECK_BELOW) uncertain.push(tile)
@@ -552,45 +552,45 @@ function autoGuesses(image) {
   return guesses
 }
 
-// Reads one grayscale image. When the finder is unsure, try obvious crops: the inscribed square,
-// a few insets, and (for a user crop or a nearly square image) the whole frame. Kept only if the
-// CNN sees one king per side. Returns null when no complete board is found. `viaCrop` marks the fallback.
+// Try the whole frame, the inscribed square and a few insets when the grid is weak.
+// Use the same shifted-view checks on replacements as on the original scan. In particular,
+// a manual crop must never undo a warning by rerunning the identical bounds without rechecks.
 export async function readRegion(image, classifier, { cropped = false, limit, onCandidate } = {}) {
   let scan = await readBoard(image, classifier, { limit, onCandidate })
-  const consider = (read, corners, viaCrop = false) => {
-    const plausible = isPlausible(read.placement)
-    const kings = bothKings(read.placement)
-    const candidate = {
-      ...read, corners, plausible,
-      reliable: plausible && read.minConfidence >= UNCERTAIN_BELOW,
-      ...(viaCrop ? { viaCrop: true } : {}),
-    }
+  if (scan?.reliable) return scan
+  const key = ({ x0, y0, x1, y1 }) => [x0, y0, x1, y1].join(',')
+  const tried = new Set(scan ? [key(scan.corners)] : [])
+  const consider = async (corners, viaCrop = false) => {
+    const id = key(corners)
+    if (tried.has(id)) return
+    tried.add(id)
+    onCandidate?.(corners)
+    const raw = await readCandidate(image, classifier, corners)
+    // Do not spend extra passes on automatic guesses that have no playable position.
+    if (!viaCrop && !bothKings(raw.placement)) return
+    const candidate = await finishCandidate(image, classifier, raw)
+    if (viaCrop) candidate.viaCrop = true
     if (!scan) { scan = candidate; return }
     const haveKings = bothKings(scan.placement)
     const weakGrid = (scan.gridScore ?? 0) < 1.2
-    if (!kings) return
+    if (!bothKings(candidate.placement)) return
     if ((!haveKings && weakGrid) || (viaCrop && cropped && candidate.meanConfidence > scan.meanConfidence + 1e-4)) {
       scan = candidate
     }
   }
   const nearSquare = Math.abs(image.width - image.height) / Math.min(image.width, image.height) < 0.22
   const needsFallback = () => !scan || (!bothKings(scan.placement) && (scan.gridScore ?? 0) < 1.2)
-  if (needsFallback() && (cropped || nearSquare)) {
-    const corners = { x0: 0, y0: 0, x1: image.width, y1: image.height }
-    consider(decodeBoard(await scoreGrid(image, corners, classifier)), corners, true)
-  } else if (cropped && scan && !scan.reliable) {
-    const corners = { x0: 0, y0: 0, x1: image.width, y1: image.height }
-    consider(decodeBoard(await scoreGrid(image, corners, classifier)), corners, true)
+  if (cropped || (needsFallback() && nearSquare)) {
+    await consider({ x0: 0, y0: 0, x1: image.width, y1: image.height }, true)
   }
   if (needsFallback()) {
     for (const bounds of autoGuesses(image)) {
-      onCandidate?.(bounds)
-      consider(decodeBoard(await scoreGrid(image, bounds, classifier)), bounds)
+      await consider(bounds)
       if (scan && bothKings(scan.placement)) break
     }
   }
   // A very confident prediction of 64 empty squares is still not a board.
-  if (!scan || (!cropped && !bothKings(scan.placement) &&
-      ((scan.gridScore ?? 0) < 1.2 || !/[a-z]/i.test(scan.placement)))) return null
+  if (!scan || !/[a-z]/i.test(scan.placement)) return null
+  if (!cropped && !bothKings(scan.placement) && scan.gridScore < 1.2) return null
   return scan
 }

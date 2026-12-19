@@ -17,9 +17,12 @@ from annotations import augment, make_marks
 
 
 class BoardCNN(nn.Module):
-    def __init__(self, channels=1, width=1.0, pool=False):
+    def __init__(self, channels=1, width=1.0, pool=False, match=False, chroma=False):
         super().__init__()
         self.channels = channels
+        if chroma and channels != 3:
+            raise ValueError("Color contrast requires RGB inputs")
+        self.chroma = chroma
         a, b, c, d, hidden = (max(8, 8 * round(n * width / 8)) for n in (16, 32, 48, 64, 128))
 
         def block(inputs, outputs, kernel=3, stride=2):
@@ -29,7 +32,7 @@ class BoardCNN(nn.Module):
                 nn.ReLU(),
             ]
         self.encoder = nn.Sequential(
-            *block(channels + 1, a, kernel=5),
+            *block(channels + (3 if chroma else 1), a, kernel=5),
             *block(a, b),
             *block(b, c, stride=1 if pool else 2),
             *([nn.MaxPool2d(2)] if pool else []),
@@ -43,6 +46,11 @@ class BoardCNN(nn.Module):
         self.weight = nn.Linear(hidden, 4)
         self.context = nn.Sequential(nn.Linear(240, 96), nn.ReLU(), nn.Linear(96, hidden))
         self.project = nn.Linear(hidden, hidden)
+        self.match = match
+        if match:
+            self.query = nn.Linear(hidden, 32)
+            self.key = nn.Linear(hidden, 32)
+            self.lookup = nn.Linear(40, hidden, bias=False)
         self.combine = nn.Sequential(nn.ReLU(), nn.Dropout(0.08), nn.Linear(hidden, len(LABELS)))
 
     def forward(self, x, boards=1):
@@ -53,6 +61,15 @@ class BoardCNN(nn.Module):
         contrast = luma - luma.mean((1, 2), keepdim=True)
         scale = (contrast.square().mean((1, 2), keepdim=True) + 0.0004).sqrt()
         pixels = torch.cat((x, 0.22 * contrast / scale), 3).permute(0, 3, 1, 2)
+        if self.chroma:
+            # A yellow piece can have the same brightness as its square.
+            # Center red-green and blue-green differences separately,
+            # limiting how much we amplify JPEG noise on flat squares.
+            differences = torch.cat((x[..., :1], x[..., 2:]), dim=3) - x[..., 1:2]
+            differences = differences - differences.mean((1, 2), keepdim=True)
+            spread = (differences.square().mean((1, 2), keepdim=True) + 0.0004).sqrt()
+            chroma = (0.18 * differences / spread).permute(0, 3, 1, 2)
+            pixels = torch.cat((pixels, chroma), dim=1)
         features = self.encoder(pixels)
         logits = self.local(features)
         # Pool only the reference board. At inference, any additional rows
@@ -63,6 +80,15 @@ class BoardCNN(nn.Module):
         references = torch.bmm(weights, pooled).reshape(boards, -1)
         context = self.context(torch.cat([pooled.mean(1), pooled.amax(1), references], dim=1))
         residual = self.project(features).reshape(boards, -1, features.shape[-1]) + context.unsqueeze(1)
+        if self.match:
+            # In addition to the global style, a partially covered piece can
+            # retrieve examples from the board. Shifted views are queries
+            # only. They cannot influence the other tiles or their context.
+            query = self.query(features).reshape(boards, -1, 32).tanh()
+            key = self.key(features).reshape(boards, -1, 32)[:, :64].tanh()
+            scores = torch.bmm(query, key.transpose(1, 2)) / math.sqrt(32)
+            neighbors = torch.bmm(scores.softmax(-1), pooled)
+            residual = residual + self.lookup(neighbors)
         combined = logits + self.combine(residual.reshape_as(features))
         return logits, combined
 
@@ -220,7 +246,8 @@ def run(args):
     if args.channels == 3 and (val[2] is None or not any(rgb is not None for _, _, rgb in sources)):
         raise ValueError("Color training requires RGB examples in both training and validation")
     count = sum(len(y) for _, y, _ in sources)
-    model = BoardCNN(args.channels, args.width, args.pool).to(device, memory_format=torch.channels_last)
+    model = BoardCNN(args.channels, args.width, args.pool, getattr(args, "match", False),
+                     getattr(args, "chroma", False)).to(device, memory_format=torch.channels_last)
     marks = make_marks(args.seed, args.channels, device) if args.marks else None
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
     scheduler = torch.optim.lr_scheduler.OneCycleLR(
@@ -305,6 +332,8 @@ if __name__ == "__main__":
     parser.add_argument("--mono-rate", type=float, default=0.1)
     parser.add_argument("--marks", type=float, default=0.106, help="fraction of tiles with extra annotations")
     parser.add_argument("--pool", action="store_true")
+    parser.add_argument("--chroma", action="store_true", help="Add tile-normalized red-green and blue-green contrast")
+    parser.add_argument("--match", action="store_true", help="Learn a separate reference weighting per tile")
     parser.add_argument("--device", choices=["mps", "cuda", "cpu"], default="cpu")
     parser.add_argument("--lr", type=float, default=0.0025)
     parser.add_argument("--seed", type=int, default=18047)

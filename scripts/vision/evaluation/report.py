@@ -244,8 +244,8 @@ class Report:
         self.text(292, 291, "What the model sees", 13, "Title")
         self.paragraph(292, 311, 269,
             "The reader samples 32 × 32 pixels per square. It uses all 64 squares to learn the style of the set. "
-            "If any top score falls below 0.98, a second network weighs in. For pieces still in doubt, it checks "
-            "four slightly shifted views.", size=10.3, leading=14, end=395)
+            "Below 0.985 on any square, it blends two networks’ logits 60/40. It checks uncertain pieces "
+            "in four slightly shifted views.", size=10.3, leading=14, end=395)
         self.text(LEFT, 425, f"Selected correction     /     {row['id']}     /     {row['theme']}     /     same source pixels",
                   9.1, "Medium", GRAY)
         self.rule(441)

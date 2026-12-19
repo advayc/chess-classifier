@@ -205,6 +205,35 @@ class NetworkTest(unittest.TestCase):
         torch.testing.assert_close(extended[64], original[5])
         torch.testing.assert_close(extended[-1], original[12])
 
+    @torch.inference_mode()
+    def test_attention_only_uses_the_reference_and_is_permutation_equivariant(self):
+        network = BoardCNN(3, match=True).eval()
+        tiles = torch.rand(128, SIZE**2 * 3)
+        original = network(tiles, 2)[1]
+        shuffled = torch.randperm(64)
+        views = torch.cat([tiles[shuffled], tiles[64:], tiles[12:14]])
+        output = network(views)[1]
+        torch.testing.assert_close(output[:64], original[shuffled])
+        torch.testing.assert_close(output[-2:], original[12:14])
+
+    @torch.inference_mode()
+    def test_chroma_adds_two_centered_channels_only_for_colored_tiles(self):
+        with self.assertRaisesRegex(ValueError, "Color contrast"):
+            BoardCNN(1, chroma=True)
+        network = BoardCNN(3, pool=True, match=True, chroma=True).eval()
+        batches = []
+        network.encoder.register_forward_pre_hook(lambda _, inputs: batches.append(inputs[0]))
+        gray = torch.rand(64, SIZE**2, 1)
+        network(gray.expand(-1, -1, 3))
+        color = gray.repeat(1, 1, 3)
+        color[:, :256, 0] += 0.2
+        color[:, 256:512, 2] += 0.25
+        network(color)
+        self.assertEqual(batches[0].shape[1], 6)
+        self.assertEqual(batches[0][:, 4:].abs().max().item(), 0)
+        self.assertGreater(batches[1][:, 4:].abs().mean().item(), 0.05)
+        self.assertLess(batches[1][:, 4:].mean((2, 3)).abs().max().item(), 1e-5)
+
     def test_onnx_has_dynamic_tile_count_and_two_named_outputs(self):
         with tempfile.TemporaryDirectory() as folder:
             for channels in (1, 3):

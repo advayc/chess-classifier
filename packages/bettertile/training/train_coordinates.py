@@ -70,15 +70,21 @@ def main():
     x = x[:-n][empty[:-n]]
     target = target[:-n][empty[:-n]]
     print(f"{len(x)} training patches, {n} held-out boards", flush=True)
-    model = nn.Sequential(nn.Linear(81, 64), nn.ReLU(), nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 17))
+    model = nn.Sequential(nn.Linear(81, 192), nn.ReLU(), nn.Linear(192, 96), nn.ReLU(), nn.Linear(96, 17))
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.004, weight_decay=0.008)
-    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, 40, eta_min=0.0005)
+    epochs = 64
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, epochs, eta_min=0.0005)
     best = float("inf")
-    for epoch in range(1, 41):
+    for epoch in range(1, epochs + 1):
         model.train()
         for ids in torch.randperm(len(x)).split(1024):
             optimizer.zero_grad(set_to_none=True)
-            loss = F.cross_entropy(model(x[ids]), target[ids])
+            # Either ink color can appear on a given file. Reverse the
+            # contrast of normalized patches and vary noise per glyph.
+            pixels = x[ids]
+            polarity = torch.where(torch.rand(len(ids), 1) < 0.4, -1, 1)
+            noise = torch.randn_like(pixels) * torch.rand(len(ids), 1) * 0.23
+            loss = F.cross_entropy(model(pixels * polarity + noise), target[ids])
             loss.backward()
             optimizer.step()
         schedule.step()

@@ -493,3 +493,40 @@ test('a supported inset can displace a false second king in a padded manual crop
   assert.equal(scan.corners.x0, 13)
   assert.equal(scan.reliable, false)
 })
+
+test('a borderline score gets four small shifts, with double weight on the original and a warning on disagreement', async () => {
+  const image = checker({ width: 800, height: 800, side: 800, x: 0, y: 0 })
+  const tile = 12
+  const labels = Array(64).fill('1')
+  labels[4] = 'K'
+  labels[60] = 'k'
+  labels[tile] = 'P'
+  const pawn = LABELS.indexOf('P')
+  for (const [first, shifted] of [[0.982, 0.3], [0.97, 0.97], [0.97, 0.99]]) {
+    let calls = 0
+    const read = await readBoard(image, {
+      async predict(batch, { board }) {
+        calls++
+        const result = predictions(board ? labels : Array(4).fill('P'))
+        const scores = board ? [tile] : [0, 1, 2, 3]
+        for (const i of scores) {
+          const p = board ? first : shifted
+          result[i * LABELS.length + pawn] = p
+          result[i * LABELS.length] = 1 - p
+        }
+        if (!board) {
+          for (const [i, [dx, dy]] of [[2, 0], [-2, 0], [0, 2], [0, -2]].entries()) {
+            const bounds = { x0: dx, y0: dy, x1: 800 + dx, y1: 800 + dy }
+            assert.deepEqual(batch.subarray(i * 1024, (i + 1) * 1024), sampleTiles(image, bounds, [tile]))
+          }
+        }
+        return result
+      },
+    })
+    assert.equal(calls, 2)
+    assert.equal(read.placement, '4k3/8/8/8/8/8/4P3/4K3')
+    const expected = (2 * first + 4 * shifted) / 6
+    assert.ok(Math.abs(read.confidences[tile] - (shifted === 0.3 ? 0.5 : expected)) < 1e-6)
+    assert.equal(read.reliable, shifted === 0.99)
+  }
+})

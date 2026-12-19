@@ -11,8 +11,13 @@ import { coordinateOrientation } from './coordinates.js'
 import { alignedGrid, clippedGrid, missingBorder, projectedGrid } from './grid.js'
 
 // Squares whose confidence is below this are flagged for the user to check.
-export const UNCERTAIN_BELOW = 0.9
-const RECHECK_BELOW = 0.96
+export const UNCERTAIN_BELOW = 0.98
+// Recheck borderline predictions before deciding whether to ask for review.
+const RECHECK_BELOW = 0.985
+// Keep crop recovery separate from the stricter threshold for reviewing
+// a specific tile. A partial board can still be useful for manual edits.
+const SUPPORTED_PIECE = 0.9
+const CLEAR_CROP = 0.96
 const UNSTABLE = 0.5 // confidence shown for a square whose label changes under a small shift
 
 const NOISE = 3 // brightness levels (0-255) below which two squares count as equal
@@ -526,7 +531,7 @@ function argmax(values, offset) {
 // call. Clamped sampling also works when a board touches an image edge.
 async function recheck(image, classifier, best, indices, tiles) {
   const { x0, y0, x1, y1 } = best.corners
-  const d = Math.max(1, Math.round((x1 - x0) / 200))
+  const d = Math.max(1, Math.round((x1 - x0) / 200)) / 2
   const offsets = [[d, 0], [-d, 0], [0, d], [0, -d]]
   const rgb = Boolean(classifier.supportsRgb && image.rgba)
   const area = TILE_SIZE ** 2 * (rgb ? 3 : 1)
@@ -549,17 +554,21 @@ async function recheck(image, classifier, best, indices, tiles) {
     }
     predictions.set(values, first * LABELS.length)
   }
+  // Keep a well-centered piece from being outvoted by edge pixels
+  // in the shifted crops. Still flag disagreements for review.
+  const centerWeight = 2
   const mean = best.probabilities.slice()
   const unstable = new Set()
   for (const [i, tile] of indices.entries()) {
     const start = tile * LABELS.length
     const original = argmax(mean, start)
+    for (let j = 0; j < LABELS.length; j++) mean[start + j] *= centerWeight
     for (let k = 0; k < offsets.length; k++) {
       const offset = (k * indices.length + i) * LABELS.length
       if (argmax(predictions, offset) !== original) unstable.add(tile)
       for (let j = 0; j < LABELS.length; j++) mean[start + j] += predictions[offset + j]
     }
-    for (let j = 0; j < LABELS.length; j++) mean[start + j] /= offsets.length + 1
+    for (let j = 0; j < LABELS.length; j++) mean[start + j] /= offsets.length + centerWeight
   }
   const result = decodeBoard(mean)
   for (const tile of unstable) result.confidences[tile] = Math.min(result.confidences[tile], UNSTABLE)
@@ -580,7 +589,7 @@ function supportedPieces(scan) {
   for (let tile = 0; tile < 64; tile++) {
     if (argmax(scan.probabilities, tile * LABELS.length) === 0) continue
     pieces++
-    if (scan.confidences[tile] >= UNCERTAIN_BELOW) supported++
+    if (scan.confidences[tile] >= SUPPORTED_PIECE) supported++
   }
   return pieces > 0 && supported * 3 >= pieces
 }
@@ -594,7 +603,7 @@ function markCropForReview(scan, clipped) {
   }
   // A fitted six-by-six pattern alone does not imply a chess position.
   // Allow clipped corner pieces if the rest of the board is clear.
-  if (clipped && !supportedPieces(scan) && scan.confidences.filter(c => c < UNCERTAIN_BELOW).length > 32) {
+  if (clipped && !supportedPieces(scan) && scan.confidences.filter(c => c < SUPPORTED_PIECE).length > 32) {
     return null
   }
   scan.minConfidence = Math.min(...scan.confidences)
@@ -643,7 +652,7 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
   const verified = read => read && (read.gridScore >= 1.2 || alignedGrid(image, read.corners))
   // The multi-window finder checks grid agreement independently. Dimming
   // or arrows can obscure the sampled corners even on a complete read.
-  if (!cropped && first?.plausible && first.meanConfidence >= RECHECK_BELOW && supportedPieces(first)) return first
+  if (!cropped && first?.plausible && first.meanConfidence >= CLEAR_CROP && supportedPieces(first)) return first
   if (verified(first)) return supportedPieces(first) ? first : null
   let scan = null
   const key = ({ x0, y0, x1, y1 }) => [x0, y0, x1, y1].join(',')
@@ -663,10 +672,10 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
       const raw = await readCandidate(image, classifier, corners)
       // Avoid shifted rechecks on weak guesses with no plausible game.
       if (!viaCrop && !bothKings(raw.placement) &&
-          !(aligned && raw.minConfidence >= UNCERTAIN_BELOW && supportedPieces(raw))) return
+          !(aligned && raw.minConfidence >= SUPPORTED_PIECE && supportedPieces(raw))) return
       candidate = await finishCandidate(image, classifier, raw)
     }
-    if (!viaCrop && !aligned && candidate.minConfidence < RECHECK_BELOW) return
+    if (!viaCrop && !aligned && candidate.minConfidence < CLEAR_CROP) return
     if (viaCrop) candidate.viaCrop = true
     if (!scan) { scan = candidate; return }
     if (!supportedPieces(candidate)) return
@@ -696,7 +705,7 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
   }
   if (!supportedPieces(scan) || missingBorder(image, scan.corners)) return null
   if (verified(scan)) return scan
-  if (!cropped && (!bothKings(scan.placement) || scan.minConfidence < RECHECK_BELOW)) return null
-  if (!bothKings(scan.placement) && scan.minConfidence < UNCERTAIN_BELOW) return null
+  if (!cropped && (!bothKings(scan.placement) || scan.minConfidence < CLEAR_CROP)) return null
+  if (!bothKings(scan.placement) && scan.minConfidence < SUPPORTED_PIECE) return null
   return markCropForReview(scan, false)
 }

@@ -233,3 +233,31 @@ test('site screenshots with move dots, arrows and coordinates read exactly', asy
     await classifier.dispose()
   }
 })
+
+test('the bundled network preserves independent scores and reuses one board for extra views', async t => {
+  const classifier = await createTileClassifier()
+  t.after(() => classifier.dispose())
+  assert.equal(classifier.supportsContext, true)
+  assert.equal(classifier.supportsRgb, true)
+  const gray = Float32Array.from({ length: 64 * 1024 }, (_, i) => ((i * 53 + (i >> 7)) % 251) / 251)
+  const rgb = Float32Array.from({ length: gray.length * 3 }, (_, i) => gray[Math.floor(i / 3)])
+  const close = (a, b) => {
+    assert.equal(a.length, b.length)
+    assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 1e-5))
+  }
+  const scores = await classifier.predict(gray, { board: true })
+  close(await classifier.predict(rgb, { board: true, rgb: true }), scores)
+  for (const color of [false, true]) {
+    const options = { rgb: color }
+    const board = color ? rgb : gray
+    const width = color ? 3072 : 1024
+    const sample = board.subarray(12 * width, 15 * width)
+    const local = await classifier.predict(board, options)
+    close(await classifier.predict(sample, options), local.subarray(12 * LABELS.length, 15 * LABELS.length))
+    const rechecked = await classifier.predict(sample, { ...options, context: board })
+    close(rechecked, scores.subarray(12 * LABELS.length, 15 * LABELS.length))
+    await assert.rejects(classifier.predict(sample, { ...options, board: true }), RangeError)
+    await assert.rejects(classifier.predict(board, { ...options, board: true, context: board }), RangeError)
+    await assert.rejects(classifier.predict(sample, { ...options, context: sample }), RangeError)
+  }
+})

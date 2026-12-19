@@ -9,7 +9,13 @@ import numpy as np
 from train import LABELS, SIZE
 
 
-SHARDS = ("train-a", "train-b", "train-c", "train-raised", "sprites", "raised", "val")
+SHARDS = (
+    "train-a", "train-b", "train-c", "train-raised", "train-hard", "train-raised-b",
+    "train-small", "train-raised-small", "train-repost", "train-outlines", "train-outlines-small", "sprites", "raised", "val",
+)
+
+
+COORDINATE_SHARDS = ("train-a", "train-hard", "train-raised-b", "train-small", "train-b")
 
 
 def describe(folder, *, check_coordinates=False):
@@ -72,7 +78,7 @@ if __name__ == "__main__":
     parser.add_argument("--bind-model", type=Path, help="Check the original manifest and embed its digest")
     args = parser.parse_args()
     manifest = json.dumps({
-        name: describe(args.directory / name, check_coordinates=name in ("train-a", "train-b"))
+        name: describe(args.directory / name, check_coordinates=name in COORDINATE_SHARDS)
         for name in SHARDS
     }, indent=2) + "\n"
     if args.bind_model:

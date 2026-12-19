@@ -1,64 +1,82 @@
 # BetterTile
 
-Read an axis-aligned 2D chessboard crop with a trained convolutional neural network. The package includes the ONNX weights and runs on the CPU through ONNX Runtime Web. The caller supplies the board bounds and can use the predicted placement as the first field of FEN.
+Read the pieces on an upright, flat chessboard screenshot. The reader finds the grid on a full page, samples the 64 squares and runs a trained neural network locally with ONNX Runtime Web. The result is the piece-placement field of FEN. The image stays on the device.
 
-The ONNX weights and model card are also available on [Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier).
+[Model card and evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4) · [Technical report](https://github.com/advayc/chess-classifier/blob/main/public/docs/bettertile-report.pdf) · [Retraining](https://github.com/advayc/chess-classifier/blob/main/packages/bettertile/training/colab.md)
 
-## Install
+## Install from this checkout
 
-```sh
-npm install @advayc/chess-tile-cnn
-```
-
-npm publishes BetterTile as `@advayc/chess-tile-cnn`. The [v0.3.0 release tarball](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.3.0/advayc-bettertile-0.3.0.tgz) is the same code and installs as `@advayc/bettertile`. Both include ESM entry points, TypeScript declarations, the weights, and, from 0.3.0, the board finder (`findBoards`, `readBoard`, `readRegion`, `orientPlacement`).
-
-## Node.js
-
-In Node.js 22 or later, the package loads the bundled model from disk. This example uses Sharp to open a PNG that is already cropped to the 64 squares.
+Use Node.js 22 or newer. Run `npm ci` in the repository root. The workspace exposes `@advayc/bettertile` and includes Sharp. To use this checkout in another project, run `npm pack ./packages/bettertile` from the root and install the resulting file in that project.
 
 ```sh
-npm install sharp
-node read-board.mjs board.png
+npm install /path/to/advayc-bettertile-0.4.0.tgz onnxruntime-web@1.27.0 sharp
 ```
+
+The [0.3 tarball](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.3.0/advayc-bettertile-0.3.0.tgz) and [0.3 weights on Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier) belong to the preceding version.
+
+## Read a screenshot
+
+Save this as `read-board.mjs` and run `node read-board.mjs screenshot.png`. In Node, the classifier loads the bundled model from disk.
 
 ```js
-// read-board.mjs
 import sharp from 'sharp'
-import { createTileClassifier, decodeBoard, extractTiles } from '@advayc/bettertile'
+import { createTileClassifier, orientPlacement, readRegion, rgbaToGray } from '@advayc/bettertile'
 
-const { data: rgb, info: { width, height } } = await sharp(process.argv[2])
-  .flatten({ background: '#fff' }).toColourspace('srgb').raw()
-  .toBuffer({ resolveWithObject: true })
-const data = Float32Array.from({ length: width * height }, (_, i) =>
-  0.299 * rgb[i * 3] + 0.587 * rgb[i * 3 + 1] + 0.114 * rgb[i * 3 + 2],
-)
+const { data, info } = await sharp(process.argv[2])
+  .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+  .toColourspace('srgb').ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+const image = rgbaToGray(data, info.width, info.height)
 const classifier = await createTileClassifier()
 try {
-  const tiles = extractTiles({ data, width, height }, { x0: 0, y0: 0, x1: width, y1: height })
-  const result = decodeBoard(await classifier.predict(tiles))
-  console.log(result.placement, result.minConfidence)
+  const read = await readRegion(image, classifier)
+  if (!read) {
+    console.log('No complete board found')
+  } else {
+    const result = orientPlacement(read.placement, { image, bounds: read.corners })
+    console.log(result.placement, result.orientation, read.reliable ? 'Check orientation' : 'Review pieces and orientation')
+  }
 } finally {
   await classifier.dispose()
 }
 ```
 
-Reuse the classifier when reading many boards. With known bounds, `extractTiles` takes one luminance value in `[0, 255]` per screenshot pixel. The right and bottom coordinates are exclusive. `predict` also accepts any positive number of contiguous row-major 32 × 32 grayscale tiles in `[0, 1]`. Its output contains 13 probabilities per tile in `LABELS` order, with `1` for empty. `decodeBoard` expects 64 tiles from the bottom-left square through the top-right square, in screenshot order. Orient a Black-side screenshot before using its placement as FEN.
+Reuse a classifier for multiple screenshots. `rgbaToGray` composites transparency over white for grid detection and retains the original RGBA buffer for models that accept color. A plain `{ data, width, height }` object with luminance in the range 0–255 runs the grayscale path. Pass `{ cropped: true }` as the third argument of `readRegion` when the user has explicitly cropped to the board.
+
+- `read.placement` follows the screen from the top left. `orientPlacement` maps the result to White’s perspective, estimating the viewing direction from pawns and, when needed, printed coordinates. Its `orientation` names the side at the bottom of the original image.
+- `read.corners` uses pixels of the supplied image, with exclusive right and bottom edges. The 64 entries in `read.confidences` run left to right starting on the **bottom** row. Entry zero is the bottom-left square on screen.
+- A manual crop can cut through the outer squares. When the seven internal lines on each axis and the central six-by-six pattern still agree, the reader can return a partial estimate with `clipped: true` and `reliable: false`. The estimated corners can extend beyond the image. All 28 edge squares need review. A wider crop with four visible corners is preferable.
+- `read.reliable` checks material counts, confidence and stability under small shifts. It does not certify legality or orientation. Check low-confidence squares, the viewing direction, side to move, castling rights and en passant before analysis.
+- With a screenshot and bounds, `orientPlacement` checks printed coordinates. It lets those labels decide which side is at the bottom when either side has two pawns or fewer, or their mean ranks are less than 1.5 squares apart. It sets `orientationUncertain` when those pawns lack legible coordinates or when two strong cues disagree. On crowded boards it may use the kings and the distribution of pieces to break a tie. Ask the user to confirm the side at the bottom whenever orientation is uncertain, even if `read.reliable` is true.
+
+## How the reader handles uncertainty
+
+If any of the primary network’s 64 winning probabilities falls below 0.985, a second network reads the board. The model combines their logits with weights of 60% and 40% before applying softmax. Independent tile calls always use the primary network.
+
+For a square still below 0.985, the reader checks four small shifts and counts the centered view twice when averaging probabilities. A change of label in any shifted view caps confidence at 0.5. A score below 0.98 on any square sends the placement for review. These thresholds are decision rules. The scores are not calibrated estimates of the chance that a board is correct.
+
+## Supply the corners yourself
+
+```js
+import { decodeBoard, extractTiles } from '@advayc/bettertile'
+
+// Use an open classifier and the image from the example above.
+const tiles = extractTiles(image, { x0, y0, x1, y1 })
+const read = decodeBoard(await classifier.predict(tiles, { board: true }))
+```
+
+`extractTiles` produces a grayscale batch of 64 normalized 32 × 32 tiles. With `board: true`, the network shares information about the board style across the 64 rows. This direct call bypasses the grid search and shifted rechecks.
+
+| Input to `predict` | Result |
+| --- | --- |
+| `tiles` | Independent predictions for any positive number of contiguous row-major grayscale tiles |
+| `tiles, { board: true }` | Board-aware predictions for exactly 64 tiles |
+| `tiles, { rgb: true, board: true }` | The same, with interleaved RGB samples in the range 0–1 |
+| `extra, { context: tiles }` | Predictions for extra grayscale tiles using a 64-tile reference board |
+
+Each result is a flat `Float32Array` with 13 probabilities per tile in `LABELS` order, `1KQRBNPkqrbnp`. The digit means empty. RGB rechecks require `rgb: true` and RGB inputs for both arrays. `supportsRgb` and `supportsContext` describe the loaded model. The 0.3 single-output grayscale model remains usable with this runtime.
 
 ## Browser
 
-The same import selects the browser build in browser bundlers. Copy the file resolved by `@advayc/bettertile/model` into your static assets and pass its URL to `createTileClassifier(url)`. The browser build also accepts model bytes. If you self-host the ONNX Runtime Web WASM files, configure `env.wasm.wasmPaths` before creating a classifier.
+A browser bundler selects the ESM browser entry. Copy the file resolved by `@advayc/bettertile/model` to your static assets and pass its URL or raw bytes to `createTileClassifier`. When self-hosting the WASM runtime, set `env.wasm.wasmPaths` before creating a classifier. See the [worker](https://github.com/advayc/chess-classifier/blob/main/src/vision.worker.ts) for a single-threaded example.
 
-## Model
-
-Version 0.3.0 is the same four-convolution design as 0.2.0 at 1.5x the channel width (689 kB). It was trained on two sources:
-
-- 262,144 single tiles rendered from piece sprites over flat colours and board textures;
-- 1.47 million tiles cut from 23,000 rendered site boards (`training/site-boards.mjs`): Chess.com textures and Lichess colours, last-move highlights, check glow, legal-move dots, capture rings, arrows, and rank and file letters inside the edge squares. The tiles are cut with up to 7% grid error.
-
-Dots, rings, highlights, arrows and coordinates are always labelled as the square underneath them, so the model reports only pieces. 0.2.0 read a Chess.com move dot as a piece; 0.3.0 does not.
-
-`readBoard` snaps the grid to the square edges, then averages the CNN over that grid and four one-pixel shifts of it. Squares whose label changes under a shift are flagged.
-
-On 400 unseen site screenshots (`scripts/vision/site-benchmark.mjs`, seeds 4242 and 777), 397 were read exactly. The 3 misses were flagged; none was marked reliable. Each miss was a piece read as the wrong colour, from sets whose black pieces are blue or grey and look almost the same as white once converted to grayscale. Retrain with `training/train.py`; `training/colab.md` has the GPU steps.
-
-Softmax scores can be high even when the label is wrong. The model reads piece placement. Side to move, castling rights, and en passant need game context. It is meant for 2D screenshots, not photos or 3D boards.
+For good results, keep all four corners visible. Captures of perspective views, photos, tiny boards and unfamiliar artwork can give confident wrong answers.

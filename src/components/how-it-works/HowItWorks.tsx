@@ -22,9 +22,9 @@ function Math({ tex, block = false }: { tex: string; block?: boolean }) {
 }
 
 // A square is 100 pixels wide on the example 800-pixel board. The reader
-// moves the sampling window by round(board width / 200) along each axis.
+// moves the sampling window by half of max(1, round(board width / 200)).
 const crops = [
-  ['Center', 0, 0], ['Left', -4, 0], ['Right', 4, 0], ['Up', 0, -4], ['Down', 0, 4],
+  ['Center', 0, 0], ['Left', -2, 0], ['Right', 2, 0], ['Up', 0, -2], ['Down', 0, 2],
 ] as const
 
 function SquareViews() {
@@ -102,7 +102,7 @@ export function HowItWorks() {
         <section className="how-section">
           <h2>The inspection bench</h2>
           <p>
-            The four plates represent the layers that extract features from each tile.
+            The four plates represent the layers that extract features from each tile in one network.
             The small grid beside them shows where the network combines clues from all 64
             squares. Each drawer stands for one possible label, either empty or one of the
             six piece types in White or Black.
@@ -144,7 +144,7 @@ export function HowItWorks() {
           </p>
           <Math block tex="C=0.22\,\frac{u-\mu}{\sqrt{\sigma^2+0.0004}}" />
           <p>
-            The network has 240,294 trainable parameters. Its first convolution uses a 5 × 5
+            The first network has 253,670 trainable parameters. Its first convolution uses a 5 × 5
             kernel and the next three use 3 × 3 kernels. Their output channel counts are 16, 32,
             48 and 64. Each layer applies batch normalization and ReLU. The first three use
             stride 2, halving the width and height each time. The last uses stride 1.
@@ -168,7 +168,12 @@ export function HowItWorks() {
             240 values into a shared 128-value description of the board.
           </p>
           <p>
-            The model combines that description with each tile’s features to predict a
+            Each square can also look for similar examples. The network gives each tile a
+            32-value query and key. It compares the query with all 64 keys and uses the
+            matching scores to weight the features of those squares.
+          </p>
+          <p>
+            The model combines both kinds of context with each tile’s features to predict a
             correction <Math tex="\Delta" /> to its original logits <Math tex="z" />. Softmax turns the
             adjusted scores into probabilities for the 13 labels.
           </p>
@@ -178,16 +183,24 @@ export function HowItWorks() {
         <section className="how-section">
           <h2>When a square gets another look</h2>
           <p>
-            On the detected grid, the reader rechecks only squares whose top probability is
-            below 0.96. It shifts the crop in four directions, keeping the original board as
-            context. On a board 800 pixels wide, each shift is 4 pixels.
+            If the first network gives any square a top probability below 0.985, a second
+            network reads the same board. The first network contributes 60% of the final
+            logits and the second contributes 40%. Softmax turns them into probabilities.
+            The second network has 254,470 trainable parameters. It halves the grid after
+            the third convolution with max pooling. Two extra channels measure red–green
+            and blue–green contrast within each square.
+          </p>
+          <p>
+            For squares below 0.985, the reader shifts the crop in four directions.
+            It keeps the original board as context and uses the same network or pair of
+            networks. On an 800-pixel board, each shift is 2 pixels.
           </p>
           <SquareViews />
           <p>
-            The reader averages the five probability vectors and picks the highest-scoring
-            label. If any shifted crop gives a different top label from the original, the
-            reader caps that square’s confidence at 0.50. The app flags any square below 0.90
-            for review.
+            The reader gives the center view twice the weight of each shifted view, then
+            chooses the label with the highest average probability. If a shift changes the
+            leading label, the reader caps that square’s confidence at 0.50. The app marks
+            any square below 0.98 for review.
           </p>
         </section>
 
@@ -207,7 +220,8 @@ export function HowItWorks() {
             The weight <Math tex="w" /> stays fixed during backpropagation, giving difficult
             tiles up to twice the weight on the board term. The trainer selects the checkpoint
             with the fewest whole-board errors on grayscale validation images, breaking ties by
-            tile errors and then by unflagged board errors.
+            tile errors and then by errors where all 64 scores reached 0.70. This last
+            training check happens before the app’s rechecks and review prompts.
           </p>
         </section>
 
@@ -215,15 +229,15 @@ export function HowItWorks() {
           <h2>Orientation and review</h2>
           <p>
             If White’s pawns sit higher on average than Black’s, the reader normally rotates
-            the placement 180°. If either side has two pawns or fewer, or the average rows
-            are less than 1.5 squares apart, it also checks printed ranks and files.
-            When a few labels are clipped, it tries reading them one pixel farther in.
+            the placement 180°. A separate network looks for printed ranks and files in
+            9 × 9 corner patches. These labels can decide the orientation when either side
+            has two pawns or fewer or the average rows are less than 1.5 squares apart.
           </p>
           <p>
-            The app asks you to confirm the viewing side if strong cues disagree or if the
-            pawn cue is weak and labels are unclear. On a crowded board, kings on opposite back ranks
-            and the positions of the other pieces can help settle the initial guess.
-            Without a usable cue, it keeps the screenshot’s orientation.
+            The app asks you to confirm the viewing side if the pawns and printed labels
+            disagree. Without clear labels it also asks when the pawn cue is weak or when
+            the kings on opposite back ranks contradict the pawns. On crowded boards,
+            the distribution of pieces can help break a tie.
           </p>
           <p>
             For a reliable read, each side must have exactly one king, at most eight pawns

@@ -46,6 +46,8 @@ node scripts/vision/compare.mjs --suite all \
 | `negatives` | A rejection means `readBoard` found no plausible position. `regionReturned`, `regionPlausible` and `regionReliable` describe the separate `readRegion` fallback check. Repeated controls are counted and distinct image hashes are reported. |
 | `exact` | Site pages require all 64 labels from `readRegion` to match in screen order. An exact flagged placement still counts. Missing reads count as failures and contribute zero correct tiles. |
 | `orientedExact` | Both inferred orientation and the oriented placement match, independently of plausibility. The orientation score for positions with both pawn colors is also listed separately. |
+| `reliableWrongOriented` | The reader returned a confident placement, but a piece or the inferred viewing direction was wrong. The reliability flag evaluates pieces and plausible counts only. |
+| `orientationFixed`, `orientationRegressed` | Changes from the pawn-only orientation rule when the reader also receives the screenshot and its own detected bounds. The 0.3 function ignores those arguments. Orientation runs outside the scan timer for both versions. |
 | `wrongFlagged`, `wrongReliable` | Returned incorrect reads split by the reader's reliability flag. Misses have their own count. |
 | `paired.errorReductionFactor` | Baseline failures divided by candidate failures on the same inputs. A null value means zero candidate failures, so there is no finite ratio to quote. |
 | `paired.medianSpeedup` | Median of per-image baseline time divided by candidate time, including failures. The p50 uses the average of the middle two observations when the count is even. The p95 uses nearest rank. |
@@ -60,3 +62,13 @@ In `summary.json`, `rgbShadow.primary.grayscale` and `rgbShadow.primary.rgb` com
 Full-scan clocks cover finding, sampling, classification and the reader's fallback logic. They exclude decode, resizing, model startup, orientation, scoring, UI, Stockfish and disk I/O. Both sessions use single-threaded ONNX Runtime Web WASM. Each pair alternates which reader starts, including across repeated rounds. Six development pages warm the sessions for each full run. The development smoke uses one warm-up page.
 
 `expected.bounds` uses source pixels. `corners` uses the decoded network input. Map each axis back using `sourceWidth / width` and `sourceHeight / height` to account for resize rounding. All `errors`, `uncertain` and optional `confidences` arrays use screen order, starting at the top left. For a missing read, `errors` is null. `replayImage(row, themes, fixtures)` in [scenes.mjs](scenes.mjs) regenerates the original encoded image and checks its SHA-256 before returning it.
+
+## Sampling uncertainty
+
+After verifying a full site run with the known-crop pass, use Python with the training requirements installed.
+
+```sh
+python scripts/vision/evaluation/intervals.py "$RUN/final"
+```
+
+This runs 10,000 paired bootstrap draws with a fixed seed. Each draw samples 4,096 ordinary and 2,048 busy pages with replacement. Both readers and the known-crop pass stay together on each sampled page. The two limits are the 2.5th and 97.5th percentiles. A null value means an undefined or unbounded ratio. These intervals describe sampling variation for this renderer and machine. They cannot quantify how different a user's screenshots or hardware might be.

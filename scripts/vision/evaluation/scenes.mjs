@@ -14,6 +14,7 @@ export const DEV_SEED = 9621
 const training = [
   [77031, 23000], [12000377, 8192], [240003113, 16384], [528539471, 16384],
   [810033377, 2048], // Four shaded sets in the app, outside the 70-theme primary pool.
+  [1193450347, 8192], // Additional difficult-style training stream for the refinement experiment.
   [916273111, 2048], [88751003, 160], // Validation and additional development boards.
 ]
 

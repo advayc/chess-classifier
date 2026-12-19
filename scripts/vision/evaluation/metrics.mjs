@@ -10,11 +10,14 @@ export function scorePlacement(placement, expected) {
   return { placement, errors, tilesCorrect: 64 - errors.length }
 }
 
-export function scoreRead(row, read, engine, includeConfidences) {
+export function scoreRead(row, read, engine, includeConfidences, image) {
   const plausible = Boolean(read?.plausible)
   const reliable = Boolean(read?.reliable)
   if (!row.expected) return { returned: Boolean(read), plausible, reliable }
-  const oriented = read && engine.orientPlacement(read.placement)
+  const pawnRule = read && engine.orientPlacement(read.placement)
+  const oriented = image && read?.corners
+    ? engine.orientPlacement(read.placement, { image, bounds: read.corners })
+    : pawnRule
   const raw = scorePlacement(read?.placement, row.expected.placement)
   const orientationCorrect = oriented?.orientation === row.expected.orientation
   // Reproduce site-benchmark (raw labels) and detect-benchmark (plausible, oriented FEN)
@@ -26,6 +29,7 @@ export function scoreRead(row, read, engine, includeConfidences) {
   const uncertain = confidences?.flatMap((p, i) => p < engine.UNCERTAIN_BELOW ? [i] : []) ?? null
   return {
     ...raw, plausible, reliable, exact, missed, uncertain,
+    pawnOrientation: pawnRule?.orientation ?? null,
     orientation: oriented?.orientation ?? null, orientedPlacement: oriented?.placement ?? null,
     corners: read?.corners ?? null, minConfidence: read ? round(read.minConfidence) : null,
     ...(includeConfidences ? { confidences: confidences?.map(round) ?? null } : {}),
@@ -47,6 +51,7 @@ function side(rows, key) {
   const scans = rows.map(r => r[key])
   const count = test => scans.filter(test).length
   const exact = count(s => s.exact)
+  const oriented = r => r[key].orientation === r.expected.orientation && r[key].orientedPlacement === r.expected.fen
   const withPawns = rows.filter(r => r.expected.placement.includes('p') && r.expected.placement.includes('P'))
   return {
     exact, failures: rows.length - exact, missed: count(s => s.missed),
@@ -54,9 +59,15 @@ function side(rows, key) {
     wrongFlagged: count(s => !s.exact && !s.missed && !s.reliable),
     wrongReliable: count(s => !s.exact && !s.missed && s.reliable),
     rawExact: count(s => s.tilesCorrect === 64),
-    orientedExact: rows.filter(r => r[key].orientation === r.expected.orientation && r[key].orientedPlacement === r.expected.fen).length,
+    orientedExact: rows.filter(oriented).length,
+    reliableWrongOriented: rows.filter(r => r[key].reliable && !oriented(r)).length,
     tilesCorrect: scans.reduce((sum, s) => sum + s.tilesCorrect, 0),
     orientationCorrect: rows.filter(r => r[key].orientation === r.expected.orientation).length,
+    orientationFromPawnsCorrect: rows.filter(r => r[key].pawnOrientation === r.expected.orientation).length,
+    orientationFixed: rows.filter(r => r[key].orientation === r.expected.orientation &&
+      r[key].pawnOrientation !== r.expected.orientation).length,
+    orientationRegressed: rows.filter(r => r[key].orientation !== r.expected.orientation &&
+      r[key].pawnOrientation === r.expected.orientation).length,
     orientationWithBothPawns: {
       boards: withPawns.length, correct: withPawns.filter(r => r[key].orientation === r.expected.orientation).length,
     },

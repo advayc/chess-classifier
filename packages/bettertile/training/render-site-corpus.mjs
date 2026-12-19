@@ -31,7 +31,9 @@ if (!Number.isSafeInteger(total) || total < 1 || !Number.isSafeInteger(seed) ||
 const themes = pieceThemes(lichessRoot, { raised: values.raised })
 if (!themes.length) throw new Error('No complete piece themes in this pool')
 const textures = boardTextures()
-const focusNames = values['focus-themes'].split(',').map(name => 'lichess-' + name)
+// Preserve the original Lichess shorthand, but allow local sets such as 8_bit.
+const focusNames = values['focus-themes'].split(',').map(name =>
+  themes.some(theme => theme.name === 'lichess-' + name) ? 'lichess-' + name : name)
 const focus = themes.filter(({ name }) => focusNames.includes(name))
 if (focusRate && focus.length !== focusNames.length) throw new Error('Missing focus themes. Run fetch-themes.mjs first.')
 

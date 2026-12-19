@@ -66,7 +66,7 @@ async function measure(index, predict, score, candidateOnly = false) {
 
 async function compare({ gray, rgba, crop, row }, index) {
   const method = row.seed === undefined ? 'readBoard' : 'readRegion'
-  const score = (read, engine) => scoreRead(row, read, engine, settings.confidences)
+  const score = (read, engine) => scoreRead(row, read, engine, settings.confidences, gray)
   const results = await measure(index, engine => engine[method](gray, engine.session), score)
   const decode = probabilities => {
     const { placement } = engines.baseline.decodeBoard(probabilities)

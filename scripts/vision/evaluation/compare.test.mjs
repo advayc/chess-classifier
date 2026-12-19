@@ -71,6 +71,16 @@ test('site scoring uses raw placement while historical scoring also requires pla
   assert.equal(scoreRead(sample, null, engine).tilesCorrect, 0)
 })
 
+test('a confident screen-order read can be wrong after the orientation guess', () => {
+  const row = { ...sample, expected: { ...expected, orientation: 'black' } }
+  const scan = { ...scoreRead(row, read, engine), ms: 8 }
+  const { primary } = aggregate([{ ...row, baseline: scan, candidate: scan }])
+  assert.equal(primary.candidate.exact, 1)
+  assert.equal(primary.candidate.orientedExact, 0)
+  assert.equal(primary.candidate.wrongReliable, 0)
+  assert.equal(primary.candidate.reliableWrongOriented, 1)
+})
+
 test('paired metrics include misses and regressions, separate themes stay out of the primary cohort', () => {
   const exact = scoreRead(sample, read, engine)
   const missed = scoreRead(sample, null, engine)

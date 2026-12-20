@@ -49,6 +49,7 @@ async function createPage(folder, originalLayout) {
     @font-face { font-family: 'Instrument Sans Variable'; font-style: normal; font-weight: 400 700;
       src: url(data:font/woff2;base64,${font.toString('base64')}) format('woff2') }
     ${await read('src/app/globals.css')}
+    ${await read('src/components/board.css')}
     ${boardCSS}
     ${await readFile(new URL('./frame.css', import.meta.url))}
   `

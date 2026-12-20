@@ -1,5 +1,16 @@
 /* Only the margins around the app's board are synthetic. */
-html { scrollbar-gutter: auto; }
+/* Freeze the surrounding colors from the published transfer captures. */
+:root {
+  font-family: 'Instrument Sans Variable', 'Instrument Sans', sans-serif;
+  -webkit-font-smoothing: auto;
+  --ink: light-dark(#222220, #efeeea);
+  --secondary: light-dark(#575752, #aaa9a3);
+  --border: light-dark(#dddbd4, #2b2b29);
+  --paper: light-dark(#fffefa, #141414);
+  --accent-dark: light-dark(#292925, #efeeea);
+  --accent-mist: light-dark(#fff1ec, #2a1612);
+  --page: light-dark(#f5f4f0, #0d0d0d);
+}
 body { min-width: 0; overflow: hidden; }
 .board-frame { position: absolute; }
 * { animation: none !important; transition: none !important; }

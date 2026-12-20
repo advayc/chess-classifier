@@ -29,17 +29,13 @@ export function EvalGraph({
   return (
     <div className="eval-graph" role="group" aria-label="Evaluation graph from White’s perspective">
       <div className="eval-graph-heading"><strong>Evaluation</strong><span>White advantage ↑</span></div>
-      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} preserveAspectRatio="none"
-        aria-hidden="true" onClick={event => {
-          const bounds = event.currentTarget.getBoundingClientRect()
-          onSelect(Math.round((event.clientX - bounds.left) / bounds.width * (graph.length - 1)))
-        }}>
-        <rect x="0" y="0" width={width} height={mid} fill="rgba(245,243,237,.08)" />
-        <rect x="0" y={mid} width={width} height={mid} fill="rgba(20,20,18,.12)" />
+      <div className="graph-stage">
+        <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} preserveAspectRatio="none" aria-hidden="true">
+        <polygon points={`0,${mid} ${points} ${width},${mid}`} fill="var(--accent-mist)" />
         <line x1="0" y1={height / 4} x2={width} y2={height / 4} stroke="var(--border)" strokeWidth=".6" />
         <line x1="0" y1={height * 3 / 4} x2={width} y2={height * 3 / 4} stroke="var(--border)" strokeWidth=".6" />
         <line x1="0" y1={mid} x2={width} y2={mid} stroke="var(--border)" strokeWidth="1" />
-        <polyline fill="none" stroke="var(--ink)" strokeWidth="2" vectorEffect="non-scaling-stroke" points={points} />
+        <polyline fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" points={points} />
         {markers.map(ply => {
           const x = graph.length <= 1 ? 0 : (ply.ply / (graph.length - 1)) * width
           const y = mid - (graph[ply.ply] - 0.5) * (height - 8)
@@ -64,7 +60,11 @@ export function EvalGraph({
             strokeWidth="1.2"
           />
         ) : null}
-      </svg>
+        </svg>
+        <input type="range" min={0} max={Math.max(0, graph.length - 1)} value={currentPly}
+          aria-label="Game evaluation" aria-valuetext={currentPly ? `Move ${Math.ceil(currentPly / 2)}, ${currentPly % 2 ? 'White' : 'Black'}` : 'Starting position'}
+          onChange={event => onSelect(event.currentTarget.valueAsNumber)} />
+      </div>
       <div className="eval-graph-caption"><span>{currentPly ? `Move ${Math.ceil(currentPly / 2)} · ${currentPly % 2 ? 'White' : 'Black'}` : 'Starting position'}</span><span>{plies.length} half-moves analyzed</span></div>
     </div>
   )

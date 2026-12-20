@@ -1,0 +1,86 @@
+.detection {
+  width: 100%;
+  container-type: inline-size;
+  border-top: 1px solid var(--border);
+  margin-top: .75rem;
+  scroll-margin-top: 1rem;
+}
+
+.detection summary, .detection-toolbar {
+  display: flex;
+  align-items: center;
+  gap: .5rem .75rem;
+}
+
+.detection summary {
+  min-height: 3rem;
+  padding-block: .5rem;
+  list-style: none;
+  font-size: .95rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+
+.detection summary::-webkit-details-marker { display: none; }
+.detection summary svg { flex: none; color: var(--secondary); }
+.detection[open] summary svg { transform: rotate(180deg); }
+.detection-count {
+  margin-left: auto;
+  color: var(--secondary);
+  font-size: .825rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+.detection-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: .875rem;
+}
+
+.detection-toolbar p, .detection-readout {
+  color: var(--secondary);
+  font-size: .875rem;
+  line-height: 1.45;
+  letter-spacing: -.01em;
+}
+
+.detection-toolbar p { flex: 1 1 14rem; }
+.detection-readout { margin-top: .75rem; font-variant-numeric: tabular-nums; }
+
+.detection-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: max(100cqw, 70svh);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  user-select: none;
+}
+
+/* The scan sits on the user's original pixels in either theme. */
+.detection-outline, .detection-square {
+  stroke: #c52628;
+  vector-effect: non-scaling-stroke;
+}
+
+.detection-outline { fill: none; stroke-width: 2; }
+.detection-box { cursor: pointer; }
+.detection-halo { fill: none; stroke: white; stroke-width: 5; vector-effect: non-scaling-stroke; }
+.detection-square { fill: #c5262817; stroke-width: 1.5; }
+.uncertain-box .detection-square { stroke-dasharray: 4 2; }
+.detection-tag { fill: #ae1721; }
+.detection-label { fill: white; font-weight: 680; }
+.detection-box:hover .detection-square { fill: #c5262838; stroke-width: 2; }
+.detection-box[aria-selected=true] .detection-square {
+  stroke: #244dff;
+  stroke-width: 3;
+  fill: #244dff24;
+}
+.detection-box[aria-selected=true] .detection-tag { fill: #244dff; }
+
+@container (width < 22rem) {
+  .detection summary { display: grid; grid-template-columns: 1fr auto; row-gap: .2rem; }
+  .detection summary svg { grid-area: 1 / 2; }
+  .detection-count { grid-column: 1 / -1; margin-left: 0; text-align: left; }
+}

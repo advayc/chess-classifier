@@ -11,7 +11,7 @@
   margin: 0;
   border: 1px solid var(--line);
   color: var(--ink);
-  background: #fff;
+  background: var(--surface);
 }
 
 .board {
@@ -54,10 +54,10 @@
 .board button img { position: absolute; padding: .35cqw; }
 .rank, .file {
   position: absolute;
-  color: #5b6980;
+  color: var(--light-coordinate);
   font: 550 2.15cqw/1 var(--mono);
 }
-.board [data-dark=true] span { color: #354866; }
+.board [data-dark=true] span { color: var(--dark-coordinate); }
 .rank { left: .55cqw; top: .55cqw; }
 .file { right: .55cqw; bottom: .5cqw; }
 .board[data-position=true] button[data-dark=true] { background: var(--dark-square); }
@@ -72,10 +72,10 @@
   inset: -1px;
   z-index: 1;
   border: 1px solid white;
-  box-shadow: inset 0 0 0 3px var(--blue), inset 0 0 0 4px white;
+  box-shadow: inset 0 0 0 3px var(--button-fill), inset 0 0 0 4px white;
 }
 .inspector .board button:focus-visible {
-  outline: 2px dashed var(--ink);
+  outline: 2px dashed #13161c;
   outline-offset: -5px;
   z-index: 2;
 }
@@ -168,7 +168,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle, transparent 58%, white 62%) center / 3.125% 3.125%;
+  background: radial-gradient(circle, transparent 58%, var(--surface) 62%) center / 3.125% 3.125%;
 }
 .output {
   display: grid;
@@ -194,7 +194,7 @@
 }
 .notation mark {
   color: #fff;
-  background: var(--blue);
+  background: var(--button-fill);
   padding: .12em .25em;
 }
 .details .run {

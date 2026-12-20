@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { repository } from '../../project-links'
+import { ThemeToggle } from '../ThemeToggle'
 import { Arrow, Wordmark } from './Marks'
 import styles from './Landing.module.css'
 
@@ -42,11 +43,12 @@ export function Navigation() {
       </button>
       <nav id="navigation" aria-label="Main" className={styles.nav} data-open={expanded} onClick={() => setExpanded(false)}>
         <a href="#game-review">Game review</a>
-        <a href="#bettertile">BetterTile</a>
+        <a href="#bettertile">Screenshot model</a>
         <a href="/how-it-works">How it works</a>
         <a href="#questions">FAQ</a>
         <a href={repository}>GitHub <Arrow diagonal /></a>
       </nav>
+      <ThemeToggle />
     </header>
   )
 }

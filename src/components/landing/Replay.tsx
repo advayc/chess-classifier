@@ -122,15 +122,16 @@ export function Replay({ start, moves }: { start: Pieces, moves: Move[] }) {
             event.preventDefault()
             const next = ply + (event.key === 'ArrowLeft' ? -1 : 1)
             if (!moves[next]) return
+            // Adjacent moves are already visible and keyed by ply. Move focus
+            // now so a later frame can't steal it from the next control.
+            event.currentTarget.querySelector<HTMLButtonElement>(`[data-ply="${next}"]`)?.focus()
             select(next)
-            const group = event.currentTarget
-            requestAnimationFrame(() => group.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus())
           }}>
           <button type="button" aria-label="Previous move" disabled={!ply} onClick={() => select(ply - 1)}>
             <Arrow />
           </button>
           {moves.slice(first, first + 5).map(({ san }, i) => (
-            <button type="button" key={first + i} aria-pressed={ply === first + i}
+            <button type="button" key={first + i} data-ply={first + i} aria-pressed={ply === first + i}
               title={notation(first + i, san)} onClick={() => select(first + i)}>{san}</button>
           ))}
           <button type="button" aria-label="Next move" disabled={ply === moves.length - 1} onClick={() => select(ply + 1)}>

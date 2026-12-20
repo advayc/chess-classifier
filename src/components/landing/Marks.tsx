@@ -1,12 +1,12 @@
-import styles from './Landing.module.css'
+import styles from './Marks.module.css'
 
 export function Wordmark() {
   return (
-    <a href="/" className={styles.wordmark} aria-label="Chess Engine home">
+    <a href="/" className={styles.wordmark} aria-label="BetterTile home">
       <svg aria-hidden="true" viewBox="0 0 16 16" width="32" height="32" fill="currentColor" fillRule="evenodd">
         <path d="M5 1h1v1h2V1h1v1h2v1h1v1h1v2h1v6H6v-2h1V9h1V8H6v1H4v1H2V9H1V7h1V6h1V5h1V4h1V1Zm1 3v1h1V4H6ZM5 13h9v1h1v1H4v-1h1v-1Z" />
       </svg>
-      Chess Engine
+      BetterTile
     </a>
   )
 }

@@ -1,3 +1,4 @@
+import './analysis.css'
 import type { ReactNode } from 'react'
 import { AppShell } from '../../components/AppShell'
 

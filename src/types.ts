@@ -46,7 +46,6 @@ export interface GameRecord {
   variationFrom?: number
 }
 
-export type OutcomeCounts = [number, number, number]
 export type OpeningRow = [uci: string, white: number, draw: number, black: number]
 export interface OpeningSample {
   games: number

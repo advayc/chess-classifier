@@ -12,8 +12,8 @@ export function boardMarkup({ theme, pieces, coordinates, layout, fen, orientati
     evalPercent: showEval ? evaluation.percent : undefined,
     evalLabel: showEval ? evaluation.label : undefined,
   }))
-  // Crop away the settings menu, preloads and its enclosing wrapper, retaining the real game frame.
+  // Ignore React’s image preloads and retain the real game frame.
   const start = markup.indexOf('<div class="board-frame ')
   if (start < 0 || !markup.endsWith('</div>')) throw new Error('Unexpected ChessBoard frame')
-  return markup.slice(start, -6)
+  return markup.slice(start)
 }

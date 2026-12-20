@@ -36,14 +36,13 @@
     "@types/react-dom": "^19.3.0",
     "esbuild": "0.28.2",
     "sharp": "0.35.5",
-    "simple-icons": "^16.38.0",
     "tsx": "^4.23.15",
     "typescript": "5.9"
   },
   "workspaces": [
     "packages/*"
   ],
-  "description": "Chess game review and position analysis powered by Stockfish",
+  "description": "BetterTile — local chess screenshot recognition, game review and position analysis with Stockfish",
   "bin": {
     "chess-engine": "bin/chess-engine.cjs"
   },

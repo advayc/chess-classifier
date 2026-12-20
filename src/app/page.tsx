@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from 'next'
+import type { Metadata } from 'next'
 import { AsciiKnight } from '../components/landing/AsciiKnight'
 import { BetterTile } from '../components/landing/BetterTile'
 import { GameReview } from '../components/landing/GameReview'
@@ -10,7 +10,6 @@ import { modelReport, modelSource, repository, trainingGuide } from '../project-
 import styles from '../components/landing/Landing.module.css'
 
 export const metadata: Metadata = { alternates: { canonical: '/' } }
-export const viewport: Viewport = { themeColor: '#f7f8fa', colorScheme: 'light' }
 
 function Questions() {
   return (
@@ -54,7 +53,7 @@ function Footer() {
           <Wordmark />
           <p>Built by <a href="https://www.advay.ca/">Advay Chandorkar</a></p>
         </div>
-        <nav aria-label="Chess Engine">
+        <nav aria-label="BetterTile app">
           <a href="/review">Review a game</a>
           <a href="/position">Analyze a position</a>
           <a href="/how-it-works">How it works</a>
@@ -69,7 +68,7 @@ function Footer() {
         <nav aria-label="Project resources">
           <a href={repository}>GitHub <Arrow diagonal /></a>
           <a href="https://www.advay.ca/projects/chess-tile-cnn">Project case study <Arrow diagonal /></a>
-          <a href="https://www.npmjs.com/package/@advayc/chess-engine">Engine on npm <Arrow diagonal /></a>
+          <a href="https://www.npmjs.com/package/@advayc/chess-engine">App on npm <Arrow diagonal /></a>
           <a href="https://stockfishchess.org/">Stockfish <Arrow diagonal /></a>
         </nav>
       </div>
@@ -103,7 +102,7 @@ export default function HomePage() {
         </section>
         <section className={styles.demo} id="bettertile" aria-labelledby="model-title">
           <div className={styles.sectionIntro}>
-            <h2 id="model-title">BetterTile</h2>
+            <h2 id="model-title">Screenshot recognition</h2>
             <p>BetterTile reads chessboards from screenshots. Select a square to see the pixels the neural network uses to identify a piece.</p>
           </div>
           <BetterTile />
@@ -111,10 +110,10 @@ export default function HomePage() {
             <p>BetterTile 0.4 compares each square with the rest of the board. If a piece is hard to read, a second network checks the contrast and the reader tries slightly different crops. Confirm the position and whose turn it is, then ask Stockfish for the best move.</p>
             <div>
               <a href="/how-it-works">How the model works <Arrow /></a>
-              <ModelFilm />
               <a href="/docs/bettertile-report.pdf">Technical report (PDF) <Arrow /></a>
             </div>
           </div>
+          <ModelFilm />
         </section>
         <Questions />
       </main>

@@ -10,7 +10,7 @@
   grid-template-areas: 'board heading' 'board annotation' 'board evaluation' 'board moves';
   grid-template-rows: auto 1fr auto auto;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -64,13 +64,13 @@
   padding: .55cqw;
   font: 550 clamp(.5rem, 2.15cqw, .8rem)/1 var(--mono);
   background: var(--dark-square);
-  color: #354866;
+  color: var(--dark-coordinate);
 }
-.board [data-light=true] { background: var(--light-square); color: #5b6980; }
+.board [data-light=true] { background: var(--light-square); color: var(--light-coordinate); }
 .board .highlight { background: #829cff; color: #172d82; }
 .board span { position: absolute; right: .55cqw; bottom: .5cqw; }
 .board img, .board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.board svg { fill: var(--blue); z-index: 1; opacity: .88; }
+.board svg { fill: light-dark(#183aca, #1334bf); z-index: 1; }
 .board img { width: 12.5%; height: 12.5%; padding: .35cqw; }
 @media (prefers-reduced-motion: no-preference) {
   .board img { transition: transform .2s cubic-bezier(.25,.8,.3,1); }
@@ -115,8 +115,8 @@
 .graph {
   position: relative;
   height: clamp(4rem, 9.5cqw, 8rem);
-  background: repeating-linear-gradient(to right, #e8ebf1 0 1px, transparent 1px 12.5%),
-    linear-gradient(#f7f8fb 50%, #ebeff6 50%);
+  background: repeating-linear-gradient(to right, light-dark(#e8ebf1, #303846) 0 1px, transparent 1px 12.5%),
+    linear-gradient(light-dark(#f7f8fb, #222936) 50%, light-dark(#ebeff6, #131820) 50%);
   color: var(--blue);
 }
 .graph svg { display: block; width: 100%; height: 100%; }
@@ -132,7 +132,7 @@
   height: .8rem;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 2px solid #fff;
+  border: 2px solid var(--surface);
   background: currentColor;
 }
 .graph input {
@@ -171,8 +171,8 @@
 .moves button:first-child { border-right: 1px solid var(--line); }
 .moves button:first-child svg { transform: rotate(180deg); }
 .moves button:last-child { border-left: 1px solid var(--line); }
-.moves button:enabled:not([aria-pressed=true]):hover { background: #f0f3ff; color: var(--blue); }
-.moves button[aria-pressed=true] { color: #fff; background: var(--blue); }
+.moves button:enabled:not([aria-pressed=true]):hover { background: var(--accent-mist); color: var(--blue); }
+.moves button[aria-pressed=true] { color: #fff; background: var(--button-fill); }
 .replay .moves button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 
 @container (48rem < width < 54rem) {

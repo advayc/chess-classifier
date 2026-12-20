@@ -5,7 +5,7 @@ import { createContext, useContext, useRef, type ReactNode, type RefObject } fro
 const ScreenshotContext = createContext<RefObject<File | null> | null>(null)
 
 // A client-side navigation can carry a file to the editor without putting it in
-// a URL, browser storage or an upload. The editor takes it when its frame loads.
+// a URL, browser storage or an upload. The editor takes it on first mount.
 export function ScreenshotHandoff({ children }: { children: ReactNode }) {
   const file = useRef<File | null>(null)
   return <ScreenshotContext.Provider value={file}>{children}</ScreenshotContext.Provider>

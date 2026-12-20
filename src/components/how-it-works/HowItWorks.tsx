@@ -1,10 +1,8 @@
-'use client'
-
 import 'katex/dist/katex.min.css'
+import './article.css'
 import katex from 'katex'
-import Link from 'next/link'
-import { useEffect, useRef } from 'react'
-import { icon } from '../../icons'
+import { ArticleHeader } from '../ArticleHeader'
+import { Bench } from './Bench'
 import { modelReport, modelSource } from '../../project-links'
 import styles from './HowItWorks.module.css'
 
@@ -50,49 +48,11 @@ function SquareViews() {
   )
 }
 
-function useThemeSync(image: React.RefObject<HTMLImageElement | null>) {
-  useEffect(() => {
-    const apply = () => {
-      const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
-      const node = image.current
-      if (!node) return
-      const want = theme === 'light' ? '/how-it-works/bench-light.svg' : '/how-it-works/bench.svg'
-      if (!node.src.endsWith(want)) node.src = want
-    }
-    apply()
-    const observer = new MutationObserver(apply)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => observer.disconnect()
-  }, [image])
-}
-
 export function HowItWorks() {
-  const image = useRef<HTMLImageElement>(null)
-  useThemeSync(image)
-
   return (
     <div className="page how-page">
-      <header className="page-heading">
-        <div className="brand-row">
-          <h1 className="page-title">How it works</h1>
-          <Link className="quiet-link" href="/">
-            ← Chess Engine
-          </Link>
-        </div>
-        <button
-          className="icon-button"
-          type="button"
-          title="Toggle theme"
-          aria-label="Toggle theme"
-          onClick={() => {
-            const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'
-            document.documentElement.dataset.theme = next
-            try { localStorage.setItem('quiet-square-theme', next) } catch { /* ignore */ }
-          }}
-          dangerouslySetInnerHTML={{ __html: icon('moon') }}
-        />
-      </header>
-
+      <ArticleHeader />
+      <h1 className="page-title">How it works</h1>
       <article className="how-article">
         <p className="how-lede">
           BetterTile 0.4 reads a chess screenshot in your browser. It finds the board, identifies
@@ -109,14 +69,7 @@ export function HowItWorks() {
             six piece types in White or Black.
           </p>
           <div className="how-figure">
-            <img
-              ref={image}
-              className="how-bench"
-              width={720}
-              height={460}
-              alt="A board feeds four convolution layers. Shared board context refines the 13 label scores, and a dial marks uncertain tiles for rechecking."
-              src="/how-it-works/bench.svg"
-            />
+            <Bench />
           </div>
         </section>
 

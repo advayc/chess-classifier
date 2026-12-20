@@ -8,9 +8,16 @@ const isolation = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  async redirects() {
+    return [{ source: '/legacy.html', destination: '/position', permanent: true }]
+  },
   async headers() {
     return [
       { source: '/:path*', headers: isolation },
+      {
+        source: '/:folder(landing|themes)/:asset*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=86400' }],
+      },
       {
         // Keep both the engine worker and its binary in the browser cache.
         source: '/runtime/:file(.*\\.(?:wasm|onnx)|stockfish-19-lite(?:-single)?\\.js)',

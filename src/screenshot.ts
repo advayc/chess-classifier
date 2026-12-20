@@ -1,7 +1,5 @@
 import type { CropRect } from './crop'
-import type { Detection } from './detection-view'
 
-export const SCREENSHOT_EVENT = 'position-screenshot'
 export const EXAMPLE_SCREENSHOT = '/runtime/bettertile-example.jpg'
 
 export function screenshotError(file: File): string | undefined {
@@ -23,6 +21,13 @@ export function clipboardImage(clipboard: DataTransfer | null): File | null {
     }
   }
   return Array.from(clipboard.files).find(file => file.type.startsWith('image/')) ?? null
+}
+
+interface Detection {
+  source: { width: number; height: number }
+  bounds: { x: number; y: number; width: number; height: number }
+  placement: string
+  tiles: { confidence: number; uncertain: boolean }[]
 }
 
 export type ScanRequest = { type: 'scan'; id: number; sourceId: number; file: File; crop?: CropRect }

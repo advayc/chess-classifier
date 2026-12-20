@@ -4,14 +4,10 @@ import '@fontsource-variable/instrument-sans/wght.css'
 import './globals.css'
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f4f0' },
-    { media: '(prefers-color-scheme: dark)', color: '#0d0d0d' },
-  ],
-  colorScheme: 'dark light',
+  colorScheme: 'light dark',
 }
 
-const title = 'Chess Engine · Game review and position analysis'
+const title = 'BetterTile · Game review and position analysis'
 const description =
   'Review Chess.com, Lichess and PGN games with Stockfish 19, or turn a board screenshot into a position with BetterTile. Free analysis in your browser.'
 
@@ -19,10 +15,10 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://chess.advay.ca'),
   title: {
     default: title,
-    template: '%s · Chess Engine',
+    template: '%s · BetterTile',
   },
   description,
-  applicationName: 'Chess Engine',
+  applicationName: 'BetterTile',
   keywords: [
     'chess',
     'chess game review',
@@ -30,7 +26,7 @@ export const metadata: Metadata = {
     'chess analysis',
     'best move',
     'move classification',
-    'chess engine',
+    'BetterTile',
     'FEN',
     'PGN',
     'chess screenshot',
@@ -42,7 +38,7 @@ export const metadata: Metadata = {
   creator: 'Advay Chandorkar',
   openGraph: {
     type: 'website',
-    siteName: 'Chess Engine',
+    siteName: 'BetterTile',
     url: 'https://chess.advay.ca',
     title,
     description,
@@ -52,7 +48,7 @@ export const metadata: Metadata = {
         url: '/og.png',
         width: 1200,
         height: 630,
-        alt: 'Chess Engine — game review and position analysis',
+        alt: 'BetterTile — game review and position analysis',
         type: 'image/png',
       },
     ],
@@ -75,11 +71,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `if(window.top!==window.self){try{window.top.location.replace(location.href)}catch(e){}}try{var t=localStorage.getItem('quiet-square-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`,
+            __html: `if(window.top!==window.self){try{window.top.location.replace(location.href)}catch(e){}}try{var t=localStorage.getItem('bettertile-theme')||localStorage.getItem('quiet-square-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`,
           }}
         />
       </head>

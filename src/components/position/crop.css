@@ -1,0 +1,66 @@
+.crop-editor {
+  min-width: 0;
+  margin-top: .5rem;
+}
+
+.crop-editor .crop-image-wrap {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.crop-editor #crop-image {
+  display: block;
+  max-width: 100%;
+  max-height: min(30rem, 58svh);
+}
+
+.crop-editor .crop-rect {
+  position: absolute;
+  border: 2px solid white;
+  outline: 1px solid #13161c;
+  box-shadow: 0 0 0 100vmax rgb(5 10 20 / 66%);
+  pointer-events: none;
+}
+
+.crop-editor .crop-sliders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.5rem, 2vw, 1.25rem);
+  margin-top: 1rem;
+}
+
+.crop-editor .crop-sliders label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .35rem;
+  color: var(--secondary);
+  font-size: .875rem;
+  font-weight: 510;
+}
+
+.crop-editor .crop-sliders input {
+  width: 100%;
+  min-width: 0;
+  height: 2rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.crop-editor .crop-sliders input:disabled { cursor: default; }
+
+.crop-editor .crop-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .65rem;
+  margin-top: .875rem;
+}

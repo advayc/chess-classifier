@@ -1,4 +1,4 @@
-# Chess Engine
+# BetterTile
 
 [![npm](https://img.shields.io/npm/v/@advayc/chess-engine.svg)](https://www.npmjs.com/package/@advayc/chess-engine)
 
@@ -14,7 +14,7 @@ In a separate test on 156 Chrome-rendered positions, the warmed browser worker w
 
 [Results and limitations](docs/vision/v4/) · [Technical report (PDF)](public/docs/bettertile-report.pdf) · [Reader API](packages/bettertile/) · [Training recipe](packages/bettertile/training/colab.md)
 
-This checkout contains the retrained reader. The published [Chess Engine](https://www.npmjs.com/package/@advayc/chess-engine) and [0.3 classifier](https://www.npmjs.com/package/@advayc/chess-tile-cnn) have separate releases. To try the new weights, run the checkout locally.
+This checkout contains the BetterTile 0.4 reader and the redesigned web app. The [app CLI](https://www.npmjs.com/package/@advayc/chess-engine) keeps its existing package name for compatibility. It and the [earlier classifier](https://www.npmjs.com/package/@advayc/chess-tile-cnn) have separate releases. Run the checkout locally to try these changes.
 
 ## Run from npm
 
@@ -29,11 +29,17 @@ npm ci
 npm run dev
 ```
 
-Open the URL Next.js prints. Use `npm run build` and `npm start` for a production build.
+Open the URL Next.js prints. From the home page you can replay the Opera Game, inspect an example scan, watch the model comparison, or drop, paste or choose a screenshot to scan locally. The examples at `/review?example=opera` and `/position?example=bishop` open the full tools with the game score and a classic-board Italian Game position.
+
+Use the **Review** and **Position** tabs to switch tools without losing the current game or position. The sun or moon button changes the entire site's color scheme. **Board settings** controls the piece set, board, coordinates and sounds. The browser remembers both sets of preferences.
+
+The short, silent previews play inline when visible. With reduced motion or data saving enabled, use the play button to start them. The full recordings are linked below each preview. Only when the source films change, run `node scripts/landing/prepare.mjs --previews` with FFmpeg and libx264 to regenerate the clips and posters in `public/landing`.
+
+Use `npm run build` and `npm start` for a production build. To check the landing page and both tools against that build, install browsers once with `npx playwright install --only-shell chromium webkit` and run `npm run test:landing`. The tests serve the build on port 3217.
 
 ## Game review
 
-Import a Chess.com or Lichess username or game link, paste PGN, or choose a PGN file. When a site blocks a link import, paste its exported PGN. The board shows the players, ratings when available, and the engine's leading move and alternatives for the displayed position. Open **Game results and accuracy** below the board for the graph, classification totals, and estimated game rating. **Game history** also shows a rating prediction from recent results; see [Rating prediction](#rating-prediction).
+Import a Chess.com or Lichess username or game link, paste PGN, or choose a PGN file. When a site blocks a link import, paste its exported PGN. The board shows the players and their ratings when available. **Engine lines** lists the leading move and alternatives. Open **Review summary** for the evaluation graph, move classifications and estimated game ratings. **Game history** also shows a [rating prediction](#rating-prediction) from recent results.
 
 Play or drag a legal move to branch from the current position. **Back to game** restores the original line. In **Position**, turn on **Edit board** to drag freely, including moves that would be illegal in a game.
 
@@ -61,6 +67,6 @@ Stockfish 19 Lite loads a roughly 2 MB engine and reuses it for subsequent searc
 
 ### Position analysis
 
-Upload or paste a full 2D board screenshot, enter FEN, load PGN, or start from an empty board. Screenshot recognition follows [How screenshot detection works](#how-screenshot-detection-works) above. Confirm whose turn it is before searching. Expand **Historical game results** below the workspace for matching completed games from the imported PGN or the bundled Lichess opening sample. Those results are independent of Stockfish's estimates.
+Upload or paste a full 2D board screenshot, enter FEN, load PGN, or start from an empty board. You can also choose **Scan an example** to try the reader. Confirm whose turn it is and check **Position details** before searching. Select an engine line and step through it on the board. **Analyze from this move** starts a new search from the displayed position. **Back to setup** restores the input controls. Expand **Historical game results** for matching completed games from the imported PGN or the bundled Lichess opening sample. Those results are independent of Stockfish's estimates.
 
 To rebuild the bundled opening sample, feed the decompressed October 2025 [Lichess standard rated PGN export](https://database.lichess.org/#standard_games) into `npx tsx scripts/build-opening-sample.ts > src/opening-sample.json`. Opening names and ECO codes come from the [Lichess opening dataset](https://github.com/lichess-org/chess-openings). See [open-source credits](/licenses).

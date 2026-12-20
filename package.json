@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "type": "module",
   "scripts": {
-    "prepare-assets": "tsx scripts/prepare-assets.ts",
+    "prepare-assets": "tsx scripts/prepare-assets.ts && node scripts/landing/prepare.mjs",
     "predev": "npm run prepare-assets",
     "dev": "next dev",
     "typecheck": "tsc --noEmit",
@@ -14,7 +14,8 @@
     "benchmark:vision": "tsx scripts/vision/benchmark.mjs",
     "compare:vision": "node scripts/vision/compare.mjs",
     "build:how-it-works": "node scripts/how-it-works/build.mjs --light && node scripts/how-it-works/build.mjs",
-    "test:vision": "tsx --test scripts/vision/*.test.mjs scripts/vision/evaluation/*.test.mjs scripts/vision/transfer/*.test.mjs"
+    "test:vision": "tsx --test scripts/vision/*.test.mjs scripts/vision/evaluation/*.test.mjs scripts/vision/transfer/*.test.mjs",
+    "test:landing": "playwright test"
   },
   "dependencies": {
     "@advayc/bettertile": "0.4.0",
@@ -29,19 +30,19 @@
     "stockfish": "19.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "esbuild": "0.28.2",
     "sharp": "0.35.5",
-    "simple-icons": "^16.38.0",
     "tsx": "^4.23.15",
     "typescript": "5.9"
   },
   "workspaces": [
     "packages/*"
   ],
-  "description": "Chess game review and position analysis powered by Stockfish",
+  "description": "BetterTile — local chess screenshot recognition, game review and position analysis with Stockfish",
   "bin": {
     "chess-engine": "bin/chess-engine.cjs"
   },

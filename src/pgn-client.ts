@@ -17,17 +17,21 @@ export function checkPgnSource(source: string | File): string | null {
  * Parses a PGN in a worker and reports progress as games are read.
  * Rejects with an Error whose message is safe to show to the user.
  */
-export function parsePgn(source: string | File, onProgress: (done: number, total: number) => void): Promise<PgnResult> {
+export function parsePgn(source: string | File, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<PgnResult> {
   return new Promise((resolve, reject) => {
     let worker: Worker | null = null
     let timer: ReturnType<typeof setTimeout> | undefined
     const finish = (error: string | null, result?: PgnResult) => {
+      signal?.removeEventListener('abort', abort)
       clearTimeout(timer)
       worker?.terminate()
       worker = null
       if (error || !result) reject(new Error(error || 'Could not load this PGN.'))
       else resolve(result)
     }
+    const abort = () => finish('PGN import cancelled.')
+    if (signal?.aborted) return abort()
+    signal?.addEventListener('abort', abort, { once: true })
     try {
       worker = new Worker('/runtime/pgn-reader.js', { type: 'module' })
       worker.onmessage = ({ data }: MessageEvent<PgnWorkerMessage>) => {

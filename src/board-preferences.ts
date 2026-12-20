@@ -5,13 +5,15 @@ export const BOARD_PREFERENCES_KEY = 'chess-board-preferences'
 export type BoardTheme = { id: string; name: string; light: string; dark: string }
 export type PieceSet = { id: string; name: string }
 
-/** Chess.com boards and piece sets, imported by scripts/import-board-themes.ts. */
-export const BOARDS: BoardTheme[] = themes.boards
+export const BOARDS: BoardTheme[] = [
+  { id: 'bettertile', name: 'BetterTile', light: '#edf1f9', dark: '#acbddd' },
+  ...themes.boards,
+]
 export const PIECE_SETS: PieceSet[] = themes.pieces
 
 /** Popular Chess.com picks shown first; the rest sit behind "Show more". */
 export const COMMON_BOARDS = new Set([
-  '9rdwe', 'brown', '4fs27', 'dark_wood', 'walnut', 'marble', 'glass', 'icy_sea', 'tournament', 'purple', 'light', 'metal',
+  'bettertile', '9rdwe', 'brown', '4fs27', 'dark_wood', 'walnut', 'marble', 'glass', 'icy_sea', 'tournament', 'purple', 'light',
 ])
 export const COMMON_PIECES = new Set([
   'ejgfv', 'classic', 'wood', 'neo_wood', 'alpha', 'glass', 'game_room', 'club', 'tournament', 'marble', 'metal', 'icy_sea',
@@ -19,8 +21,9 @@ export const COMMON_PIECES = new Set([
 
 export type BoardPreset = { name: string; board: string; pieces: string }
 
-/** Board and piece pairings that Chess.com ships together. */
+/** Built-in board and piece pairings. */
 export const PRESETS: BoardPreset[] = [
+  { name: 'BetterTile', board: 'bettertile', pieces: 'classic' },
   { name: 'Classic', board: '9rdwe', pieces: 'ejgfv' },
   { name: 'Wood', board: 'dark_wood', pieces: 'wood' },
   { name: 'Walnut', board: 'walnut', pieces: 'neo_wood' },
@@ -46,8 +49,8 @@ export type BoardPreferences = {
 }
 
 export const DEFAULT_BOARD_PREFERENCES: BoardPreferences = {
-  theme: '9rdwe',
-  pieces: 'ejgfv',
+  theme: 'bettertile',
+  pieces: 'classic',
   coordinates: true,
   highlights: true,
   legalMoves: true,
@@ -66,6 +69,7 @@ export function boardTheme(id: string): BoardTheme {
 }
 
 export function boardImage(id: string, thumbnail = false): string {
+  if (id === 'bettertile') return '/themes/bettertile.svg'
   return `/themes/boards/${id}${thumbnail ? '-thumb' : ''}.webp`
 }
 
@@ -100,16 +104,11 @@ export function saveBoardPreferences(preferences: BoardPreferences): void {
 
 /** CSS custom properties that paint a board frame with the chosen board image. */
 export function boardStyle(id: string): Record<string, string> {
+  if (id === 'bettertile') return {}
   const board = boardTheme(id)
   return {
     '--light-square': board.light,
     '--dark-square': board.dark,
     '--board-image': `url('${boardImage(board.id)}')`,
   }
-}
-
-export function applyBoardTheme(frame: HTMLElement, preferences: BoardPreferences): void {
-  for (const [key, value] of Object.entries(boardStyle(preferences.theme))) frame.style.setProperty(key, value)
-  frame.classList.add('image-board')
-  frame.classList.toggle('hide-coordinates', !preferences.coordinates)
 }

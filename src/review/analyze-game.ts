@@ -1,12 +1,15 @@
 import { Chess } from 'chess.js'
-import { Engine } from '../engine'
+import type { Engine } from '../engine'
 import { positionKey, uciMove } from '../game'
 import type { EngineInfo, GameRecord, OpeningSample, RecordedMove } from '../types'
+import { evaluateOnce } from './analyze-move'
 import { accuracyFor, estimatedRating } from './accuracy'
 import { classifyMove, emptyClassCounts, type MoveClass } from './classify'
 import openings from './openings.json'
 import { materialSacrifice } from './material'
 import { sideWinChance, scoreToWhiteWin } from './win-prob'
+
+export { evaluateOnce, coachLine } from './analyze-move'
 
 export interface ReviewedPly {
   ply: number
@@ -48,45 +51,8 @@ export interface AnalyzeProgress {
 
 const namedPositions: Record<string, string[]> = openings
 
-function legalUcis(chess: Chess): string[] {
-  return chess.moves({ verbose: true }).map(move => uciMove(move))
-}
-
-export function sanForUci(chess: Chess, uci: string): string {
-  const from = uci.slice(0, 2)
-  const to = uci.slice(2, 4)
-  const promotion = uci[4] as 'q' | 'r' | 'b' | 'n' | undefined
-  const copy = new Chess(chess.fen())
-  try {
-    return copy.move({ from, to, promotion }).san
-  } catch {
-    return uci
-  }
-}
-
-export function evaluateOnce(
-  engine: Engine,
-  fen: string,
-  history: { startFen: string; moves: string[] },
-  legalMoves: string[],
-  playedOnly?: string,
-): Promise<EngineInfo[]> {
-  return new Promise((resolve, reject) => {
-    engine.evaluate({
-      fen,
-      history,
-      legalMoves,
-      multipv: playedOnly ? 1 : 3,
-      searchMoves: playedOnly ? [playedOnly] : undefined,
-      depth: 14,
-      movetime: 350,
-      complete: ({ lines, stopped }) => {
-        if (stopped) reject(new Error('cancelled'))
-        else resolve(lines)
-      },
-      fail: message => reject(new Error(message)),
-    })
-  })
+export function sanForUci(chess: Chess, uci: string, legalMoves = chess.moves({ verbose: true })): string {
+  return legalMoves.find(move => uciMove(move) === uci)?.san ?? uci
 }
 
 export async function analyzeGame(
@@ -109,7 +75,8 @@ export async function analyzeGame(
     if (signal?.cancelled) throw new Error('cancelled')
     const move = game.moves[index]
     const beforeFen = chess.fen()
-    const legal = legalUcis(chess)
+    const legalMoves = chess.moves({ verbose: true })
+    const legal = legalMoves.map(uciMove)
     const lines = await evaluateOnce(
       engine,
       beforeFen,
@@ -121,6 +88,7 @@ export async function analyzeGame(
     const best = lines[0]
     const second = lines[1]
     if (!best) throw new Error('Stockfish returned no scored line for move ' + (index + 1) + '.')
+    const bestSan = sanForUci(chess, best.pv[0], legalMoves)
     const turn = move.color
     const bestWin = sideWinChance(best.type, best.score)
     const playedLine = lines.find(line => line.pv[0] === move.uci) ??
@@ -160,7 +128,7 @@ export async function analyzeGame(
       move,
       label,
       bestUci: best.pv[0],
-      bestSan: sanForUci(new Chess(beforeFen), best.pv[0]),
+      bestSan,
       whiteWinBefore: whiteBefore,
       whiteWinAfter: whiteAfter,
       dropPct: (bestWin - playedWin) * 100,
@@ -214,17 +182,4 @@ export function makeReview(game: GameRecord, plies: ReviewedPly[], graph: number
       keyMoments: swings,
     },
   }
-}
-
-export function coachLine(ply: ReviewedPly): string {
-  const { label, dropPct } = ply
-  if (label === 'book') return 'This move follows a known opening line.'
-  if (label === 'best' || label === 'brilliant' || label === 'great') {
-    return 'This move kept the position close to the engine’s best evaluation.'
-  }
-  if (label === 'miss') {
-    return 'There was a stronger way to take advantage of the previous mistake.'
-  }
-  const lost = Math.max(0, dropPct).toFixed(1)
-  return `Compared with the engine’s best move, this gave up about ${lost} percentage points of estimated win chance.`
 }

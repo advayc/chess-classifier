@@ -1,8 +1,7 @@
-import { copyFile, mkdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir } from 'node:fs/promises'
 
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
-import { siChessdotcom, siLichess } from 'simple-icons'
 
 const root = new URL('../', import.meta.url)
 const runtime = new URL('public/runtime/', root)
@@ -21,21 +20,19 @@ await copyFile(new URL(import.meta.resolve('@advayc/bettertile/model')), new URL
 await copyFile(new URL('packages/bettertile/LICENSE', root), new URL('chess-tile-cnn-license.txt', runtime))
 await copyFile(new URL('node_modules/stockfish/Copying.txt', root), new URL('stockfish-license.txt', runtime))
 await copyFile(new URL('node_modules/@mliebelt/pgn-parser/LICENSE', root), new URL('pgn-parser-license.txt', runtime))
+await copyFile(new URL('node_modules/@fontsource-variable/instrument-sans/LICENSE', root), new URL('instrument-sans-license.txt', runtime))
 
 await build({
   absWorkingDir: fileURLToPath(root),
   entryPoints: {
-    'position-app': 'src/main.ts',
     'position-vision': 'src/vision.worker.ts',
     'pgn-reader': 'src/pgn.worker.ts',
   },
   outdir: fileURLToPath(runtime),
   bundle: true,
+  minify: true,
   platform: 'browser',
   format: 'esm',
   define: { 'process.env.NODE_ENV': '"production"' },
   external: ['./ort-wasm-simd-threaded.mjs', './ort-wasm-simd-threaded.wasm'],
 })
-for (const mark of [siChessdotcom, siLichess]) {
-  await writeFile(new URL(`${mark.slug}.svg`, runtime), mark.svg.replace('<svg ', `<svg fill="#${mark.hex}" `))
-}

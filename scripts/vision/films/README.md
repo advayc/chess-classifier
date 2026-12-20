@@ -59,3 +59,9 @@ Choose image IDs, the board squares to highlight, questions and playback rate in
 - `graphics.py` draws the clocks, board overlays, close-ups and end card.
 - `score.py` synthesizes the music and wooden taps. The cue sheet in each film’s `timeline.json` lists seconds, sound and stereo pan. The separate 48 kHz music and cue WAV files can be mixed again independently.
 - The 24-second comparison exports a 1920 × 1080 MP4, a poster and a six-second README loop. The 20-second vertical film exports a 1080 × 1920 MP4 and poster. Both films run at 30 fps.
+
+## Landing-page comparison
+
+The landing page uses the separate `three-reader-comparison.mp4` edit with Fenshot 0.1.6, BetterTile 0.2 and BetterTile 0.4. The four inputs are the Chess.com Italian Game fixture, Minimal Warmth case 10, Chessboart small JPEG 3, and XKCD dim case 1. They come from the historical 155-board benchmark. The readings are drawn over matched crops of the benchmark images, and timings from the separate Apple M3 runs play at one-fifth speed. The scorecard counts correctly read boards, including orientation.
+
+`npm run build:previews` generates the inline comparison and the complete scan from that film. The complete scan uses the first case's BetterTile 0.4 board and ends by rendering the decoded placement. The separate Position workspace loop still uses the original portrait film.

@@ -10,7 +10,8 @@ export function useVideoLoop(asset: Film | 'scan-small') {
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
   const [nearby, setNearby] = useState(false)
-  const source = `/landing/${asset}.mp4`
+  const filename = asset === 'comparison' ? 'three-reader-comparison' : asset === 'scan' ? 'complete-scan' : asset
+  const source = `/landing/${filename}.mp4`
 
   function play(player: HTMLVideoElement) {
     if (player.getAttribute('src') !== source) player.src = source
@@ -81,7 +82,7 @@ export function useVideoLoop(asset: Film | 'scan-small') {
 
   return {
     film: asset === 'scan-small' ? 'scan' : asset,
-    poster: nearby ? `/landing/${asset}.webp` : null,
+    poster: nearby ? `/landing/${filename}.webp` : null,
     video, playing, failed, toggle,
     onPlay: () => setPlaying(true),
     onPause: () => setPlaying(false),
@@ -95,7 +96,7 @@ export function LoopMedia({ loop, describedBy }: { loop: Loop; describedBy?: str
   const comparison = loop.film === 'comparison'
   return (
     <>
-      {loop.poster && <img src={loop.poster} alt="" width={comparison ? 1140 : 560} height="560" />}
+      {loop.poster && <img src={loop.poster} alt="" width={comparison ? 1280 : 560} height={comparison ? 720 : 560} />}
       <video ref={loop.video} playsInline loop muted hidden={loop.failed} preload="none" aria-describedby={describedBy}
         aria-label={comparison ? 'BetterTile scan time comparison' : 'BetterTile board scan'}
         onPlay={loop.onPlay} onPause={loop.onPause} onError={loop.onError} />

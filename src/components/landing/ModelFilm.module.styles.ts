@@ -15,7 +15,7 @@ export default [
 
     '.film': { margin: 0, color: token('ink') },
 
-    '.clocks, .title': {
+    '.title': {
       marginBottom: '1.3cqw',
       fontSize: 'clamp(1rem, 1.7cqw, 1.25rem)',
       fontWeight: 560,
@@ -23,26 +23,15 @@ export default [
       letterSpacing: '-.035em',
     },
 
-    '.clocks': { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'calc(100% / 57)' },
-
-    '.clocks > div, .controls': { ...row, gap: '.8rem' },
-
-    '.clocks span': { color: 'var(--muted)', font: '500 .85em/1 var(--mono, monospace)', letterSpacing: '-.05em' },
-
-    '.clocks div:last-child span': { color: 'var(--blue)' },
-
     '.stage': { position: 'relative', overflow: 'hidden', background: 'var(--surface, #fff)', aspectRatio: 1 },
 
-    '.film[data-film=comparison] .stage': {
-      aspectRatio: '57 / 28',
-      // The preview keeps a 20px gap between its two 560px boards.
-      maskImage:
-        'linear-gradient(to right,\n    #000 calc(100% * 28 / 57), transparent 0,\n    transparent calc(100% * 29 / 57), #000 0)',
-    },
+    '.film[data-film=comparison] .stage': { aspectRatio: '16 / 9' },
 
     '.stage img, .stage video': { position: 'absolute', display: 'block', inset: 0, ...fill },
 
     '.controls': {
+      ...row,
+      gap: '.8rem',
       justifyContent: 'space-between',
       minHeight: 'max(3rem, 4.8cqw)',
       fontSize: 'clamp(.9rem, 1.36cqw, 1rem)',
@@ -77,8 +66,7 @@ export default [
 
   container('(max-width: 45rem)', {
     '.films': { gridTemplateColumns: '100%', gap: '2.25rem', maxWidth: '32rem', marginInline: 'auto' },
-    '.clocks, .title': { marginBottom: '.875rem' },
-    '.clocks > div': { alignItems: 'flex-start', flexDirection: 'column', gap: '.35rem' },
+    '.title': { marginBottom: '.875rem' },
     '.film figcaption': { fontSize: '.975rem' },
   }),
 

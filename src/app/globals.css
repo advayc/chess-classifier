@@ -82,6 +82,7 @@ a { color: var(--accent-dark); text-underline-offset: .2em; }
   line-height: 1.1;
   letter-spacing: -.035em;
 }
+.page-title a { color: inherit; text-decoration: none; }
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(19rem, 22rem);

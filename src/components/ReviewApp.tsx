@@ -12,6 +12,7 @@ import type { EngineInfo, GameRecord, OpeningSample } from '../types'
 import { analyzeGame, coachLine, evaluateOnce, makeReview, type GameReview, type ReviewedPly } from '../review/analyze-game'
 import { CLASS_LABEL, CLASS_ORDER, classifyMove, type MoveClass } from '../review/classify'
 import { userOutcome } from '../review/history-performance'
+import { operaGame } from '../review/opera-game'
 import { sideWinChance } from '../review/win-prob'
 import { ClassIcon } from '../review/class-icons'
 import {
@@ -199,6 +200,11 @@ export function ReviewApp() {
   const [searchError, setSearchError] = useState<{ fen: string; message: string } | null>(null)
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('example') === 'opera') {
+      setSource('pgn')
+      setQuery(operaGame)
+      return
+    }
     const username = savedUsernames().chesscom
     if (username) setQuery(current => current || username)
   }, [])

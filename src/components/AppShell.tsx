@@ -3,8 +3,9 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { icon } from '../icons'
-import { clipboardImage, SCREENSHOT_EVENT } from '../screenshot'
+import { clipboardImage, EXAMPLE_SCREENSHOT, SCREENSHOT_EVENT } from '../screenshot'
 import { ReviewApp } from './ReviewApp'
+import { usePendingScreenshot } from './ScreenshotHandoff'
 
 type Theme = 'light' | 'dark'
 type Mode = 'review' | 'position'
@@ -39,21 +40,52 @@ function sendScreenshot(frame: HTMLIFrameElement, image: File): boolean {
 
 function PositionFrame({ theme, active }: { theme: Theme; active: boolean }) {
   const frameRef = useRef<HTMLIFrameElement>(null)
-  const pendingScreenshot = useRef<File | null>(null)
+  const pendingScreenshot = usePendingScreenshot()
+  const userImage = useRef(false)
   const [page, setPage] = useState<HTMLElement | null>(null)
+  const [exampleFailed, setExampleFailed] = useState(false)
 
   useEffect(() => {
     const frame = frameRef.current
     if (!frame) return
     const connect = () => {
+      if (frame.contentDocument?.readyState !== 'complete') return
       setPage(frame.contentDocument?.querySelector<HTMLElement>('main') ?? null)
       const image = pendingScreenshot.current
-      if (image && sendScreenshot(frame, image)) pendingScreenshot.current = null
+      if (image && sendScreenshot(frame, image)) {
+        pendingScreenshot.current = null
+        userImage.current = true
+      }
     }
     frame.addEventListener('load', connect)
     connect()
     return () => frame.removeEventListener('load', connect)
-  }, [])
+  }, [pendingScreenshot])
+
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!frame || !page || userImage.current || new URLSearchParams(window.location.search).get('example') !== 'bishop') return
+
+    // Never replace a user's edit, upload or paste if the example loads late.
+    const controller = new AbortController()
+    const { signal } = controller
+    const cancel = () => controller.abort()
+    for (const event of ['click', 'input', 'change', 'drop', 'paste', 'keydown']) {
+      page.ownerDocument.addEventListener(event, cancel, { signal, capture: true })
+    }
+    window.addEventListener('paste', cancel, { signal })
+    fetch(EXAMPLE_SCREENSHOT, { signal })
+      .then(response => {
+        if (!response.ok) throw new Error('Example unavailable')
+        return response.blob()
+      })
+      .then(blob => {
+        if (!signal.aborted) setExampleFailed(!sendScreenshot(frame, new File([blob], 'bishop.jpg', { type: 'image/jpeg' })))
+      })
+      .catch(() => { if (!signal.aborted) setExampleFailed(true) })
+      .finally(cancel)
+    return cancel
+  }, [page])
 
   useEffect(() => {
     const frame = frameRef.current
@@ -62,11 +94,12 @@ function PositionFrame({ theme, active }: { theme: Theme; active: boolean }) {
       const image = clipboardImage(event.clipboardData)
       if (!image) return
       event.preventDefault()
+      userImage.current = true
       pendingScreenshot.current = sendScreenshot(frame, image) ? null : image
     }
     window.addEventListener('paste', paste)
     return () => window.removeEventListener('paste', paste)
-  }, [active])
+  }, [active, pendingScreenshot])
 
   useEffect(() => {
     if (page) page.ownerDocument.documentElement.dataset.theme = theme
@@ -87,7 +120,12 @@ function PositionFrame({ theme, active }: { theme: Theme; active: boolean }) {
     return () => observer.disconnect()
   }, [page])
 
-  return <iframe ref={frameRef} className="position-frame" title="Position analysis" src={POSITION_SRC} />
+  return (
+    <>
+      {exampleFailed && <p role="status">The example couldn’t load. You can still choose a screenshot below.</p>}
+      <iframe ref={frameRef} className="position-frame" title="Position analysis" src={POSITION_SRC} />
+    </>
+  )
 }
 
 export function AppShell() {
@@ -104,7 +142,7 @@ export function AppShell() {
 
   useEffect(() => {
     router.prefetch('/position')
-    router.prefetch('/')
+    router.prefetch('/review')
     router.prefetch('/how-it-works')
   }, [router])
 
@@ -125,7 +163,7 @@ export function AppShell() {
     intent.current = next
     setOverride(next)
     document.title = TITLES[next]
-    const href = next === 'position' ? '/position' : '/'
+    const href = next === 'position' ? '/position' : '/review'
     if (pathname !== href) startTransition(() => router.push(href, { scroll: false }))
     if (focus) (next === 'review' ? reviewTab : positionTab).current?.focus()
   }
@@ -140,7 +178,7 @@ export function AppShell() {
     <div className="page app-shell">
       <header className="page-heading">
         <div className="brand-row">
-          <h1 className="page-title">Chess Engine</h1>
+          <h1 className="page-title"><a href="/">Chess Engine</a></h1>
           <a className="how-nav" href="/how-it-works">How it works</a>
           <div
             className="mode-switch"

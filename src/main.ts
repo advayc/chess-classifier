@@ -25,7 +25,7 @@ import { icon } from './icons'
 import { outcomeBar } from './outcomes'
 import { checkPgnSource, parsePgn } from './pgn-client'
 import { connectSourceTabs } from './source-tabs'
-import { clipboardImage, SCREENSHOT_EVENT, type ScanResult, type VisionRequest, type VisionResponse } from './screenshot'
+import { clipboardImage, screenshotError, SCREENSHOT_EVENT, type ScanResult, type VisionRequest, type VisionResponse } from './screenshot'
 import {
   CASTLING, canCastle, fromFen, fromFenInput, fromPlacement,
   indexOfSquare, lineNotation, pieceName, replayLine, squareAt, validatePosition,
@@ -1262,13 +1262,9 @@ function scan(crop?: CropRect) {
 function acceptScreenshot(file?: File | null) {
   if (!file || state.pgnLoading) return
   selectSource('tab-screenshot')
-  if (!/^image\/(png|jpeg|webp|bmp|gif|x-ms-bmp)$/.test(file.type) &&
-      !(file.type === '' && /\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name))) {
-    showMessage($('scan-error'), 'Choose a PNG, JPEG, WebP, BMP, or GIF screenshot.')
-    return
-  }
-  if (file.size > 35 * 1024 * 1024) {
-    showMessage($('scan-error'), 'This image is larger than 35 MB. Crop it or export a smaller screenshot.')
+  const error = screenshotError(file)
+  if (error) {
+    showMessage($('scan-error'), error)
     return
   }
   markSource(file)

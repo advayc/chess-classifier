@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
+import { ScreenshotHandoff } from '../components/ScreenshotHandoff'
 import '@fontsource-variable/instrument-sans/wght.css'
 import './globals.css'
-import { RouteShell } from '../components/RouteShell'
 
 export const viewport: Viewport = {
   themeColor: [
@@ -11,9 +11,9 @@ export const viewport: Viewport = {
   colorScheme: 'dark light',
 }
 
-const title = 'Chess Engine · Game review'
+const title = 'Chess Engine · Game review and position analysis'
 const description =
-  'Review chess games without a daily limit and find the best move in any position. Near-instant (<1s) move classification, then Stockfish surfaces the next best lines. Import from Chess.com or Lichess, or drop in a screenshot, FEN, or PGN — all in the browser.'
+  'Review Chess.com, Lichess and PGN games with Stockfish 19, or turn a board screenshot into a position with BetterTile. Free analysis in your browser.'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://chess.advay.ca'),
@@ -40,7 +40,6 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'Advay Chandorkar' }],
   creator: 'Advay Chandorkar',
-  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     siteName: 'Chess Engine',
@@ -84,7 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body><RouteShell>{children}</RouteShell></body>
+      <body><ScreenshotHandoff>{children}</ScreenshotHandoff></body>
     </html>
   )
 }

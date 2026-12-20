@@ -5,6 +5,7 @@ import katex from 'katex'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { icon } from '../../icons'
+import { modelReport, modelSource } from '../../project-links'
 import styles from './HowItWorks.module.css'
 
 function Math({ tex, block = false }: { tex: string; block?: boolean }) {
@@ -256,9 +257,9 @@ export function HowItWorks() {
           <p className="how-links">
             <a href="/docs/bettertile-report.pdf">BetterTile technical report (PDF)</a>
             {' · '}
-            <a href="https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4">Benchmark results</a>
+            <a href={modelReport}>Benchmark results</a>
             {' · '}
-            <a href="https://github.com/advayc/chess-classifier/tree/main/packages/bettertile">Model and training code</a>
+            <a href={modelSource}>Model and training code</a>
           </p>
         </section>
       </article>

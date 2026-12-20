@@ -12,6 +12,13 @@ const title = 'BetterTile · Game review and position analysis'
 const description =
   'Review Chess.com, Lichess and PGN games with Stockfish 19, or turn a board screenshot into a position with BetterTile. Free analysis in your browser.'
 
+const socialImage = {
+  url: '/bettertile-social-72d4134.png',
+  width: 1200,
+  height: 630,
+  alt: 'BetterTile — game review and position analysis',
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://chess.advay.ca'),
   title: {
@@ -44,21 +51,13 @@ export const metadata: Metadata = {
     title,
     description,
     locale: 'en_US',
-    images: [
-      {
-        url: '/og.png',
-        width: 1200,
-        height: 630,
-        alt: 'BetterTile — game review and position analysis',
-        type: 'image/png',
-      },
-    ],
+    images: [{ ...socialImage, type: 'image/png' }],
   },
   twitter: {
     card: 'summary_large_image',
     title,
     description,
-    images: ['/og.png'],
+    images: [socialImage],
   },
   icons: {
     icon: [

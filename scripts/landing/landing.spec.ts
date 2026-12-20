@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { Chess } from 'chess.js'
-import report from '../../docs/vision/v4/measurements.json' with { type: 'json' }
+import example from '../../src/components/landing/scan-example.json' with { type: 'json' }
 import { EXAMPLE_SCREENSHOT } from '../../src/screenshot'
 
 test('the landing page stays lightweight through navigation, replay and comparison', async ({ page, isMobile }) => {
@@ -34,14 +34,14 @@ test('the landing page stays lightweight through navigation, replay and comparis
   await page.getByRole('button', { name: 'Qb8+' }).press('ArrowRight')
   await expect(page.getByRole('button', { name: 'Nxb8' })).toHaveAttribute('aria-pressed', 'true')
 
-  const square = page.getByRole('radio', { name: 'c3, White bishop' })
+  const square = page.getByRole('radio', { name: 'c4, White bishop' })
   await expect(square).toBeChecked()
   await square.press('ArrowRight')
-  await expect(page.getByRole('radio', { name: 'd3, Empty square' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'd4, Empty square' })).toBeChecked()
   await page.getByRole('button', { name: 'Position', exact: true }).click()
   await square.click()
   await expect(page.locator('#bettertile mark')).toHaveText('B')
-  await expect(page.getByRole('heading', { name: 'White bishop on c3' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'White bishop on c4' })).toBeVisible()
   await page.getByText('How accurate is BetterTile?').click()
   await expect(page.getByRole('link', { name: 'Read the results and limitations' })).toBeVisible()
   expect(heavy).toEqual([])
@@ -88,7 +88,7 @@ test('the complete example PGN opens in review, ready to analyze', async ({ page
   expect(game.isCheckmate()).toBe(true)
 })
 
-test('scan the example with the actual worker and match the model report', async ({ page }) => {
+test('scan the example with the actual worker and match the opening position', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'scan this example' }).click()
   await expect(page).toHaveURL('/position?example=bishop')
@@ -100,7 +100,7 @@ async function checkScan(page: Page) {
   await expect(board.locator('#board-heading')).toHaveText('Review position', { timeout: 20000 })
   const read = await board.locator('#chessboard .square').evaluateAll(squares =>
     squares.map(square => square.getAttribute('data-piece') || '1').join(''))
-  const expected = report.example.expected.placement.replaceAll('/', '').replace(/[1-8]/g, n => '1'.repeat(Number(n)))
+  const expected = example.placement.replaceAll('/', '').replace(/[1-8]/g, n => '1'.repeat(Number(n)))
   expect(read).toBe(expected)
 }
 

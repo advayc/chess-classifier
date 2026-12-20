@@ -1,11 +1,11 @@
-import { example } from '../../../docs/vision/v4/measurements.json'
+import example from './scan-example.json'
 import { pieceSource } from '../../board-preferences'
 import { fromPlacement, indexOfSquare, pieceName, squareAt } from '../../position'
 import { ScanComparison } from './ScanComparison'
 
 export function BetterTile() {
-  // Keep the report, chess.js and the theme catalog out of the browser bundle.
-  const { placement, corners } = example.rgbShadow
+  // Keep chess.js and the theme catalog out of the browser bundle.
+  const { placement, size } = example
   const symbols = Array.from(placement, (symbol, index) =>
     symbol === '/' ? [] : Array<number>(Number(symbol) || 1).fill(index),
   ).flat()
@@ -20,11 +20,9 @@ export function BetterTile() {
     <ScanComparison
       squares={squares}
       placement={placement}
-      initial={indexOfSquare('c3')}
+      initial={indexOfSquare('c4')}
       bounds={{
-        x: corners.x0, y: corners.y0,
-        width: corners.x1 - corners.x0, height: corners.y1 - corners.y0,
-        imageWidth: example.sourceWidth, imageHeight: example.sourceHeight,
+        x: 0, y: 0, width: size, height: size, imageWidth: size, imageHeight: size,
       }}
     />
   )

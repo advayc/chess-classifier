@@ -29,7 +29,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL Next.js prints. The home page lets you replay the Opera Game, inspect a recorded BetterTile scan or drop, paste or choose a screenshot to scan locally. For direct access, use `/review` or `/position`. The examples at `/review?example=opera` and `/position?example=bishop` open the full tools with the game score and the example from the model report.
+Open the URL Next.js prints. The home page lets you replay the Opera Game, inspect an example BetterTile scan or drop, paste or choose a screenshot to scan locally. For direct access, use `/review` or `/position`. The examples at `/review?example=opera` and `/position?example=bishop` open the full tools with the game score and a classic-board Italian Game example.
 
 Use `npm run build` and `npm start` for a production build. To check the landing page and both tools against that build, install browsers once with `npx playwright install --only-shell chromium webkit` and run `npm run test:landing`. The tests serve the build on port 3217.
 

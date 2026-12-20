@@ -4,6 +4,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { EXAMPLE_SCREENSHOT } from '../../screenshot'
 import { Arrow } from './Marks'
 import styles from './ScanComparison.module.css'
+import example from './scan-example.json'
 
 type Bounds = { x: number, y: number, width: number, height: number, imageWidth: number, imageHeight: number }
 type Square = { name: string, label: string, src: string, symbol: number }
@@ -50,9 +51,6 @@ function TileRead({ square, bounds, index }: { square: Square, bounds: Bounds, i
 }
 
 function note(square: Square, symbol: string) {
-  if (square.name === 'c3') {
-    return 'BetterTile 0.3 saw a black bishop under the arrow. Version 0.4 read every square on this board correctly.'
-  }
   if (!square.src) {
     return symbol === '1'
       ? `The 1 below marks a single empty square on ${square.name}.`
@@ -93,6 +91,7 @@ export function ScanComparison({ squares, placement, initial, bounds }: Props) {
           {squares.map(({ name, label, src }, index) => (
             <button type="button" key={name} role="radio" aria-label={`${name}, ${label}`}
               tabIndex={index === selected ? 0 : -1} aria-checked={index === selected}
+              style={position ? { backgroundColor: (index + Math.floor(index / 8)) % 2 ? example.dark : example.light } : undefined}
               data-dark={(index + Math.floor(index / 8)) % 2 === 1}
               onKeyDown={navigate} onClick={() => setSelected(index)}>
               {position && <>

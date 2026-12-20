@@ -153,6 +153,27 @@ test('a delayed screenshot example yields to manual input', async ({ page }) => 
   await expect(page.locator('#scan-error')).toHaveText('')
 })
 
+test('the inline theme initializer runs before hydration and tolerates blocked storage', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.route('**/*', route => route.request().resourceType() === 'script' ? route.abort() : route.continue())
+  await page.addInitScript(() => {
+    if (location.pathname === '/licenses') {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError') } })
+    } else {
+      localStorage.setItem('quiet-square-theme', 'dark')
+    }
+  })
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.evaluate(() => localStorage.setItem('bettertile-theme', 'light'))
+  await page.goto('/position')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.goto('/licenses')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  expect(errors).toEqual([])
+})
+
 test('light and dark mode work across BetterTile, both workspaces and the model report', async ({ page }) => {
   const themeColor = page.locator('head meta[name="theme-color"]')
   await page.goto('/')

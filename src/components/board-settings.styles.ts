@@ -1,0 +1,132 @@
+import { rules } from '../styles/sheet'
+import { divider, fill, overlay, spacedRow, token } from '../styles/shared'
+
+export default [
+  rules({
+    '.board-settings': { position: 'relative' },
+    '.board-settings > summary': { listStyle: 'none' },
+    '.board-settings > summary::-webkit-details-marker': { display: 'none' },
+    '.board-settings[open] > summary': { color: token('accent'), background: token('accent-mist') },
+    '.board-settings-panel': {
+      position: 'absolute',
+      zIndex: 20,
+      top: 'calc(100% + .4rem)',
+      right: 0,
+      width: 'min(24rem, 100vw - 2rem)',
+      maxHeight: 'min(70dvh, 38rem)',
+      overflow: 'auto',
+      overscrollBehavior: 'contain',
+      background: token('paper'),
+      color: token('ink'),
+      padding: '1.125rem',
+      border: divider,
+      borderRadius: '6px',
+      boxShadow: '0 12px 35px #1015301c',
+    },
+    '.board-settings-panel h3': { margin: 0, fontSize: '1.125rem', fontWeight: 610 },
+    '.board-settings-panel p': {
+      margin: '1rem 0 .5rem',
+      color: token('secondary'),
+      fontWeight: 610,
+      fontSize: '.875rem',
+    },
+    '.theme-grid': { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '.35rem' },
+    '.theme-choice': {
+      minWidth: 0,
+      padding: '.25rem',
+      border: '1px solid transparent',
+      borderRadius: '3px',
+      background: 'transparent',
+      fontSize: '.75rem',
+    },
+    '.theme-choice:hover, .theme-more:hover': { background: token('page') },
+    '.theme-choice[aria-pressed="true"]': {
+      borderColor: token('accent'),
+      color: token('accent'),
+      background: token('accent-mist'),
+    },
+    '.theme-more': {
+      width: '100%',
+      marginTop: '.5rem',
+      padding: '.6rem',
+      border: divider,
+      borderRadius: '3px',
+      background: 'transparent',
+      fontSize: '.85rem',
+      fontWeight: 550,
+    },
+    '.theme-preview': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      gridTemplateRows: 'repeat(2, minmax(0, 1fr))',
+      aspectRatio: 1,
+      marginBottom: '.3rem',
+      borderRadius: '2px',
+      background: 'var(--page) 0 0 / 400% 400% no-repeat',
+    },
+    '.theme-preview img': { ...fill, objectFit: 'contain' },
+    '.theme-preview img + img': { gridColumn: 2, gridRow: 2 },
+    '.theme-choice > span:last-child': {
+      display: 'block',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    },
+    '.board-options': { marginTop: '1rem', paddingTop: '.4rem', borderTop: divider },
+    '.board-options label': { ...spacedRow, paddingBlock: '.5rem', fontSize: '.9rem', cursor: 'pointer' },
+    '.board-options input': { width: '1.1rem', height: '1.1rem' },
+    '.board-coordinate': {
+      position: 'absolute',
+      zIndex: 2,
+      pointerEvents: 'none',
+      fontSize: 'clamp(.6rem, 1.5vw, .9rem)',
+      fontWeight: 650,
+      lineHeight: 1,
+    },
+    '.light .board-coordinate': { color: token('dark-square') },
+    '.dark .board-coordinate': { color: token('light-square') },
+    '.rank-coordinate': { top: '.2rem', left: '.25rem' },
+    '.file-coordinate': { bottom: '.15rem', right: '.25rem' },
+
+    '.board-frame .board-surface': { isolation: 'isolate' },
+    '.board-frame .square.light': { '--square-tint': token('light-square') },
+    '.board-frame .square.dark': { '--square-tint': token('dark-square') },
+    // Chess.com board images: the picture draws the squares; highlights sit on top.
+    '.board-frame.image-board .chessboard': {
+      background: 'var(--dark-square) var(--board-image) center / 100% 100% no-repeat',
+    },
+    '.board-frame.image-board .square, .board-frame.image-board .square.light, .board-frame.image-board .square.dark':
+      { background: 'transparent' },
+    '.board-frame.image-board .square.last-move': {
+      '--move-tint': 'rgb(255 255 51 / .45)',
+      background: 'var(--move-tint)',
+    },
+    '.board-frame .square.last-move.classified-move': {
+      '--move-tint': 'color-mix(in srgb, var(--classification-color) 50%, transparent)',
+    },
+    '.board-frame:not(.image-board) .square.last-move.classified-move': {
+      background: 'linear-gradient(var(--move-tint), var(--move-tint)), var(--square-tint)',
+    },
+    // A tall sprite must fit the square without sizing its implicit grid row.
+    '.board-frame .square img': { ...overlay, zIndex: 2, ...fill, objectFit: 'contain' },
+    '.board-frame .board-coordinate': { zIndex: 3 },
+    '.board-move-class': {
+      '--badge-inset': 'clamp(.5rem, 2.5%, 1.35rem)',
+      position: 'absolute',
+      zIndex: 4,
+      inset:
+        'clamp(var(--badge-inset), var(--badge-y), calc(100% - var(--badge-inset))) auto auto\n    clamp(var(--badge-inset), var(--badge-x), calc(100% - var(--badge-inset)))',
+      width: 'clamp(.95rem, 4.8%, 2.5rem)',
+      transform: 'translate(-50%, -50%)',
+      filter: 'drop-shadow(0 1px 2px #2d211660)',
+      pointerEvents: 'none',
+    },
+    '.board-move-class .class-icon': {
+      display: 'block',
+      width: '100%',
+      height: 'auto',
+      filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / .35))',
+    },
+    '.board-frame .review-arrow': { zIndex: 1, fill: '#9cc542', opacity: '.8' },
+  }),
+]

@@ -1,11 +1,21 @@
 import { copyFile, mkdir } from 'node:fs/promises'
-
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import './styles'
 
 const root = new URL('../', import.meta.url)
 const runtime = new URL('public/runtime/', root)
 await mkdir(runtime, { recursive: true })
+
+// The published command runs directly under Node, without a TypeScript loader.
+await build({
+  absWorkingDir: fileURLToPath(root),
+  entryPoints: ['bin/chess-engine.ts'],
+  outfile: 'bin/chess-engine.mjs',
+  platform: 'node',
+  format: 'esm',
+  target: 'node20',
+})
 
 const assets: Record<string, string[]> = {
   'stockfish/bin': [

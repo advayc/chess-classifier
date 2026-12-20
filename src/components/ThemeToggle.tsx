@@ -1,6 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
+import { pageColor, themeKey } from '../styles/theme'
 
 function subscribe(update: () => void) {
   const observer = new MutationObserver(update)
@@ -18,10 +19,10 @@ export function ThemeToggle() {
   const label = `Switch to ${next} mode`
   return (
     <>
-      <meta name="theme-color" content={dark ? '#101319' : '#f7f8fa'} />
+      <meta name="theme-color" content={dark ? pageColor.dark : pageColor.light} />
       <button type="button" className="theme-toggle" title={label} aria-label={label} onClick={() => {
         document.documentElement.dataset.theme = next
-        try { localStorage.setItem('bettertile-theme', next) } catch { /* Private browsing */ }
+        try { localStorage.setItem(themeKey, next) } catch { /* Private browsing */ }
       }}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
           {dark ? (

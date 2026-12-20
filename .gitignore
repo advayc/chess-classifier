@@ -2,6 +2,10 @@ node_modules/
 .next/
 out/
 dist/
+bin/chess-engine.mjs
+# Generated next to their *.styles.ts sources for Next and the board renderer.
+src/**/*.css
+src/**/*.css.d.ts
 public/runtime/
 next-env.d.ts
 *.tsbuildinfo

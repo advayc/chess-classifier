@@ -62,6 +62,6 @@ Choose image IDs, the board squares to highlight, questions and playback rate in
 
 ## Landing-page comparison
 
-The landing page uses the separate `three-reader-comparison.mp4` edit with Fenshot 0.1.6, BetterTile 0.2 and BetterTile 0.4. The four inputs are the Chess.com Italian Game fixture, Minimal Warmth case 10, Chessboart small JPEG 3, and XKCD dim case 1. They come from the historical 155-board benchmark. The readings are drawn over matched crops of the benchmark images, and timings from the separate Apple M3 runs play at one-fifth speed. The scorecard counts correctly read boards, including orientation.
+The landing page uses the separate `public/landing/three-reader-full.mp4` edit with Fenshot 0.1.6, BetterTile 0.2 and BetterTile 0.4. The four inputs are the Chess.com Italian Game fixture, Minimal Warmth case 10, Chessboart small JPEG 3, and XKCD dim case 1. They come from the historical 155-board benchmark. The readings are drawn over matched crops of the benchmark images, and timings from the separate Apple M3 runs play at one-fifth speed. The scorecard counts correctly read boards, including orientation.
 
 `npm run build:previews` generates the inline comparison and the complete scan from that film. The complete scan uses the first case's BetterTile 0.4 board and ends by rendering the decoded placement. The separate Position workspace loop still uses the original portrait film.

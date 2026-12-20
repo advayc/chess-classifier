@@ -15,7 +15,7 @@ function Preview({ film }: { film: Film }) {
       </div>
       <div className={styles.controls}>
         {loop.failed ? <span>Preview unavailable</span> : <LoopButton loop={loop} />}
-        <a href={comparison ? '/runtime/bettertile-three-reader-comparison.mp4' : '/landing/complete-scan.mp4'} target="_blank" rel="noopener">
+        <a href={comparison ? '/landing/three-reader-full.mp4' : '/landing/complete-scan.mp4'} target="_blank" rel="noopener">
           Full {film} <Arrow diagonal />
         </a>
       </div>

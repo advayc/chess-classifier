@@ -13,9 +13,6 @@ for (const film of ['comparison', 'scan'] satisfies Film[]) {
   await copyFile(new URL(`docs/vision/films/${film}.mp4`, root), new URL(`bettertile-${film}.mp4`, runtime))
 }
 
-await copyFile(new URL('docs/vision/films/three-reader-comparison.mp4', root),
-  new URL('bettertile-three-reader-comparison.mp4', runtime))
-
 // Only regenerate the checked-in previews after the original films change.
 // Run `npm run build:previews` with FFmpeg and libx264.
 if (process.argv.includes('--previews')) {
@@ -26,7 +23,8 @@ if (process.argv.includes('--previews')) {
   async function preview(film: 'three-reader-comparison' | 'scan-small', start: number, duration: number, filter: string) {
     const source = film === 'scan-small' ? 'scan' : film
     const clip = fileURLToPath(new URL(`${film}.mp4`, output))
-    const original = fileURLToPath(new URL(`docs/vision/films/${source}.mp4`, root))
+    const original = fileURLToPath(new URL(source === 'three-reader-comparison'
+      ? 'public/landing/three-reader-full.mp4' : `docs/vision/films/${source}.mp4`, root))
     const args = ['-loglevel', 'error', '-y']
     execFileSync('ffmpeg', [...args, '-ss', String(start), '-i', original, '-t', String(duration), '-an',
       '-filter_complex', filter, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'slow',
@@ -58,7 +56,7 @@ if (process.argv.includes('--previews')) {
   }))
   const rebuilt = await sharp(board).composite(pieces.filter(piece => piece !== null)).png().toBuffer()
   const solo = fileURLToPath(new URL('complete-scan.mp4', output))
-  const comparison = fileURLToPath(new URL('docs/vision/films/three-reader-comparison.mp4', root))
+  const comparison = fileURLToPath(new URL('public/landing/three-reader-full.mp4', root))
   const crop = 'crop=480:480:1350:388,scale=560:560:flags=lanczos,setsar=1'
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', comparison, '-f', 'png_pipe', '-framerate', '30', '-i', 'pipe:0',
     '-filter_complex', [

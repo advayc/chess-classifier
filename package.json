@@ -3,39 +3,44 @@
   "version": "0.1.1",
   "type": "module",
   "scripts": {
-    "prepare-assets": "tsx scripts/prepare-assets.ts && node scripts/landing/prepare.mjs",
+    "styles": "tsx scripts/styles.ts",
+    "prepare": "npm run styles",
+    "prepare-assets": "tsx scripts/prepare-assets.ts && tsx scripts/landing/prepare.ts",
     "predev": "npm run prepare-assets",
-    "dev": "next dev",
-    "typecheck": "tsc --noEmit",
-    "prebuild": "npm run prepare-assets && npm run typecheck",
+    "dev": "tsx scripts/dev.ts",
+    "typecheck": "npm run styles && tsc --noEmit",
+    "prebuild": "npm run prepare-assets && tsc --noEmit",
     "build": "next build",
     "start": "next start",
     "prepack": "npm run build",
     "benchmark:vision": "tsx scripts/vision/benchmark.mjs",
     "compare:vision": "node scripts/vision/compare.mjs",
-    "build:how-it-works": "node scripts/how-it-works/build.mjs --light && node scripts/how-it-works/build.mjs",
+    "build:previews": "tsx scripts/landing/prepare.ts --previews",
+    "build:how-it-works": "tsx scripts/how-it-works/build.ts --light && tsx scripts/how-it-works/build.ts",
+    "pretest:vision": "npm run styles",
     "test:vision": "tsx --test scripts/vision/*.test.mjs scripts/vision/evaluation/*.test.mjs scripts/vision/transfer/*.test.mjs",
     "test:landing": "playwright test"
   },
   "dependencies": {
-    "@advayc/bettertile": "0.4.0",
     "@fontsource-variable/instrument-sans": "5.3.0",
-    "@mliebelt/pgn-parser": "1.4.19",
     "chess.js": "1.4.0",
     "katex": "^0.19.1",
     "next": "^16.4.6",
-    "onnxruntime-web": "1.27.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "stockfish": "19.0.1"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@advayc/bettertile": "0.4.0",
+    "@mliebelt/pgn-parser": "1.4.19",
     "@playwright/test": "1.66.1",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "csstype": "3.2.4",
     "esbuild": "0.28.2",
+    "onnxruntime-web": "1.27.0",
     "sharp": "0.35.5",
+    "stockfish": "19.0.1",
     "tsx": "^4.23.15",
     "typescript": "5.9"
   },
@@ -44,10 +49,10 @@
   ],
   "description": "BetterTile — local chess screenshot recognition, game review and position analysis with Stockfish",
   "bin": {
-    "chess-engine": "bin/chess-engine.cjs"
+    "chess-engine": "bin/chess-engine.mjs"
   },
   "files": [
-    "bin",
+    "bin/chess-engine.mjs",
     "public",
     ".next",
     "next.config.ts",

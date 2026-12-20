@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { ScreenshotHandoff } from '../components/ScreenshotHandoff'
+import { themeKey } from '../styles/theme'
 import '@fontsource-variable/instrument-sans/wght.css'
 import './globals.css'
 
@@ -69,15 +70,25 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
 }
 
+// Runs inline before the first paint. Keep the function self-contained so it
+// doesn't depend on the application bundle or close over server values.
+function initializePage(key: string) {
+  try {
+    if (window.top && window.top !== window.self) window.top.location.replace(location.href)
+  } catch { /* The parent frame may block navigation. */ }
+  try {
+    const theme = localStorage.getItem(key) || localStorage.getItem('quiet-square-theme')
+    if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+  } catch { /* Keep the default theme when storage is unavailable. */ }
+}
+
+const startup = `(${initializePage.toString()})(${JSON.stringify(themeKey)})`
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `if(window.top!==window.self){try{window.top.location.replace(location.href)}catch(e){}}try{var t=localStorage.getItem('bettertile-theme')||localStorage.getItem('quiet-square-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: startup }} />
       </head>
       <body><ScreenshotHandoff>{children}</ScreenshotHandoff></body>
     </html>

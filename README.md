@@ -33,9 +33,15 @@ Open the URL Next.js prints. From the home page you can replay the Opera Game, i
 
 Use the **Review** and **Position** tabs to switch tools without losing the current game or position. The sun or moon button changes the entire site's color scheme. **Board settings** controls the piece set, board, coordinates and sounds. The browser remembers both sets of preferences.
 
-The short, silent previews play inline when visible. With reduced motion or data saving enabled, use the play button to start them. The full recordings are linked below each preview. Only when the source films change, run `node scripts/landing/prepare.mjs --previews` with FFmpeg and libx264 to regenerate the clips and posters in `public/landing`.
+The short, silent previews play inline when visible. With reduced motion or data saving enabled, use the play button to start them. The full recordings are linked below each preview. When the source films change, run `npm run build:previews` with FFmpeg and libx264 to regenerate the clips and posters in `public/landing`.
 
 Use `npm run build` and `npm start` for a production build. To check the landing page and both tools against that build, install browsers once with `npx playwright install --only-shell chromium webkit` and run `npm run test:landing`. The tests serve the build on port 3217.
+
+### Editing the app
+
+The app, CLI and website build scripts use TypeScript. Edit each component’s `*.styles.ts` file for layout and appearance. Use `*.module.styles.ts` for scoped classes. The shared palette, breakpoints and layout helpers live in [shared.ts](src/styles/shared.ts).
+
+`npm ci` generates static CSS and typed CSS Module exports alongside the sources. `npm run dev` refreshes them on edits. Run `npm run styles` to regenerate them directly, or `npm run typecheck` to regenerate and check the project. Next.js bundles the CSS, and the browser loads no styling library. The CLI also compiles ahead of time so the published `chess-engine` command runs with Node alone.
 
 ## Game review
 

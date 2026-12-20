@@ -7,7 +7,7 @@ export default defineConfig({
   outputDir: './out/landing-tests',
   use: { baseURL, reducedMotion: 'reduce' },
   webServer: {
-    command: 'npm start -- --hostname 127.0.0.1 --port 3217',
+    command: 'node bin/chess-engine.mjs --hostname 127.0.0.1 --port 3217',
     url: baseURL,
   },
   projects: [

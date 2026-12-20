@@ -4,7 +4,7 @@ import example from '../../src/components/landing/scan-example.json' with { type
 import { smoothTiles, TILE_SIZE } from '../../packages/bettertile/board.js'
 import { rgbaToGray } from '../../packages/bettertile/detect.js'
 
-export async function prepareScanExample(runtime) {
+export async function prepareScanExample(runtime: URL) {
   const { size, placement, light, dark } = example
   const cell = size / 8
   const tiles = placement.replaceAll('/', '').replace(/[1-8]/g, digit => '.'.repeat(Number(digit)))
@@ -24,7 +24,7 @@ export async function prepareScanExample(runtime) {
     const input = await sharp(fileURLToPath(asset)).resize(cell - 2 * inset, cell - 2 * inset).toBuffer()
     return { input, left: index % 8 * cell + inset, top: Math.floor(index / 8) * cell + inset }
   }))
-  const screenshot = await sharp(board).composite(pieces.filter(Boolean)).jpeg({ quality: 92 }).toBuffer()
+  const screenshot = await sharp(board).composite(pieces.filter(piece => piece !== null)).jpeg({ quality: 92 }).toBuffer()
   await sharp(screenshot).toFile(fileURLToPath(new URL('bettertile-example.jpg', runtime)))
 
   // The inspector reads a8 first, while the tile sampler starts at a1.

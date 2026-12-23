@@ -1,6 +1,12 @@
-# Third-party notices for the vision benchmarks
+# Third-party notices for BetterTile
 
-The application no longer depends on Fenshot. The benchmark and fixture scripts still use material from these projects, and the historical comparison tables in this folder were measured against Fenshot 0.1.6. Their licenses are kept here.
+The following notices cover the benchmark fixtures, photo training data and example images. The app runs BetterTile for both screenshots and photos.
+
+## Example artwork
+
+The screenshot example (`busy-89`) uses [Chessnut pieces by Alexis Luengas](https://github.com/LexLuengas/chessnut-pieces) from [Lichess](https://github.com/lichess-org/lila/blob/92da3a134970547e9664326c7e21bc873e40f9d7/COPYING.md). The renderer scales the pieces and adds highlights, a move arrow and other board annotations. [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+The diagram of the photo prediction uses the Classic pieces from [Chess.com](https://www.chess.com/), collected by [GiorgioMegrelli](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces). BetterTile is independent of Chess.com.
 
 ## Fenshot (test fixtures and historical baseline)
 

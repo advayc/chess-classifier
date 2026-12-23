@@ -62,7 +62,7 @@ test('the four photo variants run through the scanner and keep composed position
     await expect(page.locator('#detection summary')).toContainText('Corrected photo', { timeout: 20000 })
     const squares = await page.locator('#chessboard .square').evaluateAll(cells =>
       cells.map(cell => cell.getAttribute('data-piece') || '1').join(''))
-    expect(squares).toBe(expected.replaceAll('/', '').replace(/\d/g, n => '1'.repeat(Number(n))))
+    expect(squares, `Placement in the ${example} photo`).toBe(expected.replaceAll('/', '').replace(/\d/g, n => '1'.repeat(Number(n))))
     await expect(page.locator('#chessboard .unknown-square')).toHaveCount(example === 'cropped' ? 8 : 0)
     if (example === 'composed') await expect(page.locator('#edit-board')).toBeEnabled()
     if (example === 'blurred') {

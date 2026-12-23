@@ -1,6 +1,6 @@
 # BetterTile photo reader
 
-See the **[0.5.1 benchmark](v51/)** for the current model, including low-resolution, rotated, cropped and composed positions.
+The [0.5.1 benchmark](v51/) compares the current photo ensemble with the original reader on the same 88 photos. Exact placements including orientation rose from 66 to 73. The [full replay instructions](v51/#replay-in-chrome) cover blur, rotation, simulated perspective, crops and composed positions. The [screenshot regression](v51/screenshots.json) checks the separate screenshot reader on 156 app captures.
 
 ## Original 0.5 evaluation
 
@@ -16,12 +16,4 @@ The split groups duplicate placements, with 372 training, 40 validation and 88 t
 
 Both modes received the same uncropped JPEGs resized to fit 960 px, with filenames replaced by numbers. The browser caps the longest side at 1,600 px, so it did not resize these inputs again. The 256 px crops in the results are a separate replay of the same positions. The first crop replay missed 11 boards. We added an interior grid check after seeing those misses, so the final crop replay of 70 exact boards and zero misses is a development check.
 
-To reproduce 0.5, use [the original checkout](https://github.com/advayc/chess-classifier/tree/8a313bad0071d429bd5e7ed8f0d3932045be63e9) with the [photo workflow](../../../.github/workflows/photo.yml) evaluation artifact extracted to `out/evaluation`. If it expires, rerun the workflow to regenerate the images from the pinned dataset. Use the checked-in weights, set `CHROME_BIN` to Chrome and compare the output image hashes with [the archived predictions](results.json).
-
-```sh
-npm ci
-npm run prepare-assets
-node scripts/vision/photo.mjs out/evaluation
-```
-
-[Screen capture regression](screenshots.json) uses the [156-position Chrome suite](../../../scripts/vision/transfer/) with the current layout. All 156 placements matched in screen order. Five required an orientation correction.
+The [original evaluation code](https://github.com/advayc/chess-classifier/blob/8a313bad0071d429bd5e7ed8f0d3932045be63e9/scripts/vision/photo.mjs) and [workflow](https://github.com/advayc/chess-classifier/blob/8a313bad0071d429bd5e7ed8f0d3932045be63e9/.github/workflows/photo.yml) are preserved with 0.5. Its [frozen network](../../../packages/bettertile/training/photo-v5.onnx) is still needed to assemble the ensemble and reproduce the report.

@@ -2,6 +2,20 @@ import { expect, test, type Page } from '@playwright/test'
 import { Chess } from 'chess.js'
 import example from '../../src/components/landing/scan-example.json' with { type: 'json' }
 import { EXAMPLE_SCREENSHOT } from '../../src/screenshot'
+import { modelHub, photoReport, socialImagePath } from '../../src/project-links'
+
+test('existing preview and credit links resolve to the current assets', async ({ request }) => {
+  for (const [path, destination, type] of [
+    ['/og.png', socialImagePath, 'image/png'],
+    ['/landing/blurred.jpg', '/landing/blurred.webp', 'image/webp'],
+    ['/third-party-notices.txt', '/runtime/third-party-notices.txt', 'text/plain'],
+  ]) {
+    const response = await request.get(path)
+    expect(response.status()).toBe(200)
+    expect(new URL(response.url()).pathname).toBe(destination)
+    expect(response.headers()['content-type']).toContain(type)
+  }
+})
 
 test('the landing page stays lightweight through navigation, replay and comparison', async ({ page, isMobile }) => {
   const heavy: string[] = []
@@ -46,6 +60,9 @@ test('the landing page stays lightweight through navigation, replay and comparis
   await expect(page.getByRole('heading', { name: 'White bishop on c4' })).toBeVisible()
   await page.getByText('How accurate is BetterTile?').click()
   await expect(page.getByRole('link', { name: 'Read the results and limitations' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'See the benchmark' })).toHaveAttribute('href', photoReport)
+  await page.getByText('Can I use the model in my own project?').click()
+  await expect(page.getByRole('link', { name: 'reader and both ONNX models on Hugging Face' })).toHaveAttribute('href', modelHub)
   expect(heavy).toEqual([])
 
   await expect(page.getByRole('dialog')).toHaveCount(0)

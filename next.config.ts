@@ -9,7 +9,12 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   async redirects() {
-    return [{ source: '/legacy.html', destination: '/position', permanent: true }]
+    return [
+      { source: '/legacy.html', destination: '/position', permanent: true },
+      { source: '/og.png', destination: '/bettertile-social-72d4134.png', permanent: true },
+      { source: '/landing/blurred.jpg', destination: '/landing/blurred.webp', permanent: true },
+      { source: '/third-party-notices.txt', destination: '/runtime/third-party-notices.txt', permanent: true },
+    ]
   },
   async headers() {
     return [

@@ -1,7 +1,7 @@
 {
   "name": "BetterTile",
   "short_name": "BetterTile",
-  "description": "Review chess games, scan screenshots and analyze positions with Stockfish in your browser.",
+  "description": "Review chess games, scan screenshots or board photos and analyze positions with Stockfish in your browser.",
   "id": "/",
   "start_url": "/review",
   "display": "standalone",

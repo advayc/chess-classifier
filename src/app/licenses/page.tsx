@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { ArticleHeader } from '../../components/ArticleHeader'
-import { modelSource } from '../../project-links'
+import { modelHub, modelSource } from '../../project-links'
 
 export const metadata: Metadata = {
   title: 'Open-source credits',
@@ -15,9 +15,9 @@ export default function LicensesPage() {
       <h1 className="page-title">Open-source credits</h1>
       <ul className="licenses-list">
         <li><strong>Stockfish 19</strong> runs via Nathan Rugg’s Stockfish.js 19.0.1 WebAssembly port. <a href="/runtime/stockfish-license.txt">GPLv3 license</a> · <a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.1">Corresponding source and build instructions</a></li>
-        <li><strong>Fenshot</strong> (Copyright (c) 2026 SORTINO LABS S.R.L.) is no longer used by the app. Its MIT-licensed test fixtures and baseline are used in benchmarks. <a href="/third-party-notices.txt">MIT notices</a> · <a href="https://github.com/scoriiu/fenshot">Source</a></li>
-        <li><strong>Board photos</strong> for training, testing and the demo come from the <a href="https://github.com/samryan18/chess-dataset">Chess Board Dataset</a> by Samuel Ryan, Mukund Venkateswaran, Kurt Convey and Michael Deng. <a href="/third-party-notices.txt">MIT notices</a></li>
-        <li><strong>BetterTile</strong> reads each square. <a href="/runtime/chess-tile-cnn-license.txt">MIT license</a> · <a href={modelSource}>Source and training code</a></li>
+        <li><strong>Fenshot</strong> (Copyright (c) 2026 SORTINO LABS S.R.L.) is no longer used by the app. Its MIT-licensed test fixtures and baseline are used in benchmarks. <a href="/runtime/third-party-notices.txt">MIT notices</a> · <a href="https://github.com/scoriiu/fenshot">Source</a></li>
+        <li><strong>Board photos</strong> for training, testing and the demo come from the <a href="https://github.com/samryan18/chess-dataset">Chess Board Dataset</a> by Samuel Ryan, Mukund Venkateswaran, Kurt Convey and Michael Deng. <a href="/runtime/third-party-notices.txt">MIT notices</a></li>
+        <li><strong>BetterTile</strong> reads each square. <a href="/runtime/chess-tile-cnn-license.txt">Reader source license (MIT)</a> · <a href={`${modelHub}/blob/main/WEIGHTS.md`}>Model weights and training data</a> · <a href={modelSource}>Source and training code</a></li>
         <li><strong>ONNX Runtime Web</strong> by Microsoft. <a href="https://github.com/microsoft/onnxruntime/blob/main/LICENSE">MIT license</a></li>
         <li><strong>chess.js</strong> by Jeff Hlywa. <a href="https://github.com/jhlywa/chess.js/blob/master/LICENSE">BSD-2-Clause license</a></li>
         <li><strong>PGN Parser</strong> by Michael Liebelt. <a href="/runtime/pgn-parser-license.txt">Apache 2.0 license</a> · <a href="https://github.com/mliebelt/pgn-parser">Source</a></li>

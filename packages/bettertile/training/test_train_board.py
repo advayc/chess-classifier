@@ -14,7 +14,7 @@ import numpy as np
 import onnx
 import torch
 
-from train import LABELS, SIZE
+from tiles import LABELS, SIZE
 from manifest import bind_model, describe
 from train_board import BoardCNN, batches, export, read_source, run, save_checkpoint, validation_score
 

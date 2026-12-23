@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import sharp from 'sharp'
 
 const destination = process.argv[2]
@@ -13,10 +14,30 @@ const themes = [
   'celtic', 'firi', 'monarchy', 'minimal-warmth',
   'papercut', 'reillycraig', 'shahi-ivory-brown',
   'kiwen-suwi', 'xkcd',
-  // Evaluation only, never loaded by train.py.
+  // Evaluation only, excluded from both training renderers.
   'chessboart',
 ]
 const extension = { monarchy: 'webp' }
+
+// One interrupted image request should not discard an entire corpus download.
+async function download(path) {
+  const url = `https://raw.githubusercontent.com/lichess-org/lila/${revision}/${path}`
+  for (let attempt = 0; ; attempt++) {
+    let response
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(60000) })
+      if (response.ok) return Buffer.from(await response.arrayBuffer())
+      await response.body?.cancel()
+      throw new Error(`HTTP ${response.status}`)
+    } catch (error) {
+      const status = response?.status
+      const retry = !status || response.ok || status === 408 || status === 429 || status >= 500
+      if (!retry || attempt === 3) throw new Error(`Could not download ${path}`, { cause: error })
+      await delay(1000 * 2 ** attempt)
+    }
+  }
+}
+
 const jobs = []
 for (const theme of themes) {
   const directory = join(destination, 'lichess-' + theme)
@@ -25,16 +46,14 @@ for (const theme of themes) {
     for (const piece of 'KQRBNP') {
       const path = `public/piece/${theme}/${color}${piece}.${extension[theme] ?? 'svg'}`
       jobs.push(async () => {
-        const response = await fetch(`https://raw.githubusercontent.com/lichess-org/lila/${revision}/${path}`)
-        if (!response.ok) throw new Error(`${path}: ${response.status}`)
-        const svg = Buffer.from(await response.arrayBuffer())
-        const png = await sharp(svg, { density: 216 }).resize(64, 64, { fit: 'contain', background: '#0000' }).png().toBuffer()
+        const artwork = await download(path)
+        const png = await sharp(artwork, { density: 216 }).resize(64, 64, { fit: 'contain', background: '#0000' }).png().toBuffer()
           .catch(error => { throw new Error(`Could not rasterize ${path}`, { cause: error }) })
         await writeFile(join(directory, color + piece.toLowerCase() + '.png'), png)
       })
     }
   }
 }
-await Promise.all(Array.from({ length: 12 }, async () => {
+await Promise.all(Array.from({ length: 6 }, async () => {
   for (let job = jobs.pop(); job; job = jobs.pop()) await job()
 }))

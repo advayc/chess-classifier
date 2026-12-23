@@ -12,7 +12,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from train import LABELS, SIZE
+from tiles import LABELS, SIZE
 from annotations import augment, make_marks
 
 

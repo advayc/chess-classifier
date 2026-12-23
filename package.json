@@ -5,20 +5,21 @@
   "scripts": {
     "styles": "tsx scripts/styles.ts",
     "prepare": "npm run styles",
-    "prepare-assets": "tsx scripts/prepare-assets.ts && tsx scripts/landing/prepare.ts",
+    "prepare-assets": "tsx scripts/prepare-assets.ts",
     "predev": "npm run prepare-assets",
     "dev": "tsx scripts/dev.ts",
     "typecheck": "npm run styles && tsc --noEmit",
     "prebuild": "npm run prepare-assets && tsc --noEmit",
     "build": "next build",
     "start": "next start",
-    "prepack": "npm run build",
-    "benchmark:vision": "tsx scripts/vision/benchmark.mjs",
+    "prepack": "npm run build && tsx scripts/pack-cli.ts",
     "compare:vision": "node scripts/vision/compare.mjs",
+    "build:hub": "tsx scripts/vision/hub.ts",
     "build:report": "tsx scripts/vision/report.ts",
     "build:photo": "tsx scripts/landing/photo-film.ts",
-    "build:previews": "tsx scripts/landing/prepare.ts --previews",
+    "build:previews": "tsx scripts/landing/previews.ts",
     "build:how-it-works": "tsx scripts/how-it-works/build.ts --light && tsx scripts/how-it-works/build.ts",
+    "test": "npm run test:vision && tsc --noEmit",
     "pretest:vision": "npm run styles",
     "test:vision": "tsx --test scripts/vision/*.test.mjs scripts/vision/evaluation/*.test.mjs scripts/vision/transfer/*.test.mjs",
     "test:landing": "playwright test"
@@ -27,9 +28,9 @@
     "@fontsource-variable/instrument-sans": "5.3.0",
     "chess.js": "1.4.0",
     "katex": "^0.19.1",
-    "next": "^16.4.6",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@advayc/bettertile": "0.5.1",
@@ -49,21 +50,20 @@
   "workspaces": [
     "packages/*"
   ],
-  "description": "BetterTile — local chess screenshot recognition, game review and position analysis with Stockfish",
+  "description": "BetterTile reads chess screenshots and board photos locally, reviews games and analyzes positions with Stockfish.",
   "bin": {
     "chess-engine": "bin/chess-engine.mjs"
   },
   "files": [
     "bin/chess-engine.mjs",
     "public",
-    ".next",
+    ".next/BUILD_ID",
+    ".next/*.json",
+    ".next/server",
+    ".next/static",
     "next.config.ts",
-    "!.next/cache",
-    "!public/runtime/stockfish-19.wasm",
-    "!public/runtime/stockfish-19-single.wasm",
-    "!public/runtime/stockfish-19.js",
-    "!public/runtime/stockfish-19-single.js",
-    "!.next/dev"
+    "!.next/**/*.nft.json",
+    "!.next/**/*.map"
   ],
   "engines": {
     "node": ">=20.19.0"

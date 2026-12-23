@@ -2,6 +2,9 @@ node_modules/
 .next/
 out/
 dist/
+*.tgz
+playwright-report/
+test-results/
 bin/chess-engine.mjs
 # Generated next to their *.styles.ts sources for Next and the board renderer.
 src/**/*.css
@@ -12,5 +15,5 @@ next-env.d.ts
 .vercel
 .env*
 __pycache__/
-
+.venv/
 .DS_Store

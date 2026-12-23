@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 from torch import nn
 
 LABELS = "1KQRBNPkqrbnp"
@@ -17,13 +17,18 @@ def placement(file):
     return file.stem.split("_")[0]
 
 
-def degrade(board, side, quality):
+def degrade(board, side, quality, sigma=0, phase=(0, 0)):
     small = board.resize((side, side), Image.Resampling.LANCZOS)
+    if sigma:
+        small = small.filter(ImageFilter.GaussianBlur(sigma))
+    x, y = phase
+    if x or y:
+        small = ImageOps.expand(small, (x, y, 0, 0), fill=(140, 130, 110))
     jpeg = io.BytesIO()
     small.save(jpeg, "JPEG", quality=quality)
     jpeg.seek(0)
     with Image.open(jpeg) as encoded:
-        return encoded.resize((256, 256), Image.Resampling.BICUBIC)
+        return encoded.crop((x, y, x + side, y + side)).resize((256, 256), Image.Resampling.BICUBIC)
 
 
 def dataset():
@@ -33,6 +38,7 @@ def dataset():
     test = set(positions[:80])
     validation = set(positions[80:120])
     x, y, vx, vy = [], [], [], []
+    rng = np.random.default_rng(501)
     for path in files:
         fen = placement(path)
         with Image.open(path) as image:
@@ -47,9 +53,15 @@ def dataset():
         pieces = [LABELS.index(c) for row in fen.split("-") for token in row
                   for c in ("1" * int(token) if token.isdigit() else token)]
         assert len(pieces) == 64
-        variants = [board, degrade(board, 192, 65), degrade(board, 136, 40)]
-        tiles = np.stack(variants).reshape(3, 8, 32, 8, 32, 3).transpose(1, 3, 0, 5, 2, 4)
-        (vx if fen in validation else x).append(tiles.reshape(64, 3, 3, 32, 32))
+        variants = [board, degrade(board, 192, 65, 0.45)]
+        if fen in validation:
+            variants.append(degrade(board, 160, 25, 1.0, (3, 5)))
+        else:
+            for _ in range(4):
+                variants.append(degrade(board, int(rng.integers(124, 205)), int(rng.integers(20, 46)),
+                                        rng.uniform(0.55, 1.12), rng.integers(8, size=2).tolist()))
+        tiles = np.stack(variants).reshape(-1, 8, 32, 8, 32, 3).transpose(1, 3, 0, 5, 2, 4)
+        (vx if fen in validation else x).append(tiles.reshape(64, len(variants), 3, 32, 32))
         (vy if fen in validation else y).extend(pieces)
     def tensor(rows):
         return torch.from_numpy(np.concatenate(rows)).float() / 255
@@ -106,7 +118,7 @@ def augment(x):
 
 
 def train():
-    torch.manual_seed(501)
+    torch.manual_seed(502)
     torch.set_num_threads(4)
     for folder in ("output", "evaluation/crops", "evaluation/photos"):
         Path(folder).mkdir(parents=True, exist_ok=True)
@@ -121,8 +133,9 @@ def train():
     for epoch in range(EPOCHS):
         model.train()
         for i in torch.randperm(len(x)).split(256):
-            variant = torch.randint(5, (len(i),)).clamp(max=2)
-            variant = (variant + 1) % 3
+            # Four clean, two moderate and four independently degraded draws.
+            draw = torch.randint(10, (len(i),))
+            variant = torch.where(draw < 4, 0, (draw - 4).clamp(min=1))
             loss = nn.functional.cross_entropy(model(augment(x[i, variant])), y[i], weight=weights)
             optimizer.zero_grad()
             loss.backward()

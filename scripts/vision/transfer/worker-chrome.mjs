@@ -7,11 +7,11 @@ import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 
 // Runs inside Chrome. Only encoded image bytes enter the worker, never expected
-// placements or board bounds. The app's scan message triggers decoding and resizing.
-async function scan(files, warmups) {
+// placements. Assisted photo trials can also pass four corners.
+async function scan(files, warmups, photo) {
   const workers = new Map()
   let nextId = 0
-  async function read(key, file) {
+  async function read(key, file, photoCorners) {
     const start = !workers.has(key)
     if (start) {
       const path = key === 'baseline' ? '/baseline/' : '/runtime/'
@@ -20,7 +20,7 @@ async function scan(files, warmups) {
     const worker = workers.get(key)
     // Always ask for a fresh decode, including for the repeated warm-up images.
     const id = nextId++
-    const request = { type: 'scan', id, sourceId: id, file }
+    const request = { type: 'scan', id, sourceId: id, file, photo, photoCorners }
     const reply = await new Promise((resolve, reject) => {
       worker.onerror = event => reject(new Error(event.message || 'Worker failed to start'))
       worker.onmessageerror = () => reject(new Error('Invalid worker response'))
@@ -31,24 +31,24 @@ async function scan(files, warmups) {
           resolve(data)
         }
       }
-      if (start) worker.postMessage({ type: 'prepare' })
+      if (start && !photo) worker.postMessage({ type: 'prepare' })
       const started = warmups && performance.now()
       worker.postMessage(request)
     })
-    if (reply.type === 'error' && !reply.message.includes('find a complete board')) {
+    if (reply.type === 'error' && !reply.message.includes(photo ? 'directly above' : 'find a complete board')) {
       throw new Error(key + ' ' + file.name + ': ' + reply.message)
     }
     return reply
   }
   try {
     const replies = []
-    for (const [i, name] of [...files.slice(0, warmups), ...files].entries()) {
+    for (const [i, { name, photoCorners }] of [...files.slice(0, warmups), ...files].entries()) {
       const response = await fetch('/images/' + name)
       if (!response.ok) throw new Error('Missing ' + name)
       const image = await response.blob()
       const file = new File([image], name, { type: image.type })
       if (!warmups) {
-        replies.push(await read('candidate', file))
+        replies.push(await read('candidate', file, photoCorners))
         continue
       }
       const order = i % 2 ? ['candidate', 'baseline'] : ['baseline', 'candidate']
@@ -64,14 +64,14 @@ async function scan(files, warmups) {
 
 export const PAIR_WARMUPS = 4
 
-export async function runWorker(out, assets, images, { paired = false } = {}) {
+export async function runWorker(out, assets, images, { paired = false, photo = false } = {}) {
   const files = new Map(assets)
   for (const { file, format, bytes } of images) files.set('/images/' + file, ['image/' + format, bytes])
   files.set('/', ['text/html', '<!doctype html><link rel="icon" href="data:,"><script src="/scan.js"></script>'])
   files.set('/scan.js', ['text/javascript', `
     ${scan}
     const done = result => fetch('/done', { method: 'POST', body: JSON.stringify(result) })
-    scan(${JSON.stringify(images.map(image => image.file))}, ${paired ? PAIR_WARMUPS : 0})
+    scan(${JSON.stringify(images.map(({ file, photoCorners }) => ({ name: file, photoCorners })))}, ${paired ? PAIR_WARMUPS : 0}, ${Boolean(photo)})
       .then(done, error => done({ error: String(error) }))
   `])
 

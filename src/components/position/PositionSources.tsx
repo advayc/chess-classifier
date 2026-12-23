@@ -10,13 +10,15 @@ import type { PositionFiles, Tab } from './usePositionFiles'
 import type { Scanner } from './useScanner'
 
 const sources = ['screenshot', 'setup', 'fen', 'pgn'] as const
-const labels = { screenshot: 'Screenshot', setup: 'Set up', fen: 'FEN', pgn: 'PGN' }
+const labels = { screenshot: 'Screenshot / photo', setup: 'Set up', fen: 'FEN', pgn: 'PGN' }
 
 function scanInstructions(result: ScanResult, example: boolean) {
   const instructions = [example ? 'This example follows 3.Bc4. Black moves next.' : 'Confirm who moves next and check castling rights in Position details.']
   if (result.orientationUncertain) instructions.unshift('Use “Correct orientation” if the wrong side is at the bottom.')
   else instructions.unshift('Check the board orientation.')
-  if (result.clipped) instructions.unshift('Widen the crop to include all four edges.')
+  if (result.unknown?.length) instructions.unshift('Part of the board was outside the photo. Check the visible pieces too.')
+  else if (result.clipped) instructions.unshift('Widen the crop to include all four edges.')
+  else if (result.detection.rectified) instructions.unshift('Check every piece against the corrected photo, especially highlighted squares.')
   else if (!result.reliable) instructions.unshift('Check the highlighted squares.')
   return instructions.join(' ')
 }
@@ -27,10 +29,10 @@ function Screenshot({ scan, files, onRemove, linked, preview, variation }: {
   const input = useRef<HTMLInputElement>(null)
   const [decoded, setDecoded] = useState('')
   const { source, accepted, cropping, held, progress, replacing, error } = scan
-  const label = progress ? 'Cancel scan' : replacing ? 'Dismiss failed scan' : 'Remove screenshot'
+  const label = progress ? 'Cancel scan' : replacing ? 'Dismiss failed scan' : 'Remove image'
   const guidance = !accepted || !linked || held ? '' :
-    preview ? 'Return to the start of the line to check your screenshot.' :
-      variation ? 'Choose Start in the move history to check your screenshot.' : scanInstructions(accepted.result, accepted.example)
+    preview ? 'Return to the start of the line to check your image.' :
+      variation ? 'Choose Start in the move history to check your image.' : scanInstructions(accepted.result, accepted.example)
 
   function choose() {
     files.cancelExample()
@@ -54,6 +56,12 @@ function Screenshot({ scan, files, onRemove, linked, preview, variation }: {
           if (file) files.openFile(file)
           event.currentTarget.value = ''
         }} />
+      <label className="photo-mode">
+        <input type="checkbox" checked={scan.photo} disabled={Boolean(progress || cropping || files.loading || source?.example)}
+          onChange={event => { files.cancelExample(); scan.setPhoto(event.currentTarget.checked) }} />
+        Physical board photo
+      </label>
+      {scan.photo && <p className="photo-help">An overhead view works best. For a tilted or incomplete board, choose Align corners after uploading.</p>}
       {source ? (
         <div id="source-preview" className="source-preview">
           <img id="source-thumbnail" key={source.url} src={source.url} alt="" decoding="async"
@@ -62,18 +70,18 @@ function Screenshot({ scan, files, onRemove, linked, preview, variation }: {
               setDecoded(Math.min(naturalWidth, naturalHeight) >= MIN_CROP_SIZE ? source.url : '')
             }} />
           <div className="source-description">
-            <strong id="source-name" title={source.file.name}>{source.file.name || 'Pasted screenshot'}</strong>
+            <strong id="source-name" title={source.file.name}>{source.file.name || 'Pasted image'}</strong>
             {accepted && !held && (
-              <span title="Elapsed time from sending the screenshot to receiving the worker’s result, including startup.">
+              <span title="Elapsed time from sending the image to receiving the worker’s result, including startup.">
                 Read in {accepted.duration < 1000 ? `${Math.round(accepted.duration)} ms` : `${(accepted.duration / 1000).toFixed(2)} s`}
               </span>
             )}
           </div>
-          <IconButton id="replace-button" name="upload" label="Replace screenshot" disabled={cropping || files.loading} onClick={choose} />
+          <IconButton id="replace-button" name="upload" label="Replace image" disabled={cropping || files.loading} onClick={choose} />
           <IconButton id="remove-button" name="close" label={label} disabled={cropping || files.loading} onClick={onRemove} />
           <div className="source-actions">
             <button id="crop-button" type="button" className="text-button" onClick={scan.startCrop}
-              disabled={Boolean(progress || cropping || files.loading || decoded !== source.url)}>Crop &amp; rescan</button>
+              disabled={Boolean(progress || cropping || files.loading || decoded !== source.url)}>{source.photo ? 'Align corners' : 'Crop & rescan'}</button>
             {!held && accepted && (
               <button id="show-detection" type="button" className="text-button" onClick={showDetection} aria-controls="detection">View detection</button>
             )}
@@ -82,22 +90,22 @@ function Screenshot({ scan, files, onRemove, linked, preview, variation }: {
       ) : (
         <>
           <div className="dropzone">
-            <div className="scan-loop"><ScanLoop /></div>
+            <div className="scan-loop"><ScanLoop key={scan.photo ? 'photo' : 'scan'} photo={scan.photo} /></div>
             <button id="dropzone" type="button" onClick={choose} disabled={files.loading}>
-              <strong>{files.dragging ? 'Drop to scan' : 'Drop a screenshot'}</strong>
+              <strong>{files.dragging ? 'Drop to scan' : scan.photo ? 'Drop a board photo' : 'Drop a screenshot'}</strong>
               <span>Paste a board image or</span>
               <span className="choose-image">Choose a file <Arrow /></span>
             </button>
           </div>
           <div className="scan-privacy">
             <span>Processed on this device</span>
-            <button type="button" className="text-button" disabled={files.loading || files.exampleLoading} onClick={files.openExample}>
-              {files.exampleLoading ? 'Opening…' : 'Scan an example'}
+            <button type="button" className="text-button" disabled={files.loading || files.exampleLoading} onClick={() => files.openExample(scan.photo)}>
+              {files.exampleLoading ? 'Opening…' : scan.photo ? 'Try a sample photo' : 'Scan an example'}
             </button>
           </div>
         </>
       )}
-      {progress && <div className="scan-progress" role="status">{progress}<progress aria-label="Screenshot processing" /></div>}
+      {progress && <div className="scan-progress" role="status">{progress}<progress aria-label="Image processing" /></div>}
       <p id="scan-message" role="status" className="inline-message" hidden={!guidance}>{guidance}</p>
       <p id="scan-error" role="alert" className="inline-message error" hidden={!error}>{error}</p>
     </>

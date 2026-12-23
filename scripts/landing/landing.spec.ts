@@ -49,10 +49,10 @@ test('the landing page stays lightweight through navigation, replay and comparis
   expect(heavy).toEqual([])
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  for (const film of ['comparison', 'scan']) {
+  for (const [film, path] of [['comparison', '/landing/three-reader-full.mp4'], ['scan', '/landing/complete-scan.mp4']]) {
     const button = page.getByRole('button', { name: 'Play ' + film })
     await expect(button).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Full ' + film })).toHaveAttribute('href', '/runtime/bettertile-' + film + '.mp4')
+    await expect(page.getByRole('link', { name: 'Full ' + film })).toHaveAttribute('href', path)
   }
 })
 
@@ -201,7 +201,7 @@ test('light and dark mode work across BetterTile, both workspaces and the model 
 test('the visible previews play inline, stop when hidden and preserve manual pause', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
-  const comparison = page.locator('video').first()
+  const comparison = page.getByLabel('BetterTile scan time comparison')
   await expect(comparison).not.toHaveAttribute('src')
   await comparison.scrollIntoViewIfNeeded()
   await expect(comparison).toHaveJSProperty('paused', false)
@@ -254,4 +254,54 @@ test('Position shares board preferences and loads the engine only for analysis',
   await page.getByRole('button', { name: /Back to setup/ }).click()
   await expect(page.locator('#fen-input')).toBeVisible()
   await expect(page.locator('#history-moves [aria-current]')).toHaveAttribute('data-ply', '1')
+})
+
+test('photo mode reads a physical board locally and preserves its review overlay', async ({ page }) => {
+  const requests: string[] = []
+  const models: string[] = []
+  await page.goto('/position')
+  page.on('request', request => {
+    if (request.method() === 'POST') requests.push(request.url())
+    if (request.url().endsWith('.onnx')) models.push(new URL(request.url()).pathname)
+  })
+  await page.getByLabel('Physical board photo').check()
+  await page.locator('#file-input').setInputFiles('docs/vision/photo/fixture.jpg')
+  await expect(page.locator('#detection summary')).toContainText('Corrected photo', { timeout: 20000 })
+  await expect(page.locator('#detection-photo')).toHaveAttribute('href', /^blob:/)
+  await expect(page.locator('#chessboard [data-square="e8"]')).toHaveAttribute('data-piece', 'k')
+  await expect(page.locator('#chessboard [data-square="b6"]')).toHaveAttribute('data-piece', 'K')
+  await expect(page.locator('#scan-message')).toContainText('orientation')
+  await page.locator('#crop-button').click()
+  await expect(page.locator('#crop-image')).toBeVisible()
+  await page.locator('#crop-editor').press('Escape')
+  await expect(page.locator('#detection')).toBeVisible()
+  expect(requests).toEqual([])
+  expect(models).toEqual(['/runtime/photo-v5-1.onnx'])
+})
+
+test('the photo showcase plays on demand and opens the pictured position', async ({ page }) => {
+  await page.goto('/bettertile#photos')
+  const demo = page.locator('#photos')
+  const report = demo.getByRole('link', { name: 'Read the report (PDF)' })
+  await expect(report).toHaveAttribute('href', '/docs/bettertile-report.pdf')
+  const pdf = await page.request.get('/docs/bettertile-report.pdf')
+  expect(pdf.headers()['content-type']).toContain('application/pdf')
+  const video = demo.locator('video')
+  await expect(video).not.toHaveAttribute('src')
+  await demo.getByRole('button', { name: 'Play photo demo' }).click()
+  await expect.poll(() => video.evaluate(v => (v as HTMLVideoElement).currentTime)).toBeGreaterThan(0)
+  await demo.getByRole('button', { name: 'Pause photo demo' }).click()
+  await expect(video).toHaveJSProperty('paused', true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await demo.getByRole('link', { name: 'Try this photo' }).click()
+  await expect(page.getByLabel('Physical board photo')).toBeChecked()
+  await expect(page.locator('#detection summary')).toContainText('Corrected photo', { timeout: 20000 })
+  const squares = await page.locator('#chessboard .square').evaluateAll(cells =>
+    cells.map(cell => cell.getAttribute('data-piece') || '1').join(''))
+  expect(squares).toBe('r1b1kb1r/ppqp1ppp/2n1pn2/8/3NP3/2N3P1/PPP2P1P/R1BQKB1R'.replaceAll('/', '').replace(/\d/g, n => '1'.repeat(Number(n))))
+  await page.goto('/#photos')
+  await demo.getByRole('link', { name: 'Scan your board' }).click()
+  await expect(page.getByLabel('Physical board photo')).toBeChecked()
+  await expect(page.locator('#dropzone')).toContainText('Drop a board photo')
+  await expect(page.locator('#source-screenshot video')).toHaveAccessibleName('Overhead photo becoming a digital chessboard')
 })

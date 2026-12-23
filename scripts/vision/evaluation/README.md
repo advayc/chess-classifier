@@ -36,9 +36,10 @@ node scripts/vision/compare.mjs --suite all \
 
 ## Interpret the results
 
-To check the published archive from the repository root, run these commands with Node 22.12 or newer.
+To check the published 0.4 archive, use Node 22.12 or newer in a clean checkout of the evaluated reader. The same revision is needed to reproduce the original comparison above.
 
 ```sh
+git switch --detach ecdd996101e4a5cf2ff2e3966fd47636b4400fa0
 node scripts/vision/evaluation/verify.mjs docs/vision/v4
 node scripts/vision/evaluation/release.mjs docs/vision/v4
 ```
@@ -123,7 +124,7 @@ git archive 5946763b5cbcc9b6da83c57895cbfc081e3cb6ec packages/bettertile public/
 node scripts/vision/evaluation/earlier.mjs "$RUN/earlier" "$RUN/baseline/packages/bettertile" "$RUN/themes" > "$RUN/earlier.json"
 ```
 
-## Rebuild the technical report
+## Rebuild the archived 0.4 report
 
 The [PDF generator](report.py) runs the archive verifier before drawing and checks the training manifest, placement audit, interval and example-image hashes. Its font comes from the project’s npm dependencies. The reference build used ReportLab 4.4.9, fontTools 4.69.1, Brotli 1.2.1 and Pillow 13.0.0. Install the PDF dependencies in the training environment.
 

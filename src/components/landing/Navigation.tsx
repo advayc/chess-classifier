@@ -43,7 +43,8 @@ export function Navigation() {
       </button>
       <nav id="navigation" aria-label="Main" className={styles.nav} data-open={expanded} onClick={() => setExpanded(false)}>
         <a href="#game-review">Game review</a>
-        <a href="#bettertile">Screenshot model</a>
+        <a href="#photos">Board photos</a>
+        <a href="#bettertile">Screenshots</a>
         <a href="/how-it-works">How it works</a>
         <a href="#questions">FAQ</a>
         <a href={repository}>GitHub <Arrow diagonal /></a>

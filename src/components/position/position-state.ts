@@ -12,6 +12,7 @@ export type BoardState = {
   orientation: Orientation
   game?: History
   uncertain?: ReadonlySet<number>
+  unknown?: ReadonlySet<number>
   undoRotation?: Pick<Position, 'castling' | 'ep'>
 }
 
@@ -25,6 +26,7 @@ export function opposite(side: Orientation): Orientation {
 
 export function readBoard(board: BoardState, scan: ScanResult, sameSourceSide?: Orientation, example = false): BoardState {
   const squares = fromPlacement(scan.placement)
+  for (const index of scan.unknown ?? []) squares[index] = ''
   // A new crop of the same source can confirm the manually corrected history root.
   const root = board.origin === 'screenshot' ? board.position :
     board.game?.review ? fromFen(board.game.startFen) : undefined
@@ -42,30 +44,33 @@ export function readBoard(board: BoardState, scan: ScanResult, sameSourceSide?: 
     position: same ? root : { squares, castling, ep: '-', ...state },
     origin: 'screenshot',
     orientation: keepSide ? sameSourceSide : scan.orientation,
+    unknown: scan.unknown?.length ? new Set(keepSide ? scan.unknown.map(index => 63 - index) : scan.unknown) : undefined,
     uncertain: new Set(keepSide ? scan.uncertain.map(index => 63 - index) : scan.uncertain),
   }
 }
 
 export function editPosition(board: BoardState, fields: Partial<Position>): BoardState {
-  const { orientation, origin, uncertain } = board
+  const { orientation, origin, uncertain, unknown } = board
   const position = { ...board.position, ...fields }
   if (fields.turn && position.ep[1] !== (fields.turn === 'w' ? '6' : '3')) position.ep = '-'
-  return { position, orientation, uncertain, origin: origin === 'screenshot' ? origin : 'manual' }
+  return { position, orientation, uncertain, unknown, origin: origin === 'screenshot' ? origin : 'manual' }
 }
 
 export function editSquares(board: BoardState, changes: Record<string, string>): BoardState {
   const squares = [...board.position.squares]
   const uncertain = new Set(board.uncertain)
+  const unknown = board.unknown && new Set(board.unknown)
   let ep = board.position.ep
   for (const [square, piece] of Object.entries(changes)) {
     const index = indexOfSquare(square)
     squares[index] = piece
     uncertain.delete(index)
+    unknown?.delete(index)
     const distance = Math.abs(indexOfSquare(ep) - index)
     if (ep !== '-' && (distance === 0 || distance === 8)) ep = '-'
   }
   const castling = [...board.position.castling].filter(right => CASTLING[right] && canCastle(squares, right)).join('') || '-'
-  return { ...editPosition(board, { squares, castling, ep }), uncertain }
+  return { ...editPosition(board, { squares, castling, ep }), uncertain, unknown: unknown?.size ? unknown : undefined }
 }
 
 // A flip changes only the view. A correction also changes the FEN. A second
@@ -76,6 +81,7 @@ export function correctOrientation(board: BoardState): BoardState {
     origin: 'screenshot',
     orientation: opposite(board.orientation),
     position: { ...position, squares: [...position.squares].reverse(), castling: undoRotation?.castling ?? '-', ep: undoRotation?.ep ?? '-' },
+    unknown: board.unknown && new Set(Array.from(board.unknown, index => 63 - index)),
     uncertain: new Set(Array.from(board.uncertain ?? [], index => 63 - index)),
     undoRotation: undoRotation ? undefined : { castling: position.castling, ep: position.ep },
   }

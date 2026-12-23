@@ -36,17 +36,22 @@ export function DetectionOverlay({ url, detection, orientation, hidden }: Props)
   // The labels follow orientation corrections. The boxes stay in screenshot order.
   const pieces = fromPlacement(placement)
   const boxes = pieces.flatMap((piece, index) => {
-    const { confidence, uncertain } = tiles[index]
-    if (!piece && !uncertain) return []
+    const { confidence, uncertain, unknown, alternative } = tiles[index]
+    if (!piece && !uncertain && !unknown) return []
     const square = squareAt(orientation === 'black' ? 63 - index : index)
-    const label = piece ? (piece === piece.toUpperCase() ? 'w' : 'b') + piece.toUpperCase() : '—'
+    const label = unknown ? '?' : piece ? (piece === piece.toUpperCase() ? 'w' : 'b') + piece.toUpperCase() : '—'
     // A flagged 97.97% must stay below the 98% review threshold.
     const percent = Math.floor(confidence * 1000) / 10
-    const title = `${square} · ${pieceName(piece)} · ${percent}% reader confidence${uncertain ? ' · flagged on scan' : ''}`
-    return [{ index, label, title, uncertain }]
+    const title = unknown ? `${square} · unknown, outside the photo` : `${square} · ${pieceName(piece)} · ${percent}% reader confidence${uncertain ? ' · flagged on scan' : ''}`
+    const other = alternative ? ` · second choice ${pieceName(alternative.piece)} (${Math.floor(alternative.confidence * 100)}%)` : ''
+    return [{ index, label, title: title + other, uncertain: uncertain || unknown, confidence, alternative }]
   })
   const count = pieces.filter(Boolean).length
   const flagged = boxes.filter(box => box.uncertain).length
+
+  const closeCalls = boxes.flatMap((box, i) => box.alternative ? [i] : [])
+    .sort((a, b) => boxes[a].confidence - boxes[b].confidence)
+  const next = closeCalls.indexOf(selected) + 1
 
   function navigate(event: KeyboardEvent<SVGSVGElement>) {
     const total = boxes.length
@@ -69,7 +74,7 @@ export function DetectionOverlay({ url, detection, orientation, hidden }: Props)
   return (
     <details className="detection" id="detection" open hidden={hidden}>
       <summary>
-        <span>Screenshot detection</span>
+        <span>{detection.rectified ? 'Corrected photo' : 'Screenshot detection'}</span>
         <span className="detection-count" id="detection-count">
           {count} {count === 1 ? 'piece' : 'pieces'}{flagged > 0 && ` · ${flagged} flagged on scan`}
         </span>
@@ -78,13 +83,19 @@ export function DetectionOverlay({ url, detection, orientation, hidden }: Props)
         </svg>
       </summary>
       <div className="detection-toolbar">
-        <p id="detection-help">Boxes show the original scan. Check any dashed squares.</p>
-        <button id="detection-zoom" type="button" className="small-button" onClick={() => setZoomed(!zoomed)}>
+        <p id="detection-help">
+          {detection.rectified ? 'Boxes show the initial predictions on the corrected photo.' : 'Boxes show the original scan.'} Check any dashed squares.
+        </p>
+        {closeCalls.length > 0 && <button type="button" className="small-button" aria-controls="detection-readout"
+          onClick={() => setSelected(closeCalls[next] ?? -1)}>
+          {next === closeCalls.length ? 'Finish review' : next ? 'Next close call' : 'Review close calls'} ({closeCalls.length})
+        </button>}
+        {!detection.rectified && <button id="detection-zoom" type="button" className="small-button" onClick={() => setZoomed(!zoomed)}>
           {zoomed ? 'Full screenshot' : 'Zoom to board'}
-        </button>
+        </button>}
       </div>
       <svg id="detection-image" className="detection-image" role="listbox" tabIndex={0}
-        aria-label="Screenshot detections" aria-describedby="detection-help detection-readout"
+        aria-label="Detected pieces" aria-describedby="detection-help detection-readout"
         aria-activedescendant={selected >= 0 ? `detection-box-${selected}` : undefined}
         viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} width={view.width} height={view.height}
         onKeyDown={navigate}>
@@ -115,7 +126,7 @@ export function DetectionOverlay({ url, detection, orientation, hidden }: Props)
           })}
         </g>
       </svg>
-      <p id="detection-readout" className="detection-readout">
+      <p id="detection-readout" className="detection-readout" aria-live="polite">
         {boxes[selected]?.title ?? 'Select a box or use the arrow keys to inspect its label and confidence.'}
       </p>
     </details>

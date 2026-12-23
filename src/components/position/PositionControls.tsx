@@ -3,12 +3,13 @@ import type { Position } from '../../types'
 import { Icon } from '../Icon'
 import type { PositionEngine } from './usePositionEngine'
 
-export function PositionControls({ focused, position, screenshot, held, editing, update, search, analyze, error }: {
+export function PositionControls({ focused, position, screenshot, held, editing, incomplete, update, search, analyze, error }: {
   focused: boolean
   position: Position
   screenshot: boolean
   held: boolean
   editing: boolean
+  incomplete: boolean
   update: (fields: Partial<Position>) => void
   search: PositionEngine
   analyze: () => void
@@ -59,7 +60,7 @@ export function PositionControls({ focused, position, screenshot, held, editing,
       </details>
       {error && !held && <p id="position-error" role="alert" className="inline-message error">{error}</p>}
       <button id="analyze" className="primary-button" type="button" aria-controls="results" aria-keyshortcuts="Alt+A"
-        hidden={focused && !result?.running} disabled={held || editing} onClick={result?.running ? search.stop : analyze}>
+        hidden={focused && !result?.running} disabled={held || editing || incomplete} onClick={result?.running ? search.stop : analyze}>
         <Icon name={result?.running ? 'stop' : 'search'} />
         {result?.running ? 'Stop search' : 'Analyze position'}
       </button>

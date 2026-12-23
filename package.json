@@ -15,6 +15,8 @@
     "prepack": "npm run build",
     "benchmark:vision": "tsx scripts/vision/benchmark.mjs",
     "compare:vision": "node scripts/vision/compare.mjs",
+    "build:report": "tsx scripts/vision/report.ts",
+    "build:photo": "tsx scripts/landing/photo-film.ts",
     "build:previews": "tsx scripts/landing/prepare.ts --previews",
     "build:how-it-works": "tsx scripts/how-it-works/build.ts --light && tsx scripts/how-it-works/build.ts",
     "pretest:vision": "npm run styles",
@@ -30,7 +32,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@advayc/bettertile": "0.4.0",
+    "@advayc/bettertile": "0.5.1",
     "@mliebelt/pgn-parser": "1.4.19",
     "@playwright/test": "1.66.1",
     "@types/node": "^22.20.5",

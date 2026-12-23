@@ -1,0 +1,679 @@
+{
+  "train": 372,
+  "validation": 40,
+  "test": 88,
+  "history": [
+    {
+      "epoch": 1,
+      "correct": 2343,
+      "exact": 0,
+      "mild": {
+        "correct": 2339,
+        "exact": 0
+      },
+      "strong": {
+        "correct": 2310,
+        "exact": 0
+      },
+      "score": 11678
+    },
+    {
+      "epoch": 2,
+      "correct": 2403,
+      "exact": 0,
+      "mild": {
+        "correct": 2398,
+        "exact": 0
+      },
+      "strong": {
+        "correct": 2382,
+        "exact": 0
+      },
+      "score": 11989
+    },
+    {
+      "epoch": 3,
+      "correct": 2375,
+      "exact": 0,
+      "mild": {
+        "correct": 2380,
+        "exact": 0
+      },
+      "strong": {
+        "correct": 2369,
+        "exact": 0
+      },
+      "score": 11874
+    },
+    {
+      "epoch": 4,
+      "correct": 2397,
+      "exact": 1,
+      "mild": {
+        "correct": 2388,
+        "exact": 0
+      },
+      "strong": {
+        "correct": 2370,
+        "exact": 0
+      },
+      "score": 11949
+    },
+    {
+      "epoch": 5,
+      "correct": 2380,
+      "exact": 0,
+      "mild": {
+        "correct": 2386,
+        "exact": 0
+      },
+      "strong": {
+        "correct": 2370,
+        "exact": 0
+      },
+      "score": 11896
+    },
+    {
+      "epoch": 6,
+      "correct": 2423,
+      "exact": 2,
+      "mild": {
+        "correct": 2412,
+        "exact": 1
+      },
+      "strong": {
+        "correct": 2414,
+        "exact": 2
+      },
+      "score": 12095
+    },
+    {
+      "epoch": 7,
+      "correct": 2435,
+      "exact": 4,
+      "mild": {
+        "correct": 2425,
+        "exact": 4
+      },
+      "strong": {
+        "correct": 2416,
+        "exact": 1
+      },
+      "score": 12146
+    },
+    {
+      "epoch": 8,
+      "correct": 2449,
+      "exact": 5,
+      "mild": {
+        "correct": 2447,
+        "exact": 3
+      },
+      "strong": {
+        "correct": 2405,
+        "exact": 1
+      },
+      "score": 12199
+    },
+    {
+      "epoch": 9,
+      "correct": 2447,
+      "exact": 1,
+      "mild": {
+        "correct": 2441,
+        "exact": 1
+      },
+      "strong": {
+        "correct": 2421,
+        "exact": 1
+      },
+      "score": 12203
+    },
+    {
+      "epoch": 10,
+      "correct": 2466,
+      "exact": 7,
+      "mild": {
+        "correct": 2464,
+        "exact": 5
+      },
+      "strong": {
+        "correct": 2419,
+        "exact": 1
+      },
+      "score": 12281
+    },
+    {
+      "epoch": 11,
+      "correct": 2480,
+      "exact": 6,
+      "mild": {
+        "correct": 2479,
+        "exact": 8
+      },
+      "strong": {
+        "correct": 2472,
+        "exact": 4
+      },
+      "score": 12391
+    },
+    {
+      "epoch": 12,
+      "correct": 2467,
+      "exact": 3,
+      "mild": {
+        "correct": 2464,
+        "exact": 3
+      },
+      "strong": {
+        "correct": 2434,
+        "exact": 2
+      },
+      "score": 12299
+    },
+    {
+      "epoch": 13,
+      "correct": 2503,
+      "exact": 16,
+      "mild": {
+        "correct": 2511,
+        "exact": 18
+      },
+      "strong": {
+        "correct": 2469,
+        "exact": 6
+      },
+      "score": 12489
+    },
+    {
+      "epoch": 14,
+      "correct": 2492,
+      "exact": 10,
+      "mild": {
+        "correct": 2486,
+        "exact": 9
+      },
+      "strong": {
+        "correct": 2458,
+        "exact": 3
+      },
+      "score": 12420
+    },
+    {
+      "epoch": 15,
+      "correct": 2512,
+      "exact": 17,
+      "mild": {
+        "correct": 2500,
+        "exact": 12
+      },
+      "strong": {
+        "correct": 2475,
+        "exact": 3
+      },
+      "score": 12511
+    },
+    {
+      "epoch": 16,
+      "correct": 2515,
+      "exact": 20,
+      "mild": {
+        "correct": 2503,
+        "exact": 15
+      },
+      "strong": {
+        "correct": 2479,
+        "exact": 5
+      },
+      "score": 12527
+    },
+    {
+      "epoch": 17,
+      "correct": 2507,
+      "exact": 14,
+      "mild": {
+        "correct": 2506,
+        "exact": 18
+      },
+      "strong": {
+        "correct": 2476,
+        "exact": 7
+      },
+      "score": 12503
+    },
+    {
+      "epoch": 18,
+      "correct": 2505,
+      "exact": 10,
+      "mild": {
+        "correct": 2489,
+        "exact": 7
+      },
+      "strong": {
+        "correct": 2478,
+        "exact": 3
+      },
+      "score": 12482
+    },
+    {
+      "epoch": 19,
+      "correct": 2498,
+      "exact": 11,
+      "mild": {
+        "correct": 2492,
+        "exact": 11
+      },
+      "strong": {
+        "correct": 2459,
+        "exact": 5
+      },
+      "score": 12445
+    },
+    {
+      "epoch": 20,
+      "correct": 2480,
+      "exact": 9,
+      "mild": {
+        "correct": 2489,
+        "exact": 10
+      },
+      "strong": {
+        "correct": 2455,
+        "exact": 6
+      },
+      "score": 12384
+    },
+    {
+      "epoch": 21,
+      "correct": 2518,
+      "exact": 17,
+      "mild": {
+        "correct": 2514,
+        "exact": 15
+      },
+      "strong": {
+        "correct": 2490,
+        "exact": 10
+      },
+      "score": 12558
+    },
+    {
+      "epoch": 22,
+      "correct": 2481,
+      "exact": 7,
+      "mild": {
+        "correct": 2471,
+        "exact": 6
+      },
+      "strong": {
+        "correct": 2436,
+        "exact": 2
+      },
+      "score": 12350
+    },
+    {
+      "epoch": 23,
+      "correct": 2516,
+      "exact": 15,
+      "mild": {
+        "correct": 2508,
+        "exact": 9
+      },
+      "strong": {
+        "correct": 2487,
+        "exact": 7
+      },
+      "score": 12543
+    },
+    {
+      "epoch": 24,
+      "correct": 2523,
+      "exact": 22,
+      "mild": {
+        "correct": 2523,
+        "exact": 22
+      },
+      "strong": {
+        "correct": 2497,
+        "exact": 10
+      },
+      "score": 12589
+    },
+    {
+      "epoch": 25,
+      "correct": 2522,
+      "exact": 21,
+      "mild": {
+        "correct": 2518,
+        "exact": 19
+      },
+      "strong": {
+        "correct": 2481,
+        "exact": 10
+      },
+      "score": 12565
+    },
+    {
+      "epoch": 26,
+      "correct": 2526,
+      "exact": 19,
+      "mild": {
+        "correct": 2520,
+        "exact": 18
+      },
+      "strong": {
+        "correct": 2499,
+        "exact": 13
+      },
+      "score": 12597
+    },
+    {
+      "epoch": 27,
+      "correct": 2515,
+      "exact": 13,
+      "mild": {
+        "correct": 2511,
+        "exact": 11
+      },
+      "strong": {
+        "correct": 2482,
+        "exact": 5
+      },
+      "score": 12538
+    },
+    {
+      "epoch": 28,
+      "correct": 2536,
+      "exact": 24,
+      "mild": {
+        "correct": 2529,
+        "exact": 22
+      },
+      "strong": {
+        "correct": 2500,
+        "exact": 10
+      },
+      "score": 12637
+    },
+    {
+      "epoch": 29,
+      "correct": 2533,
+      "exact": 26,
+      "mild": {
+        "correct": 2523,
+        "exact": 21
+      },
+      "strong": {
+        "correct": 2491,
+        "exact": 10
+      },
+      "score": 12613
+    },
+    {
+      "epoch": 30,
+      "correct": 2534,
+      "exact": 23,
+      "mild": {
+        "correct": 2531,
+        "exact": 23
+      },
+      "strong": {
+        "correct": 2501,
+        "exact": 14
+      },
+      "score": 12634
+    },
+    {
+      "epoch": 31,
+      "correct": 2524,
+      "exact": 18,
+      "mild": {
+        "correct": 2530,
+        "exact": 21
+      },
+      "strong": {
+        "correct": 2504,
+        "exact": 14
+      },
+      "score": 12606
+    },
+    {
+      "epoch": 32,
+      "correct": 2535,
+      "exact": 29,
+      "mild": {
+        "correct": 2527,
+        "exact": 25
+      },
+      "strong": {
+        "correct": 2499,
+        "exact": 13
+      },
+      "score": 12631
+    },
+    {
+      "epoch": 33,
+      "correct": 2544,
+      "exact": 31,
+      "mild": {
+        "correct": 2532,
+        "exact": 27
+      },
+      "strong": {
+        "correct": 2510,
+        "exact": 14
+      },
+      "score": 12674
+    },
+    {
+      "epoch": 34,
+      "correct": 2534,
+      "exact": 24,
+      "mild": {
+        "correct": 2524,
+        "exact": 20
+      },
+      "strong": {
+        "correct": 2492,
+        "exact": 11
+      },
+      "score": 12618
+    },
+    {
+      "epoch": 35,
+      "correct": 2541,
+      "exact": 29,
+      "mild": {
+        "correct": 2533,
+        "exact": 27
+      },
+      "strong": {
+        "correct": 2499,
+        "exact": 11
+      },
+      "score": 12655
+    },
+    {
+      "epoch": 36,
+      "correct": 2545,
+      "exact": 30,
+      "mild": {
+        "correct": 2539,
+        "exact": 30
+      },
+      "strong": {
+        "correct": 2502,
+        "exact": 8
+      },
+      "score": 12676
+    },
+    {
+      "epoch": 37,
+      "correct": 2543,
+      "exact": 29,
+      "mild": {
+        "correct": 2536,
+        "exact": 26
+      },
+      "strong": {
+        "correct": 2511,
+        "exact": 15
+      },
+      "score": 12676
+    },
+    {
+      "epoch": 38,
+      "correct": 2533,
+      "exact": 22,
+      "mild": {
+        "correct": 2531,
+        "exact": 22
+      },
+      "strong": {
+        "correct": 2504,
+        "exact": 15
+      },
+      "score": 12634
+    },
+    {
+      "epoch": 39,
+      "correct": 2541,
+      "exact": 29,
+      "mild": {
+        "correct": 2538,
+        "exact": 27
+      },
+      "strong": {
+        "correct": 2499,
+        "exact": 12
+      },
+      "score": 12660
+    },
+    {
+      "epoch": 40,
+      "correct": 2545,
+      "exact": 31,
+      "mild": {
+        "correct": 2541,
+        "exact": 29
+      },
+      "strong": {
+        "correct": 2511,
+        "exact": 16
+      },
+      "score": 12687
+    },
+    {
+      "epoch": 41,
+      "correct": 2546,
+      "exact": 30,
+      "mild": {
+        "correct": 2537,
+        "exact": 25
+      },
+      "strong": {
+        "correct": 2512,
+        "exact": 18
+      },
+      "score": 12687
+    },
+    {
+      "epoch": 42,
+      "correct": 2546,
+      "exact": 31,
+      "mild": {
+        "correct": 2534,
+        "exact": 24
+      },
+      "strong": {
+        "correct": 2512,
+        "exact": 20
+      },
+      "score": 12684
+    },
+    {
+      "epoch": 43,
+      "correct": 2549,
+      "exact": 32,
+      "mild": {
+        "correct": 2543,
+        "exact": 31
+      },
+      "strong": {
+        "correct": 2520,
+        "exact": 20
+      },
+      "score": 12710
+    },
+    {
+      "epoch": 44,
+      "correct": 2538,
+      "exact": 24,
+      "mild": {
+        "correct": 2532,
+        "exact": 21
+      },
+      "strong": {
+        "correct": 2511,
+        "exact": 17
+      },
+      "score": 12657
+    },
+    {
+      "epoch": 45,
+      "correct": 2548,
+      "exact": 32,
+      "mild": {
+        "correct": 2542,
+        "exact": 31
+      },
+      "strong": {
+        "correct": 2517,
+        "exact": 19
+      },
+      "score": 12703
+    },
+    {
+      "epoch": 46,
+      "correct": 2548,
+      "exact": 33,
+      "mild": {
+        "correct": 2538,
+        "exact": 26
+      },
+      "strong": {
+        "correct": 2512,
+        "exact": 18
+      },
+      "score": 12694
+    },
+    {
+      "epoch": 47,
+      "correct": 2548,
+      "exact": 34,
+      "mild": {
+        "correct": 2539,
+        "exact": 27
+      },
+      "strong": {
+        "correct": 2514,
+        "exact": 18
+      },
+      "score": 12697
+    },
+    {
+      "epoch": 48,
+      "correct": 2549,
+      "exact": 33,
+      "mild": {
+        "correct": 2542,
+        "exact": 31
+      },
+      "strong": {
+        "correct": 2519,
+        "exact": 20
+      },
+      "score": 12708
+    }
+  ]
+}

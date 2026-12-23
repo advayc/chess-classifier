@@ -1,18 +1,42 @@
 # BetterTile
 
-Read the pieces on an upright, flat chessboard screenshot. The reader finds the grid on a full page, samples the 64 squares and runs a trained neural network locally with ONNX Runtime Web. The result is the piece-placement field of FEN. The image stays on the device.
+Read a chess screenshot or a photo of a physical board. The reader finds the grid on a full page, samples the 64 squares and runs a trained neural network locally with ONNX Runtime Web. The result is the piece-placement field of FEN. The image stays on the device.
 
-[Model card and evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4) · [Retraining](https://github.com/advayc/chess-classifier/blob/main/packages/bettertile/training/colab.md)
+[Photo evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/photo) · [Photo training](https://github.com/advayc/chess-classifier/actions/workflows/photo.yml) · [Screenshot evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4) · [Screenshot training](https://github.com/advayc/chess-classifier/blob/main/packages/bettertile/training/colab.md)
 
 ## Install from this checkout
 
 Use Node.js 22 or newer. Run `npm ci` in the repository root. The workspace exposes `@advayc/bettertile` and includes Sharp. To use this checkout in another project, run `npm pack ./packages/bettertile` from the root and install the resulting file in that project.
 
 ```sh
-npm install /path/to/advayc-bettertile-0.4.0.tgz onnxruntime-web@1.27.0 sharp
+npm install /path/to/advayc-bettertile-0.5.1.tgz onnxruntime-web@1.27.0 sharp
 ```
 
-The [0.3 tarball](https://github.com/advayc/chess-classifier/releases/download/chess-tile-cnn-v0.3.0/advayc-bettertile-0.3.0.tgz) and [0.3 weights on Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier) belong to the preceding version.
+## Read a photo
+
+Use a near-overhead view with all four corners visible. Save this as `read-photo.mjs` and run `node read-photo.mjs board.jpg`.
+
+```js
+import { readFile } from 'node:fs/promises'
+import sharp from 'sharp'
+import { createTileClassifier, readPhoto, rgbaToGray } from '@advayc/bettertile'
+
+const { data, info } = await sharp(process.argv[2]).rotate()
+  .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+  .toColourspace('srgb').ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+const image = rgbaToGray(data, info.width, info.height)
+const weights = await readFile(new URL(import.meta.resolve('@advayc/bettertile/photo-model')))
+const photo = await createTileClassifier(weights)
+try {
+  const read = await readPhoto(image, photo)
+  if (read?.unknown.length) console.log('Review hidden tiles', read.unknown)
+  else if (read) console.log(read.orientedPlacement)
+} finally {
+  await photo.dispose()
+}
+```
+
+`readPhoto` requires RGBA pixels. It returns null when it cannot fit the grid. Bounds and confidences refer to the returned 512 × 512 corrected image. For a manual scan pass `{ photoCorners }` as the third argument with four normalized `{x, y}` points marking the outer corners at a8, h8, h1, a1. They may extend beyond the image. `placement` and `unknown` use the aligned view, with tile indices starting at the bottom left. `orientedPlacement` applies the estimated viewing side. Unseen squares are blank placeholders until reviewed. Each non-null entry in `alternatives` gives a second choice for the matching tile. An empty string denotes a vacant square. Always check orientation and piece types.
 
 ## Read a screenshot
 
@@ -48,12 +72,6 @@ Reuse a classifier for multiple screenshots. `rgbaToGray` composites transparenc
 - `read.reliable` checks material counts, confidence and stability under small shifts. It does not certify legality or orientation. Check low-confidence squares, the viewing direction, side to move, castling rights and en passant before analysis.
 - With a screenshot and bounds, `orientPlacement` checks printed coordinates. It lets those labels decide which side is at the bottom when either side has two pawns or fewer, or their mean ranks are less than 1.5 squares apart. It sets `orientationUncertain` when those pawns lack legible coordinates or when two strong cues disagree. On crowded boards it may use the kings and the distribution of pieces to break a tie. Ask the user to confirm the side at the bottom whenever orientation is uncertain, even if `read.reliable` is true.
 
-## How the reader handles uncertainty
-
-If any of the primary network’s 64 winning probabilities falls below 0.985, a second network reads the board. The model combines their logits with weights of 60% and 40% before applying softmax. Independent tile calls always use the primary network.
-
-For a square still below 0.985, the reader checks four small shifts and counts the centered view twice when averaging probabilities. A change of label in any shifted view caps confidence at 0.5. A score below 0.98 on any square sends the placement for review. These thresholds are decision rules. The scores are not calibrated estimates of the chance that a board is correct.
-
 ## Supply the corners yourself
 
 ```js
@@ -77,6 +95,4 @@ Each result is a flat `Float32Array` with 13 probabilities per tile in `LABELS` 
 
 ## Browser
 
-A browser bundler selects the ESM browser entry. Copy the file resolved by `@advayc/bettertile/model` to your static assets and pass its URL or raw bytes to `createTileClassifier`. When self-hosting the WASM runtime, set `env.wasm.wasmPaths` before creating a classifier. See the [worker](https://github.com/advayc/chess-classifier/blob/main/src/vision.worker.ts) for a single-threaded example.
-
-For good results, keep all four corners visible. Captures of perspective views, photos, tiny boards and unfamiliar artwork can give confident wrong answers.
+A browser bundler selects the ESM browser entry. Copy the file resolved by `@advayc/bettertile/model` or `@advayc/bettertile/photo-model` to your static assets and pass its URL or raw bytes to `createTileClassifier`. When self-hosting the WASM runtime, set `env.wasm.wasmPaths` before creating a classifier. See the [worker](https://github.com/advayc/chess-classifier/blob/main/src/vision.worker.ts) for a single-threaded example.

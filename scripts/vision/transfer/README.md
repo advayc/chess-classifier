@@ -4,7 +4,7 @@ This optional check measures how the screenshot reader handles a different rende
 
 ## Run
 
-Use Node 22 or later, installed project dependencies and local Chrome or Chromium. Start in the repository root with commit `9378774` available. The [standard evaluation](../evaluation/README.md) uses the same verified 0.3.0 baseline. No additional themes, game archives or fixture downloads are needed.
+For the published 0.4 comparison and paired browser timing, start with the [archived revision](https://github.com/advayc/chess-classifier/tree/ecdd996101e4a5cf2ff2e3966fd47636b4400fa0) in a clean checkout. Use Node 22 or later, installed project dependencies and local Chrome or Chromium. Start in the repository root with commit `9378774` available. The [standard evaluation](../evaluation/README.md) uses the same verified 0.3.0 baseline. No additional themes, game archives or fixture downloads are needed.
 
 ```sh
 mkdir -p out/base

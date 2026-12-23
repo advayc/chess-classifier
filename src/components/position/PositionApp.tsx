@@ -11,6 +11,7 @@ import { ChessBoard } from '../ChessBoard'
 import { KeyboardHelp, MoveHistory, Palette, Promotion } from './BoardTools'
 import { Icon, IconButton } from '../Icon'
 import { CropEditor } from './CropEditor'
+import { PhotoCorners } from './PhotoCorners'
 import { DetectionOverlay } from './Detection'
 import { PositionControls } from './PositionControls'
 import { OpeningResults, PositionResults, resultScore } from './PositionResults'
@@ -39,9 +40,9 @@ export function PositionApp({ active }: { active: boolean }) {
   const [promotion, setPromotion] = useState<Move[]>([])
   const [error, setError] = useState<string>()
   const { sounds } = useBoardPreferences()
-  const { position, origin, orientation, uncertain, game } = board
-  const current = useMemo(() => validatePosition(position), [position])
-  const legal = useMemo(() => current.chess?.moves({ verbose: true }) ?? [], [current])
+  const { position, origin, orientation, uncertain, unknown, game } = board
+  const current = useMemo(() => unknown?.size ? undefined : validatePosition(position), [position, unknown])
+  const legal = useMemo(() => current?.chess?.moves({ verbose: true }) ?? [], [current])
   const search = usePositionEngine(active)
   const scan = useScanner(() => {
     setEditing(false)
@@ -62,7 +63,7 @@ export function PositionApp({ active }: { active: boolean }) {
   const preview = line?.[ply - 1]
   const lastMove = preview ?? (game && game.moves[game.ply - 1])
   const score = analysis?.lines[0]?.info
-  const valid = Boolean(current.fen)
+  const valid = Boolean(current?.fen)
   const correcting = origin === 'screenshot'
   const arrange = correcting || origin === 'manual' || origin === 'fen'
   const interactive = active && !held && !preview && (valid || editing || arrange)
@@ -145,14 +146,17 @@ export function PositionApp({ active }: { active: boolean }) {
 
   function clickSquare(square: string) {
     if (editing) commit(editSquares(board, { [square]: palette }), true)
+    else if (unknown?.has(indexOfSquare(square))) commit(board, true)
     else if (selected && legal.some(move => move.from === selected && move.to === square)) movePiece(selected, square, false)
     else select(square !== selected && legal.some(move => move.from === square) ? square : null)
   }
 
   useBoardShortcuts({ active, held, editing, choose: setPalette, game, preview: focused || Boolean(preview), navigate })
-  const checked = !preview && current.chess?.isCheck() ? squareAt(position.squares.indexOf(position.turn === 'w' ? 'K' : 'k')) : undefined
-  const title = focused ? (preview ? 'Line preview' : 'Engine analysis') : scan.cropping ? 'Crop image' : scan.replacing ? 'Previous position' : headings[origin]
-  const subtitle = focused ? '' : scan.cropping ? 'Fit the crop to the four edges of the board.' :
+  const checked = !preview && current?.chess?.isCheck() ? squareAt(position.squares.indexOf(position.turn === 'w' ? 'K' : 'k')) : undefined
+  const aligning = scan.cropping && scan.photo
+  const title = focused ? (preview ? 'Line preview' : 'Engine analysis') : aligning ? 'Align board corners' : scan.cropping ? 'Crop image' : scan.replacing ? 'Previous position' : headings[origin]
+  const subtitle = focused ? '' : aligning ? 'Drag each handle to the matching corner of the playing area. Use the arrow keys for fine adjustments.' :
+    scan.cropping ? 'Fit the crop to the four edges of the board.' :
     scan.progress ? 'Reading your image…' : scan.replacing ? 'Dismiss the failed scan to keep this board.' :
       editing ? 'Select a piece, then place it on the board.' :
         correcting ? 'Compare the pieces with your image.' : ''
@@ -175,12 +179,12 @@ export function PositionApp({ active }: { active: boolean }) {
               </div>
             </div>
           )}
-          <PositionSources hidden={focused} scan={scan} files={files} fen={held ? undefined : current.fen}
+          <PositionSources hidden={focused} scan={scan} files={files} fen={held ? undefined : current?.fen}
             linked={Boolean(correcting || game?.review)} preview={Boolean(preview)} variation={Boolean(game?.ply)}
             onRemove={remove} reset={reset} load={next => replace({ position: next, origin: 'fen', orientation: 'white' })} />
           <MoveHistory game={game} navigate={navigate} hidden={held || editing || focused} />
           <PositionControls focused={focused} position={position} screenshot={correcting} held={held} editing={editing} search={search}
-            error={error} analyze={() => analyze()} update={(fields: Partial<Position>) => commit(editPosition(board, fields), editing)} />
+            error={error} incomplete={Boolean(unknown?.size)} analyze={() => analyze()} update={(fields: Partial<Position>) => commit(editPosition(board, fields), editing)} />
           {!held && <PositionResults search={search} deeper={() => analyze(board, true)} />}
         </div>
 
@@ -204,6 +208,8 @@ export function PositionApp({ active }: { active: boolean }) {
 
           <div className="board-content">
             {scan.cropping && source ? (
+              source.photo ? <PhotoCorners key={source.url} url={source.url} previous={source.photoCorners}
+                onScan={scan.submitCorners} onCancel={() => cancelCrop()} onError={cancelCrop} /> :
               <CropEditor url={source.url} previous={source.crop} onScan={scan.submitCrop}
                 onCancel={() => cancelCrop()} onError={cancelCrop} />
             ) : (
@@ -213,10 +219,20 @@ export function PositionApp({ active }: { active: boolean }) {
                   evalLabel={score && analysis ? resultScore(score, analysis.turn) : undefined}
                   lastMove={lastMove} bestArrow={line?.[ply]} selected={selected} checked={checked}
                   targets={selected ? legal.filter(move => move.from === selected).map(move => move.to) : undefined}
-                  uncertain={!held && !preview ? uncertain : undefined} editing={editing} navigateHistory={!editing && Boolean(game?.moves.length || line?.length)}
+                  unknown={unknown} uncertain={!held && !preview ? uncertain : undefined} editing={editing} navigateHistory={!editing && Boolean(game?.moves.length || line?.length)}
                   onSquareClick={interactive ? clickSquare : undefined}
                   onMove={interactive ? movePiece : undefined} onDragStart={square => { if (!editing) select(square) }}
                   canDrag={square => editing || arrange || legal.some(move => move.from === square)} />
+                {!held && unknown && (
+                  <div className="unknown-review">
+                    <p role="status">{unknown.size} {unknown.size === 1 ? 'square is' : 'squares are'} outside the photo.
+                      {editing ? ' Choose a piece or the eraser, then tap a question mark.' : ' Tap a question mark to start editing before analysis.'}</p>
+                    <button type="button" className="text-button" onClick={() => {
+                      const empty = Object.fromEntries(Array.from(unknown, index => [squareAt(index), '']))
+                      commit(editSquares(board, empty), editing)
+                    }}>Mark remaining squares as empty</button>
+                  </div>
+                )}
                 {editing && <Palette selected={palette} choose={setPalette} flipped={orientation === 'black'} />}
                 <div className="board-footer">
                   <span id="orientation-label">{orientation === 'white' ? 'White' : 'Black'} at bottom</span>
@@ -243,7 +259,7 @@ export function PositionApp({ active }: { active: boolean }) {
           </div>
           {accepted ? <Detection key={accepted.id} url={accepted.overlay} detection={accepted.result.detection}
             orientation={accepted.orientation} hidden={scan.held} /> : <div id="detection" hidden />}
-          {!held && !editing && current.fen && <OpeningResults fen={current.fen} games={files.games} moves={legal} preview={Boolean(preview)} onPlay={play} />}
+          {!held && !editing && current?.fen && <OpeningResults fen={current.fen} games={files.games} moves={legal} preview={Boolean(preview)} onPlay={play} />}
           <Promotion moves={promotion} choose={move => { if (move) play(move); else setPromotion([]) }} />
         </section>
       </div>

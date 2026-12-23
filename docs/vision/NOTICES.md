@@ -56,7 +56,7 @@ The grayscale fixture `example-gray.u8.bin` comes from the example image of http
 
 ## Chess Board Dataset
 
-[Source](https://github.com/samryan18/chess-dataset/tree/62a8f5b0a45a931c91fd11bf6e1fe0c9fa0d25d9) for photo training, evaluation, the resized test fixture and the cropped board photo in the demo.
+[Source](https://github.com/samryan18/chess-dataset/tree/62a8f5b0a45a931c91fd11bf6e1fe0c9fa0d25d9) for photo training, evaluation, the resized test fixture and the cropped board photo in the demo and the tilted, blurred, cropped and shuffled example images.
 
 Copyright 2019 Samuel Ryan, Mukund Venkateswaran, Kurt Convey, Michael Deng
 

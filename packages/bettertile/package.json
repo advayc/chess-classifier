@@ -1,7 +1,7 @@
 {
   "name": "@advayc/bettertile",
-  "version": "0.5.0",
-  "description": "BetterTile — local chess recognition for screenshots and overhead board photos",
+  "version": "0.5.1",
+  "description": "BetterTile — local chess recognition for screenshots and chessboard photos",
   "type": "module",
   "types": "./index.d.ts",
   "exports": {
@@ -13,7 +13,11 @@
       "types": "./index.d.ts",
       "import": "./index.js"
     },
-    "./photo-model": "./model/photo-v5.onnx",
+    "./projection": {
+      "types": "./projection.d.ts",
+      "import": "./projection.js"
+    },
+    "./photo-model": "./model/photo-v5-1.onnx",
     "./model": "./model/chess-tile-cnn-v4.onnx"
   },
   "files": [
@@ -21,7 +25,10 @@
     "index.d.ts",
     "board.js",
     "photo.js",
-    "model/photo-v5.onnx",
+    "ranks.js",
+    "projection.js",
+    "projection.d.ts",
+    "model/photo-v5-1.onnx",
     "coordinates.js",
     "coordinate-weights.js",
     "detect.js",

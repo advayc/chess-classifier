@@ -6,7 +6,7 @@ Review a game with Stockfish 19 or open **Position** to analyze a screenshot, bo
 
 ## Scan a physical board
 
-In **Position**, select **Physical board photo** and choose, paste, or drop an image. Take the photo from above with the whole board in frame and its edges roughly level. The 0.5 photo model is experimental. Check every piece against the corrected photo. Use **Edit board** and **Correct orientation** before analysis.
+In **Position**, select **Physical board photo** and choose, paste, or drop an image. BetterTile 0.5.1 can scan rotated, angled and partially cropped boards. If the grid is off, use **Align corners**. Match the four labels to the board, extending the grid past the photo where necessary. Fill in **?** squares before copying FEN or starting analysis. You can edit composed positions even when they are illegal for play. Check every piece and the orientation.
 
 Leave photo mode off for 2D screenshots. Both readers need you to confirm whose turn it is, castling rights and en passant.
 

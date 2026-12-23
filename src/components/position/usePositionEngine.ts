@@ -60,6 +60,7 @@ export function usePositionEngine(active: boolean) {
   }
 
   function start(board: BoardState, deep = false): string | undefined {
+    if (board.unknown?.size) return 'Fill in the missing squares before analysis.'
     const { fen, chess, error } = validatePosition(board.position)
     if (!fen || !chess) return error
     const { game } = board

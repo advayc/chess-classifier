@@ -10,7 +10,7 @@ const runtime = new URL('./', self.location.href)
 const post = (message: VisionResponse) => self.postMessage(message)
 
 function loadModel(photo = false): Promise<TileClassifier> {
-  const name = photo ? 'photo-v5.onnx' : 'chess-tile-cnn-v4.onnx'
+  const name = photo ? 'photo-v5-1.onnx' : 'chess-tile-cnn-v4.onnx'
   let session = sessions.get(name)
   if (!session) {
     ort.env.wasm.numThreads = 1
@@ -59,7 +59,7 @@ function clearImage() {
   cachedImage = null
 }
 
-async function readScreenshot({ id, sourceId, file, crop, photo }: ScanRequest) {
+async function readScreenshot({ id, sourceId, file, crop, photo, photoCorners }: ScanRequest) {
   const current = () => id === latestId
   const status = (label: string, value: number) => post({ type: 'progress', id, label, value })
   const model = loadModel(photo).catch(() => null)
@@ -80,7 +80,7 @@ async function readScreenshot({ id, sourceId, file, crop, photo }: ScanRequest) 
         uncachedBitmap = null
       }
     }
-    const { gray, source, region } = toGray(bitmap, crop)
+    const { gray, source, region } = toGray(bitmap, photoCorners ? undefined : crop)
     uncachedBitmap?.close()
     uncachedBitmap = null
 
@@ -101,7 +101,7 @@ async function readScreenshot({ id, sourceId, file, crop, photo }: ScanRequest) 
     }
     let announced = false
     if (photo) status('Reading board photo', 3)
-    const scan = photo ? await readPhoto(gray, classifier) : await readRegion(gray, classifier, {
+    const scan = photo ? await readPhoto(gray, classifier, { photoCorners }) : await readRegion(gray, classifier, {
       cropped: Boolean(crop),
       onCandidate: () => {
         if (!announced) {
@@ -112,15 +112,23 @@ async function readScreenshot({ id, sourceId, file, crop, photo }: ScanRequest) 
     })
     if (!current()) return
     if (!scan) {
-      if (photo) throw new Error('Use a photo taken directly above the board. Keep all four corners visible and fill most of the frame.')
+      if (photoCorners) throw new Error('Check the four corners and keep part of the board inside the photo.')
+      if (photo) throw new Error('Use Align corners to mark the grid or try another photo taken directly above the board.')
       throw new Error('Couldn’t find a complete board. Crop close to all 64 squares and try again.')
     }
-    const { placement, orientation, orientationUncertain } = orientPlacement(scan.placement,
-      photo ? undefined : { image: gray, bounds: scan.corners })
+    const { placement, orientation, orientationUncertain } = 'rectified' in scan
+      ? { placement: scan.orientedPlacement, orientation: scan.orientation, orientationUncertain: true }
+      : orientPlacement(scan.placement, { image: gray, bounds: scan.corners })
+    const missing = new Set('unknown' in scan ? scan.unknown : [])
     const tiles = Array.from({ length: 64 }, (_, index) => {
-      const confidence = scan.confidences[(7 - Math.floor(index / 8)) * 8 + index % 8]
-      return { confidence, uncertain: confidence < UNCERTAIN_BELOW }
+      const tile = (7 - Math.floor(index / 8)) * 8 + index % 8
+      const confidence = scan.confidences[tile]
+      const alternative = 'alternatives' in scan ? scan.alternatives[tile] : undefined
+      return { confidence, uncertain: confidence < UNCERTAIN_BELOW, unknown: missing.has(tile), alternative }
     })
+    const unknown = tiles.flatMap((tile, index) =>
+      tile.unknown ? [orientation === 'black' ? 63 - index : index] : [],
+    )
     const uncertain = tiles.flatMap((tile, index) =>
       tile.uncertain ? [orientation === 'black' ? 63 - index : index] : [],
     )
@@ -146,7 +154,7 @@ async function readScreenshot({ id, sourceId, file, crop, photo }: ScanRequest) 
     if (current()) post({
       type: 'result', id, result: {
         placement, orientation, orientationUncertain: photo || orientationUncertain,
-        uncertain, reliable: scan.reliable, clipped: 'clipped' in scan && scan.clipped, detection,
+        uncertain, unknown, reliable: scan.reliable, clipped: 'clipped' in scan && scan.clipped, detection,
       },
     })
   } catch (error) {

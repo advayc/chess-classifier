@@ -30,6 +30,7 @@ export const ChessBoard = memo(function ChessBoard({
   position = false,
   editing = false,
   uncertain,
+  unknown,
   checked,
   navigateHistory = false,
   onDragStart,
@@ -51,6 +52,7 @@ export const ChessBoard = memo(function ChessBoard({
   position?: boolean
   editing?: boolean
   uncertain?: ReadonlySet<number>
+  unknown?: ReadonlySet<number>
   checked?: string
   navigateHistory?: boolean
   onDragStart?: (square: string) => void
@@ -89,6 +91,7 @@ export const ChessBoard = memo(function ChessBoard({
   const interactive = Boolean(onSquareClick)
   const cells = useMemo(() => squares.map(({ square, piece, dark, index }, displayed) => {
     const flagged = uncertain?.has(index)
+    const missing = unknown?.has(index)
     const inCheck = checked === square
     const isSelected = selected === square
     const isTarget = preferences.legalMoves && targets?.includes(square)
@@ -114,11 +117,11 @@ export const ChessBoard = memo(function ChessBoard({
         tabIndex={cursor === displayed ? 0 : -1}
         onFocus={() => setCursor(displayed)}
         aria-disabled={!interactive}
-        aria-label={[square, pieceName(piece), classification && CLASS_LABEL[classification], flagged && 'needs review', inCheck && 'in check', isTarget && 'legal destination'].filter(Boolean).join(', ')}
+        aria-label={[square, missing ? 'unknown' : pieceName(piece), classification && CLASS_LABEL[classification], flagged && 'needs review', inCheck && 'in check', isTarget && 'legal destination'].filter(Boolean).join(', ')}
       >
         {preferences.coordinates && (square[0] === (orientation === 'white' ? 'a' : 'h')) ? <span className="board-coordinate rank-coordinate" aria-hidden="true" data-coordinate={square[1]} /> : null}
         {preferences.coordinates && (square[1] === (orientation === 'white' ? '1' : '8')) ? <span className="board-coordinate file-coordinate" aria-hidden="true" data-coordinate={square[0]} /> : null}
-        {piece ? (
+        {missing ? <span className="unknown-square" aria-hidden="true">?</span> : piece ? (
           <img
             src={pieceSource(piece, pieces)}
             alt=""
@@ -127,7 +130,7 @@ export const ChessBoard = memo(function ChessBoard({
         ) : null}
       </button>
     )
-  }), [squares, uncertain, checked, selected, preferences, targets, highlightedMove, moveClass,
+  }), [squares, uncertain, unknown, checked, selected, preferences, targets, highlightedMove, moveClass,
     dragSource, cursor, interactive, orientation, pieces])
 
   function movePointer(event: PointerEvent<HTMLDivElement>) {

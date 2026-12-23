@@ -276,7 +276,7 @@ test('photo mode reads a physical board locally and preserves its review overlay
   await page.locator('#crop-editor').press('Escape')
   await expect(page.locator('#detection')).toBeVisible()
   expect(requests).toEqual([])
-  expect(models).toEqual(['/runtime/photo-v5.onnx'])
+  expect(models).toEqual(['/runtime/photo-v5-1.onnx'])
 })
 
 test('the photo showcase plays on demand and opens the pictured position', async ({ page }) => {

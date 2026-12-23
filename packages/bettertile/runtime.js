@@ -9,7 +9,7 @@ export async function startClassifier(ort, source) {
   const supportsContext = session.outputNames.includes('boardProbs')
   return {
     supportsRgb, supportsContext,
-    async predict(tiles, { board = false, rgb = false, context } = {}) {
+    async predict(tiles, { board = false, rgb = false, context, lowResolution = false } = {}) {
       if (rgb && !supportsRgb) throw new RangeError('This model only accepts grayscale tiles')
       const area = rgb ? 3 * TILE_AREA : TILE_AREA
       const count = tiles.length / area
@@ -37,7 +37,8 @@ export async function startClassifier(ort, source) {
       }
       const rows = count + (context ? 64 : 0)
       const input = new ort.Tensor('float32', data, [rows, data.length / rows])
-      const name = (board || context) && supportsContext ? 'boardProbs' : 'probs'
+      const name = (board || context) && supportsContext ? 'boardProbs' :
+        lowResolution && session.outputNames.includes('lowResProbs') ? 'lowResProbs' : 'probs'
       const outputs = await session.run({ tiles: input }, [name])
       const predictions = outputs[name].data
       return context ? predictions.subarray(64 * LABELS.length) : predictions

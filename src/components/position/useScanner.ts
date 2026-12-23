@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CropRect } from '../../crop'
-import { screenshotError, type ScanRequest, type ScanResult, type VisionResponse } from '../../screenshot'
+import { screenshotError, type PhotoCorner, type ScanRequest, type ScanResult, type VisionResponse } from '../../screenshot'
 import { opposite, type Orientation } from './position-state'
 
-type Source = { file: File; url: string; sourceId: number; crop?: CropRect; example: boolean; photo: boolean }
+type Source = { file: File; url: string; sourceId: number; crop?: CropRect; photoCorners?: PhotoCorner[]; example: boolean; photo: boolean }
 type Accepted = Source & { overlay: string; id: number; result: ScanResult; orientation: Orientation; duration: number }
 const unavailable = 'The scanner could not start. Try again in a recent browser or load a FEN.'
 
@@ -79,7 +79,7 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
           return
         }
         const duration = performance.now() - started
-        const previous = accepted?.file === next.file ? accepted.orientation : undefined
+        const previous = !next.photoCorners && accepted?.file === next.file ? accepted.orientation : undefined
         const orientation = accept(data.result, previous, next.example)
         const rectified = data.result.detection.rectified
         const overlay = rectified ? URL.createObjectURL(rectified) : next.url
@@ -87,8 +87,8 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
         setAccepted({ ...next, overlay, result: data.result, orientation, id, duration })
         setPending(undefined)
       }
-      const { sourceId, file, crop, photo } = next
-      reader.postMessage({ type: 'scan', id, file, sourceId, crop, photo } satisfies ScanRequest)
+      const { sourceId, file, crop, photo, photoCorners } = next
+      reader.postMessage({ type: 'scan', id, file, sourceId, crop, photo, photoCorners } satisfies ScanRequest)
       timer.current = setTimeout(() => retire('Scanning took too long. Try a closer crop or load a FEN.'), 45_000)
     } catch {
       retire(unavailable)
@@ -138,6 +138,9 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
       setCropping(true)
     },
     cancelCrop() { setCropping(false) },
+    submitCorners(photoCorners: PhotoCorner[]) {
+      if (source?.photo) scan({ ...source, crop: undefined, photoCorners })
+    },
     submitCrop(crop: CropRect) {
       if (source) scan({ photo: source.photo, file: source.file, sourceId: source.sourceId, url: source.url, crop, example: source.example })
     },

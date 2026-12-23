@@ -6,7 +6,7 @@
 \usepackage[hmargin=1.15in,vmargin=1.08in]{geometry}
 \usepackage{graphicx,amsmath,booktabs}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={BetterTile 0.5: Reading Chess Positions from Photographs},
+\hypersetup{pdftitle={BetterTile 0.5 and 0.5.1: Reading Chess Positions from Photographs},
   pdfauthor={Advay Chandorkar},pdfsubject={Chessboard recognition and evaluation}}
 
 \input{example.tex}
@@ -14,21 +14,21 @@
 \newcommand{\src}[2]{\href{\repo/blob/24747336782f66b3c710f9cebf1779e3a0ba5716/#1}{#2}}
 \newcommand{\dataurl}{https://github.com/samryan18/chess-dataset/tree/62a8f5b0a45a931c91fd11bf6e1fe0c9fa0d25d9}
 \title{\vspace{-2.1em}\includegraphics[width=30pt]{mark.png}\\[8pt]
-  BetterTile 0.5\\[4pt]\large Reading Chess Positions from Photographs}
+  BetterTile 0.5 and 0.5.1\\[4pt]\large Reading Chess Positions from Photographs}
 \author{Advay Chandorkar}
 \date{December 2026}
 
 \begin{document}
 \maketitle
 \begin{abstract}
-BetterTile reads the arrangement of pieces on a chessboard from an
+BetterTile 0.5 reads the arrangement of pieces on a chessboard from an
 overhead photograph. It locates the board using the alternating colors
 of its squares, corrects for perspective and classifies each square with
 a convolutional neural network. On 88 test photographs of 80 distinct
 positions, the browser application returned 88 predictions. It read
 5,567 of 5,632 squares correctly (98.85\%). Requiring all 64 squares
 and the viewing direction to be correct reduced the result to 66 of 88
-photographs (75.0\%). The test covers a single collection of photographs.
+photographs (75.0\%). The addendum on page~8 evaluates version 0.5.1.
 \end{abstract}
 
 \section{The recognition problem}
@@ -381,7 +381,7 @@ decoding, resizing, model startup, orientation, display and chess analysis.
 The median of the 6,144 per-page speed ratios was $70.67\times$.
 We did not measure photo latency in this experiment.
 
-In a separate regression check, the current Chrome worker read all 156
+In a separate regression check, the 0.5 Chrome worker read all 156
 app captures correctly in screen order. It oriented 151 correctly. All
 five orientation errors were among the 16 requests for an orientation
 check~\cite{evaluation}. These captures exercise the application's own
@@ -420,4 +420,53 @@ and \src{docs/vision/photo/training.json}{validation history}.
 \src{docs/vision/v4/README.md}{\emph{BetterTile 0.4} model card} and
 \src{docs/vision/v4/measurements.json}{paired measurements}.
 \end{thebibliography}
+\clearpage
+\section*{BetterTile 0.5.1}
+The preceding pages describe version 0.5. This update asks what happens
+when a camera moves, detail is lost or part of the board falls outside
+the frame. An angled camera changes both the direction and the spacing
+of grid lines. The reader now estimates two directions independently
+from neighboring crossings. It then fits the same projective map. Where
+printed ranks are visible on both borders, it compares the widths of
+the numerals 1 and 8 to help identify White's side.
+
+Two GitHub-hosted runs used the same split and network as version 0.5.
+One added \href{\repo/actions/runs/51431501575}{compression and distortion}.
+The other applied \href{\repo/actions/runs/51434202940}{blur before compression}.
+Of 48 epochs each, epochs~\bestepoch{} and~\opticalepoch{} respectively
+maximized $3C+M+S$, using validation square counts on clean and two
+degraded views. The reader averages both networks' scores with those
+of version 0.5. When either central grid spacing falls below 24 pixels,
+it uses only the second network's scores.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Exact boards out of 88} & Correct squares \\
+\cmidrule(lr){2-3}
+Input & 0.5 & 0.5.1 & 0.5.1 \\
+\midrule
+\comparisonrows
+\bottomrule
+\end{tabular}
+\caption{The Chrome worker read the same images with both versions.
+Exact matches include orientation. Misses earn zero credit. The final
+two rows score only the visible part of a cropped board.}
+\end{table}
+
+These trials reuse 88 photographs of 80 placements. The severe test uses a width of 320 pixels, blur and JPEG quality 25. The combined test adds rotation and reduced contrast to a 600-pixel image with blur and JPEG compression.
+Simulated tilt projects a flat image and cannot model one piece hiding
+another. Composed boards rearrange photographed tiles and omit the
+black king. These are development measurements on familiar equipment.
+
+\paragraph{Missing information.}
+When two files are missing, the visible pattern can be identical whether
+they were cut from the left or the right. The user can extend the grid
+beyond the image and identify a8. With the true corners supplied, the
+reader marked all 1,056 hidden squares as unknown. A user must resolve
+these squares before exporting FEN or starting analysis. See the
+\href{\repo/pull/9}{implementation and paired measurements} for the
+transforms, label caveats and per-image predictions.
 \end{document}

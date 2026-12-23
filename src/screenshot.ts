@@ -28,16 +28,18 @@ interface Detection {
   source: { width: number; height: number }
   bounds: { x: number; y: number; width: number; height: number }
   placement: string
-  tiles: { confidence: number; uncertain: boolean }[]
+  tiles: { confidence: number; uncertain: boolean; unknown?: boolean; alternative?: { piece: string; confidence: number } | null }[]
 }
 
-export type ScanRequest = { type: 'scan'; id: number; sourceId: number; file: File; crop?: CropRect; photo?: boolean }
+export type PhotoCorner = { x: number; y: number }
+export type ScanRequest = { type: 'scan'; id: number; sourceId: number; file: File; crop?: CropRect; photo?: boolean; photoCorners?: PhotoCorner[] }
 export type VisionRequest = ScanRequest | { type: 'prepare' } | { type: 'clear' }
 export type ScanResult = {
   orientation: 'white' | 'black'
   orientationUncertain?: boolean
   clipped?: boolean
   uncertain: number[]
+  unknown?: number[]
   placement: string
   detection: Detection
   reliable: boolean

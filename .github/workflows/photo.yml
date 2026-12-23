@@ -1,9 +1,6 @@
 name: Train BetterTile Photo
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/bettertile-camera]
-    paths: [packages/bettertile/training/photo.py]
 permissions:
   contents: read
 jobs:
@@ -26,9 +23,22 @@ jobs:
       - run: |
           pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
           pip install onnx==1.18.0 numpy==2.2.6 pillow==11.3.0
-      - run: python -u packages/bettertile/training/photo.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Train and package both photo networks
         env:
           PHOTO_RUNNER: ${{ runner.environment }}
+        run: |
+          python -u packages/bettertile/training/photo.py compressed
+          mv output/photo-v5-1.onnx compressed.onnx
+          mv output/training.json training.json
+          python -u packages/bettertile/training/photo.py optical
+          mv output/photo-v5-1.onnx optical.onnx
+          mv output/training.json output/optical.json
+          mv training.json output/
+          node scripts/vision/pack-photo.mjs output/photo-v5-1.onnx optical.onnx compressed.onnx packages/bettertile/model/photo-v5.onnx
       - uses: actions/upload-artifact@v4
         with:
           name: photo

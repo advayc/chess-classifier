@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import photoScores from '../../docs/vision/photo/v51/summary.json'
 import { AsciiKnight } from '../components/landing/AsciiKnight'
 import { BetterTile } from '../components/landing/BetterTile'
 import { GameReview } from '../components/landing/GameReview'
@@ -23,7 +24,7 @@ function Questions() {
         </details>
         <details>
           <summary>What can I import?</summary>
-          <p>In <a href="/review">game review</a>, enter a Chess.com or Lichess username or game link, paste PGN, or open a PGN file. To <a href="/position">analyze a single position</a>, use a screenshot or overhead board photo, paste FEN, load PGN, or set up the board by hand.</p>
+          <p>In <a href="/review">game review</a>, enter a Chess.com or Lichess username or game link, paste PGN, or open a PGN file. To <a href="/position">analyze a single position</a>, use a screenshot or board photo, paste FEN, load PGN, or set up the board by hand.</p>
         </details>
         <details>
           <summary>Does my screenshot leave my device?</summary>
@@ -31,7 +32,7 @@ function Questions() {
         </details>
         <details>
           <summary>Which screenshots work best?</summary>
-          <p>Use a 2D board with all four corners visible. Crop out extra boards. For an overhead photo, select Physical board photo in Position. Unfamiliar piece sets can be harder to read. Check the pieces, orientation, side to move, castling rights and en passant before analysis.</p>
+          <p>Use a 2D board with all four corners visible. Crop out extra boards. For a real board, select Physical board photo in Position. Unfamiliar piece sets can be harder to read. Check the pieces, orientation, side to move, castling rights and en passant before analysis.</p>
         </details>
         <details>
           <summary>How accurate is BetterTile?</summary>
@@ -39,7 +40,7 @@ function Questions() {
         </details>
         <details>
           <summary>Can I use the model in my own project?</summary>
-          <p>The <a href={modelSource}>BetterTile 0.5 reader and weights</a> run in a browser or in Node.js. Train the <a href={photoTraining}>photo model on GitHub Actions</a> or follow the <a href={screenshotTraining}>screenshot training guide</a>. The classifier on <a href="https://www.npmjs.com/package/@advayc/chess-tile-cnn">npm</a> and the model on <a href="https://huggingface.co/advaycc/bettertile-chess-classifier">Hugging Face</a> are earlier releases.</p>
+          <p>The <a href={modelSource}>BetterTile 0.5.1 reader and weights</a> run in a browser or in Node.js. Train the <a href={photoTraining}>photo model on GitHub Actions</a> or follow the <a href={screenshotTraining}>screenshot training guide</a>. The classifier on <a href="https://www.npmjs.com/package/@advayc/chess-tile-cnn">npm</a> and the model on <a href="https://huggingface.co/advaycc/bettertile-chess-classifier">Hugging Face</a> are earlier releases.</p>
         </details>
       </div>
     </section>
@@ -65,7 +66,7 @@ function Footer() {
           <a href={photoTraining}>Photo training <Arrow diagonal /></a>
           <a href={screenshotTraining}>Screenshot training <Arrow diagonal /></a>
           <a href={modelReport}>Screenshot results <Arrow diagonal /></a>
-          <a href="/runtime/photo-v5.onnx" download>Photo weights <Arrow /></a>
+          <a href="/runtime/photo-v5-1.onnx" download>Photo weights <Arrow /></a>
           <a href="/runtime/chess-tile-cnn-v4.onnx" download>Screenshot weights <Arrow /></a>
         </nav>
         <nav aria-label="Project resources">
@@ -106,14 +107,18 @@ export default function HomePage() {
         <section className={styles.demo} id="photos" aria-labelledby="photo-title">
           <div className={styles.photo}>
             <div className={styles.photoCopy}>
-              <span>BetterTile 0.5</span>
+              <span>BetterTile 0.5.1</span>
               <h2 id="photo-title">Scan a real board</h2>
-              <p>Take a photo from above, with all four corners in view. BetterTile straightens the board and reads the pieces on your device. Check the position, then explore moves with Stockfish.</p>
+              <p>BetterTile reads the pieces on your device. For a tilted or cropped board, use <strong>Align corners</strong> to adjust the grid. Fill in any squares marked <strong>?</strong> before analysis.</p>
               <div className={styles.actions}>
                 <a className={styles.primary} href="/position?mode=photo">Scan your board <Arrow /></a>
                 <a className={styles.secondary} href="/position?example=photo">Try this photo</a>
               </div>
-              <p className={styles.photoResult}>The model found all 88 boards in our photo test and read <strong>66 positions exactly</strong>, including orientation. Other chess sets may be harder to read. <a href={`${repository}/tree/main/docs/vision/photo`}>See the benchmark</a> · <a href="/docs/bettertile-report.pdf">Read the report (PDF)</a></p>
+              <p className={styles.photoResult}>
+                Try a <a href="/position?example=tilted">simulated tilt</a>, <a href="/position?example=blurred">blurred photo</a>,{' '}
+                <a href="/position?example=cropped">cropped board</a> or <a href="/position?example=composed">composed position</a>.
+              </p>
+              <p className={styles.photoResult}>On one photo collection, BetterTile read <strong>{photoScores.summary.clean.exact} of 88 positions exactly</strong>, including orientation. After heavy blur and compression, it read {photoScores.summary.severe.exact} of 88 exactly. <a href={`${repository}/tree/main/docs/vision/photo`}>See the benchmark</a> · <a href="/docs/bettertile-report.pdf">Read the report (PDF)</a></p>
             </div>
             <PhotoDemo />
           </div>

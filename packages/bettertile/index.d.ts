@@ -25,7 +25,7 @@ export interface BoardPrediction {
 export interface TileClassifier {
   readonly supportsRgb?: boolean
   readonly supportsContext?: boolean
-  predict(tiles: Float32Array, options?: { board?: boolean; rgb?: boolean; context?: Float32Array }): Promise<Float32Array>
+  predict(tiles: Float32Array, options?: { board?: boolean; rgb?: boolean; context?: Float32Array; lowResolution?: boolean }): Promise<Float32Array>
   dispose(): Promise<void>
 }
 
@@ -47,7 +47,7 @@ export function findBoards(image: GrayImage, options?: { limit?: number; minSide
 export function isPlausible(placement: string): boolean
 export function orientPlacement(
   placement: string,
-  options?: { image: GrayImage; bounds: BoardBounds },
+  options?: { image: GrayImage; bounds: BoardBounds; sideHint?: 'white' | 'black' } | { sideHint: 'white' | 'black' },
 ): { placement: string; orientation: 'white' | 'black'; orientationUncertain?: boolean }
 export function readBoard(
   image: GrayImage,
@@ -67,5 +67,14 @@ export function readRegion(
 export interface PhotoImage extends GrayImage {
   readonly rgba: ArrayLike<number>
 }
-export function rectifyPhoto(image: PhotoImage): PhotoImage | null
-export function readPhoto(image: PhotoImage, classifier: TileClassifier): Promise<(BoardRead & { rectified: PhotoImage }) | null>
+type PhotoCorners = readonly import('./projection.js').PhotoPoint[]
+export function rectifyPhoto(image: PhotoImage, photoCorners?: PhotoCorners): (PhotoImage & { unknown?: number[] }) | null
+export function readPhoto(image: PhotoImage, classifier: TileClassifier, options?: { photoCorners?: PhotoCorners }): Promise<(BoardRead & {
+  rectified: PhotoImage
+  orientation: 'white' | 'black'
+  orientedPlacement: string
+  /** Alternate labels for close calls, in the same order as confidences. */
+  alternatives: ({ piece: string; confidence: number } | null)[]
+  /** Unseen tiles in a1-to-h8 order before orientation, blank placeholders in placement. */
+  unknown: number[]
+}) | null>

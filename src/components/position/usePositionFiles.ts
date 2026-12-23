@@ -5,6 +5,11 @@ import type { GameRecord } from '../../types'
 import { usePendingScreenshot } from '../ScreenshotHandoff'
 import type { Scanner } from './useScanner'
 
+const examples = new Map([
+  ['photo', 'board-photo.jpg'], ['tilted', 'tilted.png'], ['blurred', 'blurred.jpg'],
+  ['cropped', 'cropped.png'], ['composed', 'composed.png'],
+])
+
 export type Tab = 'screenshot' | 'setup' | 'fen' | 'pgn'
 
 export function usePositionFiles(active: boolean, scan: Scanner, loadGame: (game: GameRecord) => void) {
@@ -86,19 +91,19 @@ export function usePositionFiles(active: boolean, scan: Scanner, loadGame: (game
     scan.open(file)
   }
 
-  async function openExample(photo = false) {
+  async function openExample(photo = false, filename = 'board-photo.jpg') {
     cancelExample()
     const controller = new AbortController()
     example.current = controller
     setExampleLoading(true)
     try {
-      const response = await fetch(photo ? '/landing/board-photo.jpg' : EXAMPLE_SCREENSHOT, { signal: controller.signal })
+      const response = await fetch(photo ? '/landing/' + filename : EXAMPLE_SCREENSHOT, { signal: controller.signal })
       if (!response.ok) throw new Error()
       const image = await response.blob()
       if (!controller.signal.aborted) {
         setTab('screenshot')
-        const name = photo ? 'BetterTile board photo.jpg' : 'BetterTile example.jpg'
-        scan.open(new File([image], name, { type: 'image/jpeg' }), !photo, photo)
+        const name = photo ? 'BetterTile ' + filename : 'BetterTile example.jpg'
+        scan.open(new File([image], name, { type: image.type }), !photo, photo)
       }
     } catch {
       if (!controller.signal.aborted) scan.setError('The example could not load. Choose an image or try again.')
@@ -122,9 +127,10 @@ export function usePositionFiles(active: boolean, scan: Scanner, loadGame: (game
         return
       }
       const query = new URLSearchParams(location.search)
-      const photo = query.get('example') === 'photo'
+      const filename = examples.get(query.get('example') ?? '')
+      const photo = Boolean(filename)
       if (photo || query.get('mode') === 'photo') enablePhoto()
-      if (photo || query.get('example') === 'bishop') void loadExample(photo)
+      if (photo || query.get('example') === 'bishop') void loadExample(photo, filename)
     })
     return () => {
       mounted = false

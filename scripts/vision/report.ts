@@ -17,7 +17,7 @@ await copyFile(photo, out + '/photo.jpg')
 const { data, info } = await sharp(photo).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
 await sharp(photo).extract({ left: 252, top: 252, width: 10, height: 10 }).grayscale()
   .resize(300, 300, { kernel: 'nearest' }).png().toFile(out + '/crossing.png')
-const weights = await readFile(new URL(import.meta.resolve('@advayc/bettertile/photo-model')))
+const weights = await readFile('packages/bettertile/model/photo-v5.onnx')
 assert.equal(createHash('sha256').update(weights).digest('hex'), results.photo['photo-v5.onnx'])
 const model = await createTileClassifier(weights)
 const passes: { tiles: Float32Array, scores: Float32Array }[] = []
@@ -58,6 +58,30 @@ const numbers = { north: rotations[0], east: rotations[1], south: rotations[2], 
 const macros = Object.entries(numbers).map(([key, value]) =>
   '\\newcommand{\\score' + key + '}{' + value.toFixed(4) + '}')
 macros.push('\\newcommand{\\examplefen}{' + scan.placement + '}')
+const stress = 'docs/vision/photo/v51/'
+const current = JSON.parse(await readFile(stress + 'summary.json', 'utf8'))
+const model51 = await readFile(new URL(import.meta.resolve('@advayc/bettertile/photo-model')))
+assert.equal(createHash('sha256').update(model51).digest('hex'), current.assets['photo-v5-1.onnx'])
+const inputs = {
+  clean: 'Original photograph', light: 'Light compression', mild: 'Moderate degradation',
+  severe: 'Severe degradation', rotation: 'Rotation', combined: 'Combined degradation',
+  perspective: 'Simulated tilt', artificial: 'Composed position', incomplete: 'Cropped, automatic',
+  incompleteCorners: 'Cropped, known corners',
+}
+const comparisons = Object.entries(inputs).map(([group, label]) => {
+  const row = current.summary[group]
+  assert.equal(row.images, 88)
+  const baseline = current.baseline[group]?.visibleExact ?? '--'
+  return [label, baseline, row.visibleExact, row.correct + '/' + row.visible].join(' & ') + ' \\\\'
+})
+assert.equal(current.summary.incompleteCorners.hiddenUnknown, 1056)
+macros.push('\\newcommand{\\comparisonrows}{%\n' + comparisons.join('\n') + '}')
+for (const [file, macro] of [['training', 'bestepoch'], ['optical', 'opticalepoch']]) {
+  const history = JSON.parse(await readFile(stress + file + '.json', 'utf8')).history as { epoch: number, score: number }[]
+  assert.equal(history.length, 48)
+  const winner = history.reduce((a, b) => a.score >= b.score ? a : b)
+  macros.push('\\newcommand{\\' + macro + '}{' + winner.epoch + '}')
+}
 await writeFile(out + '/example.tex', macros.join('\n'))
 
 const points = training.history.map(({ epoch, correct }) =>
@@ -76,5 +100,5 @@ await sharp(Buffer.from(curve), { density: 144 }).png().toFile(out + '/training.
 execFileSync('tectonic', [...process.argv.slice(2), '--keep-logs', 'report.tex'], { cwd: out, stdio: 'inherit' })
 const log = await readFile(out + '/report.log', 'utf8')
 assert.doesNotMatch(log, /Overfull|Missing character:|undefined references|undefined citations/i)
-assert.match(log, /Output written on report.xdv \(7 pages,/)
+assert.match(log, /Output written on report.xdv \(8 pages,/)
 await copyFile(out + '/report.pdf', 'public/docs/bettertile-report.pdf')

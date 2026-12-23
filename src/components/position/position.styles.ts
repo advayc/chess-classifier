@@ -157,6 +157,19 @@ export default [
     '#analyze': { width: '100%' },
     '#position-error': { marginBottom: '.75rem' },
 
+    '.unknown-square': {
+      display: 'grid',
+      placeItems: 'center',
+      width: '60%',
+      aspectRatio: 1,
+      borderRadius: '50%',
+      background: '#17243d',
+      color: 'white',
+      fontWeight: 650,
+      fontSize: 'clamp(.95rem, 3vw, 1.375rem)',
+    },
+    '.unknown-review': { marginTop: '.65rem', color: token('secondary'), lineHeight: '1.45', fontSize: '.9rem' },
+
     '#orientation-label': { fontVariantNumeric: 'tabular-nums' },
     '.keyboard-help': { textAlign: 'right' },
     '.keyboard-help[open]': { width: '100%', textAlign: 'left' },

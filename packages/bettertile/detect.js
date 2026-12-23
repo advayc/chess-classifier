@@ -380,7 +380,7 @@ function backRankHint(kings, rows) {
  * In image-assisted mode, orientationUncertain flags a weak pawn cue without
  * reliable coordinates, or disagreement between two strong cues.
  */
-export function orientPlacement(placement, { image, bounds } = {}) {
+export function orientPlacement(placement, { image, bounds, sideHint } = {}) {
   const rows = placement.split('/').map(rank => rank.replace(/\d/g, digit => '.'.repeat(Number(digit))))
   const total = { P: 0, p: 0 }
   const seen = { P: 0, p: 0 }
@@ -399,7 +399,7 @@ export function orientPlacement(placement, { image, bounds } = {}) {
   const hint = ambiguous ? printed : null
   const kings = assisted && !printed ? oppositeKings(placement, rows) : null
   const fallback = ambiguous && seen.P && seen.p ? backRankHint(kings, rows) : null
-  const side = hint ?? fallback ?? (gap < 0 ? 'black' : 'white')
+  const side = sideHint ?? hint ?? fallback ?? (gap < 0 ? 'black' : 'white')
   const uncertain = printed ? printed !== side : ambiguous || (kings && kings !== side)
   const warning = assisted && uncertain ? { orientationUncertain: true } : {}
   if (side === 'white') return { placement, orientation: 'white', ...warning }

@@ -1,3 +1,4 @@
+import argparse
 import hashlib
 import io
 import json
@@ -31,7 +32,7 @@ def degrade(board, side, quality, sigma=0, phase=(0, 0)):
         return encoded.crop((x, y, x + side, y + side)).resize((256, 256), Image.Resampling.BICUBIC)
 
 
-def dataset():
+def dataset(optical):
     files = sorted(Path("data/labeled_preprocessed").glob("*.png"))
     assert len(files) == 500
     positions = sorted(set(map(placement, files)), key=lambda s: hashlib.sha256(s.encode()).digest())
@@ -53,13 +54,16 @@ def dataset():
         pieces = [LABELS.index(c) for row in fen.split("-") for token in row
                   for c in ("1" * int(token) if token.isdigit() else token)]
         assert len(pieces) == 64
-        variants = [board, degrade(board, 192, 65, 0.45)]
-        if fen in validation:
-            variants.append(degrade(board, 160, 25, 1.0, (3, 5)))
+        if not optical:
+            variants = [board, degrade(board, 192, 65), degrade(board, 136, 40)]
         else:
-            for _ in range(4):
-                variants.append(degrade(board, int(rng.integers(124, 205)), int(rng.integers(20, 46)),
-                                        rng.uniform(0.55, 1.12), rng.integers(8, size=2).tolist()))
+            variants = [board, degrade(board, 192, 65, 0.45)]
+            if fen in validation:
+                variants.append(degrade(board, 160, 25, 1.0, (3, 5)))
+            else:
+                for _ in range(4):
+                    variants.append(degrade(board, int(rng.integers(124, 205)), int(rng.integers(20, 46)),
+                                            rng.uniform(0.55, 1.12), rng.integers(8, size=2).tolist()))
         tiles = np.stack(variants).reshape(-1, 8, 32, 8, 32, 3).transpose(1, 3, 0, 5, 2, 4)
         (vx if fen in validation else x).append(tiles.reshape(64, len(variants), 3, 32, 32))
         (vy if fen in validation else y).extend(pieces)
@@ -117,13 +121,13 @@ def augment(x):
     return (x + torch.randn_like(x) * torch.rand(n, 1, 1, 1) * 0.02).clamp(0, 1)
 
 
-def train():
-    torch.manual_seed(502)
+def train(optical):
+    torch.manual_seed(502 if optical else 501)
     torch.set_num_threads(4)
     for folder in ("output", "evaluation/crops", "evaluation/photos"):
         Path(folder).mkdir(parents=True, exist_ok=True)
     Path("evaluation/LICENSE.md").write_bytes(Path("data/LICENSE.md").read_bytes())
-    x, y, vx, vy = dataset()
+    x, y, vx, vy = dataset(optical)
     model = Photo().to(memory_format=torch.channels_last)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.003)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, EPOCHS)
@@ -133,9 +137,11 @@ def train():
     for epoch in range(EPOCHS):
         model.train()
         for i in torch.randperm(len(x)).split(256):
-            # Four clean, two moderate and four independently degraded draws.
-            draw = torch.randint(10, (len(i),))
-            variant = torch.where(draw < 4, 0, (draw - 4).clamp(min=1))
+            if optical:
+                draw = torch.randint(10, (len(i),))
+                variant = torch.where(draw < 4, 0, (draw - 4).clamp(min=1))
+            else:
+                variant = (torch.randint(5, (len(i),)).clamp(max=2) + 1) % 3
             loss = nn.functional.cross_entropy(model(augment(x[i, variant])), y[i], weight=weights)
             optimizer.zero_grad()
             loss.backward()
@@ -164,4 +170,6 @@ def train():
 if __name__ == "__main__":
     if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("PHOTO_RUNNER") != "github-hosted":
         raise SystemExit("Use the GitHub-hosted photo workflow")
-    train()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("variant", choices=("optical", "compressed"))
+    train(optical=parser.parse_args().variant == "optical")

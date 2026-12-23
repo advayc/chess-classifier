@@ -223,6 +223,7 @@ export default [
       margin: 'clamp(1.75rem, 3vw, 2.5rem) 0 0', paddingTop: '1.2rem', borderTop: '1px solid var(--line)',
       fontSize: '1rem', maxWidth: '31rem',
     },
+    '.photoCopy .photoResult + .photoResult': { border: 0, paddingTop: 0, marginTop: '.85rem' },
     '.photoResult strong': { color: token('ink'), fontWeight: 560 },
     '.photoResult a': { color: 'var(--blue)', textDecoration: 'underline', textUnderlineOffset: '.18em' },
     '.photo figure': { margin: 0, minWidth: 0 },

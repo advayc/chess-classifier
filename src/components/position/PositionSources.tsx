@@ -16,7 +16,8 @@ function scanInstructions(result: ScanResult, example: boolean) {
   const instructions = [example ? 'This example follows 3.Bc4. Black moves next.' : 'Confirm who moves next and check castling rights in Position details.']
   if (result.orientationUncertain) instructions.unshift('Use “Correct orientation” if the wrong side is at the bottom.')
   else instructions.unshift('Check the board orientation.')
-  if (result.clipped) instructions.unshift('Widen the crop to include all four edges.')
+  if (result.unknown?.length) instructions.unshift('Part of the board was outside the photo. Check the visible pieces too.')
+  else if (result.clipped) instructions.unshift('Widen the crop to include all four edges.')
   else if (result.detection.rectified) instructions.unshift('Check every piece against the corrected photo, especially highlighted squares.')
   else if (!result.reliable) instructions.unshift('Check the highlighted squares.')
   return instructions.join(' ')
@@ -60,7 +61,7 @@ function Screenshot({ scan, files, onRemove, linked, preview, variation }: {
           onChange={event => { files.cancelExample(); scan.setPhoto(event.currentTarget.checked) }} />
         Physical board photo
       </label>
-      {scan.photo && <p className="photo-help">Shoot from directly above. Fill the frame with all 64 squares and keep the edges roughly level.</p>}
+      {scan.photo && <p className="photo-help">An overhead view works best. For a tilted or incomplete board, choose Align corners after uploading.</p>}
       {source ? (
         <div id="source-preview" className="source-preview">
           <img id="source-thumbnail" key={source.url} src={source.url} alt="" decoding="async"
@@ -80,7 +81,7 @@ function Screenshot({ scan, files, onRemove, linked, preview, variation }: {
           <IconButton id="remove-button" name="close" label={label} disabled={cropping || files.loading} onClick={onRemove} />
           <div className="source-actions">
             <button id="crop-button" type="button" className="text-button" onClick={scan.startCrop}
-              disabled={Boolean(progress || cropping || files.loading || decoded !== source.url)}>Crop &amp; rescan</button>
+              disabled={Boolean(progress || cropping || files.loading || decoded !== source.url)}>{source.photo ? 'Align corners' : 'Crop & rescan'}</button>
             {!held && accepted && (
               <button id="show-detection" type="button" className="text-button" onClick={showDetection} aria-controls="detection">View detection</button>
             )}

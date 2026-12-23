@@ -55,3 +55,57 @@ test('a tightly cropped grid can be checked even with its central intersection o
   assert.equal(board.width, 512)
   assert.equal(board.data[0], 220)
 })
+
+test('manual orientation preserves a composed board and masks off-image predictions', async () => {
+  const off = [{ x: -1 / 7, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: -1 / 7, y: 1 }]
+  const classifier = {
+    async predict(tiles) {
+      const scores = new Float32Array(tiles.length / 3072 * 13)
+      for (let i = 0; i < scores.length / 13; i++) scores[i * 13 + (i % 64 < 32 ? 12 : 6)] = 1
+      return scores
+    },
+  }
+  const scan = await readPhoto(await image(0), classifier, { photoCorners: off })
+  assert.equal(scan.orientation, 'white')
+  assert.equal(scan.orientedPlacement, '1PPPPPPP/1PPPPPPP/1PPPPPPP/1PPPPPPP/1ppppppp/1ppppppp/1ppppppp/1ppppppp')
+  assert.deepEqual(scan.unknown, [0, 8, 16, 24, 32, 40, 48, 56])
+  assert(scan.unknown.every(i => scan.confidences[i] === 0))
+  assert.equal(scan.reliable, false)
+})
+
+test('photo review preserves a close second choice and omits guesses on hidden squares', async () => {
+  const corners = [{ x: -1 / 7, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: -1 / 7, y: 1 }]
+  const classifier = {
+    async predict(tiles) {
+      const scores = new Float32Array(tiles.length / 3072 * 13)
+      for (let i = 0; i < scores.length; i += 13) {
+        scores[i + 10] = .55
+        scores[i + 11] = .45
+      }
+      return scores
+    },
+  }
+  const scan = await readPhoto(await image(0), classifier, { photoCorners: corners })
+  assert.equal(scan.alternatives[0], null)
+  assert.equal(scan.alternatives[1].piece, 'n')
+  assert.ok(Math.abs(scan.alternatives[1].confidence - .45) < 1e-5)
+})
+
+test('the projected square size controls the low-resolution path, including retries', async () => {
+  const source = await image(0)
+  for (const size of [160, 256]) {
+    const calls = []
+    const classifier = {
+      async predict(tiles, options) {
+        calls.push(options.lowResolution)
+        const scores = new Float32Array(tiles.length / 3072 * 13)
+        for (let i = 0; i < scores.length; i += 13) scores[i] = i ? 1 : .5
+        return scores
+      },
+    }
+    const x = size / source.width, y = size / source.height
+    const photoCorners = [{ x: 0, y: 0 }, { x, y: 0 }, { x, y }, { x: 0, y }]
+    await readPhoto(source, classifier, { photoCorners })
+    assert.deepEqual(calls, [size === 160, size === 160])
+  }
+})

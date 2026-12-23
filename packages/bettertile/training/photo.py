@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -9,11 +10,20 @@ from PIL import Image, ImageOps
 from torch import nn
 
 LABELS = "1KQRBNPkqrbnp"
-EPOCHS = 32
+EPOCHS = 48
 
 
 def placement(file):
     return file.stem.split("_")[0]
+
+
+def degrade(board, side, quality):
+    small = board.resize((side, side), Image.Resampling.LANCZOS)
+    jpeg = io.BytesIO()
+    small.save(jpeg, "JPEG", quality=quality)
+    jpeg.seek(0)
+    with Image.open(jpeg) as encoded:
+        return encoded.resize((256, 256), Image.Resampling.BICUBIC)
 
 
 def dataset():
@@ -37,8 +47,9 @@ def dataset():
         pieces = [LABELS.index(c) for row in fen.split("-") for token in row
                   for c in ("1" * int(token) if token.isdigit() else token)]
         assert len(pieces) == 64
-        tiles = np.asarray(board).reshape(8, 32, 8, 32, 3).transpose(0, 2, 4, 1, 3)
-        (vx if fen in validation else x).append(tiles.reshape(64, 3, 32, 32))
+        variants = [board, degrade(board, 192, 65), degrade(board, 136, 40)]
+        tiles = np.stack(variants).reshape(3, 8, 32, 8, 32, 3).transpose(1, 3, 0, 5, 2, 4)
+        (vx if fen in validation else x).append(tiles.reshape(64, 3, 3, 32, 32))
         (vy if fen in validation else y).extend(pieces)
     def tensor(rows):
         return torch.from_numpy(np.concatenate(rows)).float() / 255
@@ -79,10 +90,19 @@ def augment(x):
     x = nn.functional.pad(x, (2,) * 4, mode="replicate")
     a, b = torch.randint(5, (2,)).tolist()
     x = x[:, :, a:a+32, b:b+32]
+    if torch.rand(()) < 0.65:
+        affine = torch.eye(2, 3).repeat(n, 1, 1)
+        affine[:, :, :2] += torch.randn(n, 2, 2) * 0.054
+        grid = nn.functional.affine_grid(affine, x.shape, align_corners=False)
+        x = nn.functional.grid_sample(x, grid, padding_mode="border", align_corners=False)
+    if torch.rand(()) < 0.25:
+        x = nn.functional.avg_pool2d(x, 3, 1, 1, count_include_pad=False)
     gray = x.mean(1, keepdim=True)
     x = gray + (x - gray) * torch.rand(n, 1, 1, 1) * 1.5
     gain = 0.75 + torch.rand(n, 1, 1, 1) * 0.5
-    return (x * gain + torch.randn(n, 3, 1, 1) * 0.035).clamp(0, 1)
+    x = (x - 0.5) * (0.75 + 0.5 * torch.rand(n, 1, 1, 1)) + 0.5
+    x = x * gain + torch.randn(n, 3, 1, 1) * 0.035
+    return (x + torch.randn_like(x) * torch.rand(n, 1, 1, 1) * 0.02).clamp(0, 1)
 
 
 def train():
@@ -101,22 +121,27 @@ def train():
     for epoch in range(EPOCHS):
         model.train()
         for i in torch.randperm(len(x)).split(256):
-            loss = nn.functional.cross_entropy(model(augment(x[i])), y[i], weight=weights)
+            variant = torch.randint(5, (len(i),)).clamp(max=2)
+            variant = (variant + 1) % 3
+            loss = nn.functional.cross_entropy(model(augment(x[i, variant])), y[i], weight=weights)
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
         schedule.step()
         model.eval()
         with torch.no_grad():
-            pred = torch.cat([model(chunk) for chunk in vx.split(256)]).argmax(1)
-            correct = pred.eq(vy)
-            score = int(correct.sum())
-            history.append(dict(epoch=epoch + 1, correct=score, exact=int(correct.view(-1, 64).all(1).sum())))
-            print(history[-1])
+            counts = []
+            for tiles in vx.unbind(1):
+                scores = torch.cat([model(chunk) for chunk in tiles.split(256)])
+                correct = scores.argmax(1).eq(vy)
+                counts.append(dict(correct=int(correct.sum()), exact=int(correct.view(-1, 64).all(1).sum())))
+            score = 3 * counts[0]["correct"] + counts[1]["correct"] + counts[2]["correct"]
+            history.append(dict(epoch=epoch + 1, **counts[0], mild=counts[1], strong=counts[2], score=score))
+            print(history[-1], flush=True)
             if score > best:
                 best = score
                 export = Export(model).eval()
-                torch.onnx.export(export, torch.zeros(64, 3072), "output/photo-v5.onnx",
+                torch.onnx.export(export, torch.zeros(64, 3072), "output/photo-v5-1.onnx",
                                   input_names=["tiles"], output_names=["probs"], opset_version=17,
                                   dynamic_axes={"tiles": {0: "n"}, "probs": {0: "n"}})
     Path("output/training.json").write_text(json.dumps(dict(train=len(y)//64, validation=len(vy)//64,

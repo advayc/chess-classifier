@@ -1,6 +1,9 @@
 name: Train BetterTile Photo
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/bettertile-camera]
+    paths: [packages/bettertile/training/photo.py]
 permissions:
   contents: read
 jobs:
@@ -35,4 +38,4 @@ jobs:
         with:
           name: evaluation
           path: evaluation
-          retention-days: 2
+          retention-days: 7

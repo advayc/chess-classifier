@@ -1,0 +1,41 @@
+name: Train BetterTile Photo
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/bettertile-camera]
+    paths: [.github/workflows/photo.yml, packages/bettertile/training/photo.py]
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: samryan18/chess-dataset
+          ref: 62a8f5b0a45a931c91fd11bf6e1fe0c9fa0d25d9
+          path: data
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install onnx==1.18.0 numpy==2.2.6 pillow==11.3.0
+      - run: python -u packages/bettertile/training/photo.py
+        env:
+          PHOTO_RUNNER: ${{ runner.environment }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photo
+          path: output
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluation
+          path: evaluation
+          retention-days: 2

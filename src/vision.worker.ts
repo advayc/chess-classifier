@@ -1,27 +1,30 @@
 import {
-  createTileClassifier, orientPlacement, readRegion, rgbaToGray, UNCERTAIN_BELOW, type TileClassifier,
+  createTileClassifier, orientPlacement, readPhoto, readRegion, rgbaToGray, UNCERTAIN_BELOW, type TileClassifier,
 } from '@advayc/bettertile'
 import * as ort from 'onnxruntime-web/wasm'
 import { MIN_CROP_SIZE } from './crop'
-import type { ScanRequest, VisionRequest, VisionResponse } from './screenshot'
+import type { ScanRequest, ScanResult, VisionRequest, VisionResponse } from './screenshot'
 
-let sessionPromise: Promise<TileClassifier> | null = null
+const sessions = new Map<string, Promise<TileClassifier>>()
 const runtime = new URL('./', self.location.href)
 const post = (message: VisionResponse) => self.postMessage(message)
 
-function loadModel(): Promise<TileClassifier> {
-  if (!sessionPromise) {
+function loadModel(photo = false): Promise<TileClassifier> {
+  const name = photo ? 'photo-v5.onnx' : 'chess-tile-cnn-v4.onnx'
+  let session = sessions.get(name)
+  if (!session) {
     ort.env.wasm.numThreads = 1
     ort.env.wasm.wasmPaths = {
       mjs: new URL('ort-wasm-simd-threaded.mjs', runtime).href,
       wasm: new URL('ort-wasm-simd-threaded.wasm', runtime).href,
     }
-    sessionPromise = createTileClassifier(new URL('chess-tile-cnn-v4.onnx', runtime).href).catch(error => {
-      sessionPromise = null
+    session = createTileClassifier(new URL(name, runtime).href).catch(error => {
+      sessions.delete(name)
       throw error
     })
+    sessions.set(name, session)
   }
-  return sessionPromise
+  return session
 }
 
 interface Crop { x: number; y: number; w: number; h: number }
@@ -31,7 +34,7 @@ function toGray(bitmap: ImageBitmap, crop?: Crop | null) {
   const y = crop ? Math.round(crop.y * bitmap.height) : 0
   const width = crop ? Math.round(crop.w * bitmap.width) : bitmap.width
   const height = crop ? Math.round(crop.h * bitmap.height) : bitmap.height
-  if (Math.min(width, height) < MIN_CROP_SIZE) throw new Error('The board area is too small. Try a larger screenshot or crop.')
+  if (Math.min(width, height) < MIN_CROP_SIZE) throw new Error('The board area is too small. Try a larger image or crop.')
   const scale = Math.min(1, 1600 / Math.max(width, height))
   const canvas = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale))
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
@@ -56,10 +59,10 @@ function clearImage() {
   cachedImage = null
 }
 
-async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
+async function readScreenshot({ id, sourceId, file, crop, photo }: ScanRequest) {
   const current = () => id === latestId
   const status = (label: string, value: number) => post({ type: 'progress', id, label, value })
-  const model = loadModel().catch(() => null)
+  const model = loadModel(photo).catch(() => null)
   let uncachedBitmap: ImageBitmap | null = null
   try {
     let bitmap = cachedImage?.sourceId === sourceId ? cachedImage.bitmap : null
@@ -69,7 +72,7 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
         bitmap = await createImageBitmap(file)
         uncachedBitmap = bitmap
       } catch {
-        throw new Error('This image could not be opened. Try a PNG, JPEG, or WebP screenshot.')
+        throw new Error('This image could not be opened. Try a PNG, JPEG, or WebP image.')
       }
       if (!current()) return
       if (bitmap.width * bitmap.height <= 12_000_000) {
@@ -97,7 +100,8 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
       dispose: () => session.dispose(),
     }
     let announced = false
-    const scan = await readRegion(gray, classifier, {
+    if (photo) status('Reading board photo', 3)
+    const scan = photo ? await readPhoto(gray, classifier) : await readRegion(gray, classifier, {
       cropped: Boolean(crop),
       onCandidate: () => {
         if (!announced) {
@@ -108,12 +112,11 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
     })
     if (!current()) return
     if (!scan) {
+      if (photo) throw new Error('Use a photo taken directly above the board. Keep all four corners visible and fill most of the frame.')
       throw new Error('Couldn’t find a complete board. Crop close to all 64 squares and try again.')
     }
-    const { placement, orientation, orientationUncertain } = orientPlacement(scan.placement, {
-      image: gray, bounds: scan.corners,
-    })
-    // Keep a visual copy in screenshot order, independent of the inferred board orientation.
+    const { placement, orientation, orientationUncertain } = orientPlacement(scan.placement,
+      photo ? undefined : { image: gray, bounds: scan.corners })
     const tiles = Array.from({ length: 64 }, (_, index) => {
       const confidence = scan.confidences[(7 - Math.floor(index / 8)) * 8 + index % 8]
       return { confidence, uncertain: confidence < UNCERTAIN_BELOW }
@@ -128,14 +131,26 @@ async function readScreenshot({ id, sourceId, file, crop }: ScanRequest) {
       x: region.x + x0 * scaleX, y: region.y + y0 * scaleY,
       width: (x1 - x0) * scaleX, height: (y1 - y0) * scaleY,
     }
-    const detection = { source, bounds, placement: scan.placement, tiles }
+    const detection: ScanResult['detection'] = { source, bounds, placement: scan.placement, tiles }
+    if ('rectified' in scan) {
+      const { width, height, rgba } = scan.rectified
+      const canvas = new OffscreenCanvas(width, height)
+      const ctx = canvas.getContext('2d')!
+      const frame = ctx.createImageData(width, height)
+      frame.data.set(rgba)
+      ctx.putImageData(frame, 0, 0)
+      detection.rectified = await canvas.convertToBlob()
+      detection.source = { width, height }
+      detection.bounds = { x: 0, y: 0, width, height }
+    }
     if (current()) post({
       type: 'result', id, result: {
-        placement, orientation, orientationUncertain, uncertain, reliable: scan.reliable, clipped: scan.clipped, detection,
+        placement, orientation, orientationUncertain: photo || orientationUncertain,
+        uncertain, reliable: scan.reliable, clipped: 'clipped' in scan && scan.clipped, detection,
       },
     })
   } catch (error) {
-    if (current()) post({ type: 'error', id, message: (error as Error).message || 'Couldn’t read this screenshot.' })
+    if (current()) post({ type: 'error', id, message: (error as Error).message || 'Couldn’t read this image.' })
   } finally {
     uncachedBitmap?.close()
   }

@@ -22,7 +22,7 @@ function Questions() {
         </details>
         <details>
           <summary>What can I import?</summary>
-          <p>In <a href="/review">game review</a>, enter a Chess.com or Lichess username or game link, paste PGN, or open a PGN file. To <a href="/position">analyze a single position</a>, use a screenshot, paste FEN, load PGN, or set up the board by hand.</p>
+          <p>In <a href="/review">game review</a>, enter a Chess.com or Lichess username or game link, paste PGN, or open a PGN file. To <a href="/position">analyze a single position</a>, use a screenshot or overhead board photo, paste FEN, load PGN, or set up the board by hand.</p>
         </details>
         <details>
           <summary>Does my screenshot leave my device?</summary>
@@ -30,7 +30,7 @@ function Questions() {
         </details>
         <details>
           <summary>Which screenshots work best?</summary>
-          <p>Use a 2D board with all four corners visible. Crop out extra boards. Photos and unfamiliar piece sets can be harder to read. Check the pieces, orientation, side to move, castling rights and en passant before analysis.</p>
+          <p>Use a 2D board with all four corners visible. Crop out extra boards. For an overhead photo, select Physical board photo in Position. Unfamiliar piece sets can be harder to read. Check the pieces, orientation, side to move, castling rights and en passant before analysis.</p>
         </details>
         <details>
           <summary>How accurate is BetterTile?</summary>
@@ -38,7 +38,7 @@ function Questions() {
         </details>
         <details>
           <summary>Can I use the model in my own project?</summary>
-          <p>The <a href={modelSource}>BetterTile 0.4 reader and weights</a> run in a browser or in Node.js. You can also <a href={trainingGuide}>train the model yourself</a>. The classifier on <a href="https://www.npmjs.com/package/@advayc/chess-tile-cnn">npm</a> and the model on <a href="https://huggingface.co/advaycc/bettertile-chess-classifier">Hugging Face</a> are earlier releases.</p>
+          <p>The <a href={modelSource}>BetterTile 0.5 reader and weights</a> run in a browser or in Node.js. You can also <a href={trainingGuide}>train the model yourself</a>. The classifier on <a href="https://www.npmjs.com/package/@advayc/chess-tile-cnn">npm</a> and the model on <a href="https://huggingface.co/advaycc/bettertile-chess-classifier">Hugging Face</a> are earlier releases.</p>
         </details>
       </div>
     </section>

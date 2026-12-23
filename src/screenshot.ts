@@ -5,10 +5,10 @@ export const EXAMPLE_SCREENSHOT = '/runtime/bettertile-example.jpg'
 export function screenshotError(file: File): string | undefined {
   if (!/^image\/(png|jpeg|webp|bmp|gif|x-ms-bmp)$/.test(file.type) &&
       !(file.type === '' && /\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name))) {
-    return 'Choose a PNG, JPEG, WebP, BMP, or GIF screenshot.'
+    return 'Choose a PNG, JPEG, WebP, BMP, or GIF image.'
   }
   if (file.size > 35 * 1024 * 1024) {
-    return 'This image is larger than 35 MB. Crop it or export a smaller screenshot.'
+    return 'This image is larger than 35 MB. Crop it or export a smaller image.'
   }
 }
 
@@ -24,13 +24,14 @@ export function clipboardImage(clipboard: DataTransfer | null): File | null {
 }
 
 interface Detection {
+  rectified?: Blob
   source: { width: number; height: number }
   bounds: { x: number; y: number; width: number; height: number }
   placement: string
   tiles: { confidence: number; uncertain: boolean }[]
 }
 
-export type ScanRequest = { type: 'scan'; id: number; sourceId: number; file: File; crop?: CropRect }
+export type ScanRequest = { type: 'scan'; id: number; sourceId: number; file: File; crop?: CropRect; photo?: boolean }
 export type VisionRequest = ScanRequest | { type: 'prepare' } | { type: 'clear' }
 export type ScanResult = {
   orientation: 'white' | 'black'

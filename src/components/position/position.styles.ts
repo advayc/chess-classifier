@@ -15,6 +15,9 @@ export default [
     '.position-workspace[data-analysis=true] .results-panel': { marginTop: '1rem' },
     '#board-heading': { scrollMarginTop: '1rem', textWrap: 'balance' },
     '#engine-status:focus, #results-heading:focus': { outline: 'none' },
+    '.photo-mode': { ...row, gap: '.5rem', fontSize: '.9rem', cursor: 'pointer', marginBottom: '.75rem' },
+    '.photo-mode input': { width: '1rem', height: '1rem', accentColor: token('accent'), margin: 0 },
+    '.photo-help': { fontSize: '.875rem', lineHeight: '1.45', color: token('secondary'), marginBottom: '.75rem' },
     '.dropzone': {
       position: 'relative',
       ...row,

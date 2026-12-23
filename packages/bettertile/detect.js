@@ -1,21 +1,9 @@
-// Board finding for BetterTile. Written for this package; it shares no code with other board finders.
-//
-// A chessboard is an 8 x 8 grid whose neighbouring squares always differ in the same direction:
-// each light square is brighter than the dark squares next to it, everywhere on the board.
-// `findBoards` scores candidate squares by how consistently that holds across the 112 pairs of
-// neighbouring squares, using mean brightness per square from an integral image. Pieces, coordinates
-// and textures flip some pairs, so the score is a vote and not an exact test. `readBoard` then asks
-// the CNN to read the best few candidates and keeps the plausible one it is most sure about.
 import { decodeBoard, LABELS, sampleTiles, smoothTiles, TILE_SIZE } from './board.js'
 import { coordinateOrientation } from './coordinates.js'
 import { alignedGrid, clippedGrid, missingBorder, projectedGrid } from './grid.js'
 
-// Squares whose confidence is below this are flagged for the user to check.
 export const UNCERTAIN_BELOW = 0.98
-// Recheck borderline predictions before deciding whether to ask for review.
 const RECHECK_BELOW = 0.985
-// Keep crop recovery separate from the stricter threshold for reviewing
-// a specific tile. A partial board can still be useful for manual edits.
 const SUPPORTED_PIECE = 0.9
 const CLEAR_CROP = 0.96
 const UNSTABLE = 0.5 // confidence shown for a square whose label changes under a small shift
@@ -29,7 +17,6 @@ export function rgbaToGray(rgba, width, height) {
     const alpha = rgba[p + 3] / 255
     data[i] = (0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2]) * alpha + 255 * (1 - alpha)
   }
-  // Keep the original view for color-capable models without making a second copy.
   return { data, width, height, rgba }
 }
 
@@ -79,8 +66,7 @@ function box({ table, stride }, x0, y0, x1, y1) {
     ((right - left) * (bottom - top))
 }
 
-// Neighbour-agreement score in [0, 1] for a square board with top-left (x, y) and side L.
-// A square's brightness is read from patches near its four corners, where pieces rarely reach.
+// Sample the corners of each square to avoid pieces.
 function agreement(sums, x, y, L) {
   const side = L / 8
   const patch = Math.max(1, side * 0.2)
@@ -98,7 +84,6 @@ function agreement(sums, x, y, L) {
       ) / 4
     }
   }
-  // d = light-minus-dark orientation: even squares minus their neighbours.
   let vote = 0
   let contrast = 0
   for (let r = 0; r < 8; r++) {
@@ -119,15 +104,11 @@ function agreement(sums, x, y, L) {
       }
     }
   }
-  // The vote decides; the mean contrast breaks ties so the grid settles on the exact alignment.
   const flip = vote < 0 ? -1 : 1
   return Math.abs(vote) / 112 + 0.1 * Math.max(0, flip * contrast) / (112 * 255)
 }
 
-// How sharply brightness flips across the 14 inner grid lines of a square board, in [0, 255].
-// The neighbour vote above is flat for any shift smaller than the corner inset, so it only places a
-// board to within a tenth of a square. Square edges are sharp, so this score peaks at the exact grid.
-// Each line is read in short strips beside the square corners, away from where pieces usually sit.
+// Contrast along the 14 internal lines breaks ties between nearby grid positions.
 function edgeScore(sums, x, y, L, axis) {
   const side = L / 8
   const strip = Math.max(1, Math.round(side * 0.06))
@@ -148,9 +129,6 @@ function edgeScore(sums, x, y, L, axis) {
   return total / (7 * 8 * 2)
 }
 
-// Search shifts and sizes within about a third of a square for the grid with the sharpest edges.
-// Repeats the search from where it landed: a start more than a third of a square off can stop on a
-// partial match, and searching again from there reaches the real grid.
 function snapToGrid(sums, width, height, board, minSide) {
   let current = board
   for (let round = 0; round < 4; round++) {
@@ -170,7 +148,6 @@ function snapOnce(sums, width, height, board, minSide) {
     const score = Math.abs(edgeScore(sums, x, y, L, 0)) + Math.abs(edgeScore(sums, x, y, L, 1))
     if (!best || score > best.score) best = { x, y, L, score }
   }
-  // Vertical lines depend on x and L, horizontal ones on y and L: search each axis on its own.
   const coarse = Math.max(1, Math.floor(reach / 6))
   for (const [step, span, center] of [[coarse, reach, board], [1, coarse, null]]) {
     const origin = center ?? best
@@ -202,9 +179,7 @@ function overlap(a, b) {
   return (w * h) / (a.L * a.L + b.L * b.L - w * h)
 }
 
-// Brightness jump from just inside the board to just outside it. A window shifted by a whole
-// file still looks like a checkerboard, but one of its four sides then sits on the grid instead
-// of the frame, so this score is what prefers the true 8 x 8 over a 7 x 8 crop of it.
+// Penalize windows one file or rank off by checking all four outer edges.
 function frameContrast(sums, x, y, L, width, height) {
   const t = Math.max(1, L / 8 * 0.1)
   const pad = L * 0.08
@@ -226,10 +201,7 @@ function frameContrast(sums, x, y, L, width, height) {
   return sides.reduce((sum, value) => sum + value, 0) / (sides.length * 255)
 }
 
-// How much the checker pattern continues past each side of a board, in [0, 4]. A window shifted by
-// a whole square has real squares just outside one side, which keep alternating in step with the
-// board; a true board edge has page background there. Patches sit near square corners, like in
-// `agreement`, so pieces rarely affect them.
+// A checker pattern continuing outside the frame suggests a shifted crop.
 function continuation(sums, x, y, L, width, height) {
   const side = L / 8
   const patch = Math.max(1, side * 0.2)
@@ -240,13 +212,10 @@ function continuation(sums, x, y, L, width, height) {
     return (box(sums, left, top, left + patch, top + patch) + box(sums, right, top, right + patch, top + patch) +
       box(sums, left, bottom, left + patch, bottom + patch) + box(sums, right, bottom, right + patch, bottom + patch)) / 4
   }
-  // Orientation of the board: +1 when square (0, 0) is the brighter one.
   let orient = 0
   for (let k = 0; k < 7; k++) orient += (cell(0, k) - cell(0, k + 1)) * (k % 2 ? -1 : 1) + (cell(k, 0) - cell(k + 1, 0)) * (k % 2 ? -1 : 1)
   const flip = orient < 0 ? -1 : 1
   let total = 0
-  // Only pairs along the outside row count: page background next to a true edge is flat, so it
-  // casts no votes, while squares beyond a shifted window alternate just like the board does.
   const sides = [
     [k => [-1, k], y - side >= 0],
     [k => [8, k], y + L + side <= height],
@@ -262,14 +231,12 @@ function continuation(sums, x, y, L, width, height) {
       const sign = ((r + c) % 2 + 2) % 2 ? -flip : flip
       if ((cell(r, c) - cell(nr, nc)) * sign > NOISE) vote++
     }
-    // Text and panels beside a board vary too; only a nearly unbroken checker pattern counts.
     if (vote >= 6) total++
   }
   return total
 }
 
-// Edge rows and columns of the window that do not alternate at all, in [0, 4]. Reads `cells` as
-// left by the last `agreement` call. A window shifted by a square onto page chrome has one such row.
+// Uses the cells cached by the last agreement call.
 function deadEdges() {
   let dead = 0
   for (const at of [(k) => k, (k) => 56 + k, (k) => k * 8, (k) => k * 8 + 7]) {
@@ -388,9 +355,7 @@ function oppositeKings(placement, rows) {
   return null
 }
 
-// A lone advanced pawn can cross the opposing pawns. If the kings still
-// occupy opposite back ranks on a crowded board, use the distribution of
-// all pieces as a tiebreaker. Keep the warning even when both cues agree.
+// Use back ranks to break ties when passed pawns cross.
 function backRankHint(kings, rows) {
   if (!kings) return null
   const counts = [0, 0], totals = [0, 0]
@@ -427,10 +392,7 @@ export function orientPlacement(placement, { image, bounds } = {}) {
       }
     }
   })
-  // Screen rows grow downward: White at the bottom means White's mean row is the larger one.
   const gap = seen.P && seen.p ? total.P / seen.P - total.p / seen.p : 0
-  // Two passed pawns can both be closer to promotion than to their
-  // starting rank. Printed coordinates are a better cue in pawn races.
   const ambiguous = Math.min(seen.P, seen.p) <= 2 || Math.abs(gap) < 1.5
   const assisted = image && bounds
   const printed = assisted ? coordinateOrientation(sampleTiles(image, bounds)) : null
@@ -438,8 +400,6 @@ export function orientPlacement(placement, { image, bounds } = {}) {
   const kings = assisted && !printed ? oppositeKings(placement, rows) : null
   const fallback = ambiguous && seen.P && seen.p ? backRankHint(kings, rows) : null
   const side = hint ?? fallback ?? (gap < 0 ? 'black' : 'white')
-  // Several passed pawns can cross, too. If no printed labels settle it,
-  // flag a pawn order at odds with both kings on opposite back ranks.
   const uncertain = printed ? printed !== side : ambiguous || (kings && kings !== side)
   const warning = assisted && uncertain ? { orientationUncertain: true } : {}
   if (side === 'white') return { placement, orientation: 'white', ...warning }
@@ -467,12 +427,9 @@ async function readCandidate(image, classifier, { x0, y0, x1, y1, score = 0 }) {
  * candidate region looks like a board.
  */
 export async function readBoard(image, classifier, { limit = 6, onCandidate } = {}) {
-  // Score every CNN read. A colour-flip can turn a knight into a second king, so the true window may
-  // fail the both-kings test while a shifted window luckily has one king each. Grid score is the
-  // gap between those (true boards land near 2, shifts near 1); kings and confidence are tie-breaks.
+  // Prioritize grid alignment over material counts when a piece is misclassified.
   let best = null
   let bestQuality = -Infinity
-  // Keep the multi-candidate search for faint, small or ambiguous grids.
   const projected = limit > 1 && projectedGrid(image)
   for (const bounds of projected ? [projected] : findBoards(image, { limit })) {
     onCandidate?.(bounds)
@@ -527,8 +484,6 @@ function argmax(values, offset) {
   return best
 }
 
-// Only resample uncertain tiles. The shifted views usually share one WASM
-// call. Clamped sampling also works when a board touches an image edge.
 async function recheck(image, classifier, best, indices, tiles) {
   const { x0, y0, x1, y1 } = best.corners
   const d = Math.max(1, Math.round((x1 - x0) / 200)) / 2
@@ -541,8 +496,7 @@ async function recheck(image, classifier, best, indices, tiles) {
     const bounds = { x0: x0 + dx, y0: y0 + dy, x1: x1 + dx, y1: y1 + dy }
     views.set(sampleGrid(image, bounds, classifier, indices), k * stride)
   }
-  // Give every shifted tile the same lighting and style context as the
-  // original. Cap each call at 64 extra views, even on a blurred board.
+  // Each batch shares the original board context.
   const context = classifier.supportsContext ? tiles : undefined
   const count = indices.length * offsets.length
   const predictions = new Float32Array(count * LABELS.length)
@@ -554,8 +508,6 @@ async function recheck(image, classifier, best, indices, tiles) {
     }
     predictions.set(values, first * LABELS.length)
   }
-  // Keep a well-centered piece from being outvoted by edge pixels
-  // in the shifted crops. Still flag disagreements for review.
   const centerWeight = 2
   const mean = best.probabilities.slice()
   const unstable = new Set()
@@ -631,9 +583,6 @@ function autoGuesses(image) {
   return guesses
 }
 
-// Try the whole frame, the inscribed square and a few insets when the grid is weak.
-// Once a grid is verified, keep its shifted-view corrections and warnings. A
-// few extra pixels of padding in a manual selection can hide a faint piece.
 export async function readRegion(image, classifier, { cropped = false, limit, onCandidate } = {}) {
   const clip = cropped && clippedGrid(image)
   const readClipped = async () => {
@@ -643,15 +592,10 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
     const read = await finishCandidate(image, classifier, raw)
     return /[a-z]/i.test(read.placement) ? markCropForReview(read, true) : null
   }
-  // All seven inner lines can locate a partly cropped grid even when
-  // stretching the selection to eight squares passes the usual checks.
-  // Ignore subpixel and rounding differences on an intact board.
   if (clip && Math.max(-clip.x0, -clip.y0, clip.x1 - image.width, clip.y1 - image.height)
       >= Math.max(3, (clip.x1 - clip.x0) / 64)) return readClipped()
   const first = await readBoard(image, classifier, { limit, onCandidate })
   const verified = read => read && (read.gridScore >= 1.2 || alignedGrid(image, read.corners))
-  // The multi-window finder checks grid agreement independently. Dimming
-  // or arrows can obscure the sampled corners even on a complete read.
   if (!cropped && first?.plausible && first.meanConfidence >= CLEAR_CROP && supportedPieces(first)) return first
   if (verified(first)) return supportedPieces(first) ? first : null
   let scan = null
@@ -661,7 +605,6 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
     const id = key(corners)
     if (tried.has(id)) return
     tried.add(id)
-    // Only allow gridless insets when a manual selection already shows pieces.
     const aligned = alignedGrid(image, corners)
     if (!viaCrop && !aligned && !(cropped && supportedPieces(scan))) return
     let candidate
@@ -670,7 +613,6 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
     } else {
       onCandidate?.({ ...corners, score: 0 })
       const raw = await readCandidate(image, classifier, corners)
-      // Avoid shifted rechecks on weak guesses with no plausible game.
       if (!viaCrop && !bothKings(raw.placement) &&
           !(aligned && raw.minConfidence >= SUPPORTED_PIECE && supportedPieces(raw))) return
       candidate = await finishCandidate(image, classifier, raw)

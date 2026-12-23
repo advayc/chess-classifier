@@ -1,9 +1,6 @@
 name: Train BetterTile Photo
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/bettertile-camera]
-    paths: [.github/workflows/photo.yml, packages/bettertile/training/photo.py]
 permissions:
   contents: read
 jobs:

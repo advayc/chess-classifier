@@ -1,0 +1,167 @@
+{
+  "train": 372,
+  "validation": 40,
+  "test": 88,
+  "history": [
+    {
+      "epoch": 1,
+      "correct": 2305,
+      "exact": 0
+    },
+    {
+      "epoch": 2,
+      "correct": 2355,
+      "exact": 0
+    },
+    {
+      "epoch": 3,
+      "correct": 2389,
+      "exact": 0
+    },
+    {
+      "epoch": 4,
+      "correct": 2317,
+      "exact": 0
+    },
+    {
+      "epoch": 5,
+      "correct": 2405,
+      "exact": 0
+    },
+    {
+      "epoch": 6,
+      "correct": 2460,
+      "exact": 2
+    },
+    {
+      "epoch": 7,
+      "correct": 2417,
+      "exact": 0
+    },
+    {
+      "epoch": 8,
+      "correct": 2494,
+      "exact": 8
+    },
+    {
+      "epoch": 9,
+      "correct": 2496,
+      "exact": 7
+    },
+    {
+      "epoch": 10,
+      "correct": 2453,
+      "exact": 1
+    },
+    {
+      "epoch": 11,
+      "correct": 2497,
+      "exact": 11
+    },
+    {
+      "epoch": 12,
+      "correct": 2513,
+      "exact": 15
+    },
+    {
+      "epoch": 13,
+      "correct": 2506,
+      "exact": 15
+    },
+    {
+      "epoch": 14,
+      "correct": 2498,
+      "exact": 13
+    },
+    {
+      "epoch": 15,
+      "correct": 2518,
+      "exact": 19
+    },
+    {
+      "epoch": 16,
+      "correct": 2522,
+      "exact": 20
+    },
+    {
+      "epoch": 17,
+      "correct": 2519,
+      "exact": 17
+    },
+    {
+      "epoch": 18,
+      "correct": 2523,
+      "exact": 21
+    },
+    {
+      "epoch": 19,
+      "correct": 2529,
+      "exact": 24
+    },
+    {
+      "epoch": 20,
+      "correct": 2540,
+      "exact": 31
+    },
+    {
+      "epoch": 21,
+      "correct": 2534,
+      "exact": 25
+    },
+    {
+      "epoch": 22,
+      "correct": 2541,
+      "exact": 29
+    },
+    {
+      "epoch": 23,
+      "correct": 2532,
+      "exact": 25
+    },
+    {
+      "epoch": 24,
+      "correct": 2541,
+      "exact": 29
+    },
+    {
+      "epoch": 25,
+      "correct": 2547,
+      "exact": 32
+    },
+    {
+      "epoch": 26,
+      "correct": 2537,
+      "exact": 28
+    },
+    {
+      "epoch": 27,
+      "correct": 2545,
+      "exact": 30
+    },
+    {
+      "epoch": 28,
+      "correct": 2546,
+      "exact": 32
+    },
+    {
+      "epoch": 29,
+      "correct": 2544,
+      "exact": 30
+    },
+    {
+      "epoch": 30,
+      "correct": 2549,
+      "exact": 32
+    },
+    {
+      "epoch": 31,
+      "correct": 2546,
+      "exact": 31
+    },
+    {
+      "epoch": 32,
+      "correct": 2544,
+      "exact": 29
+    }
+  ]
+}

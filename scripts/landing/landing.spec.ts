@@ -49,10 +49,10 @@ test('the landing page stays lightweight through navigation, replay and comparis
   expect(heavy).toEqual([])
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  for (const film of ['comparison', 'scan']) {
+  for (const [film, path] of [['comparison', '/landing/three-reader-full.mp4'], ['scan', '/landing/complete-scan.mp4']]) {
     const button = page.getByRole('button', { name: 'Play ' + film })
     await expect(button).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Full ' + film })).toHaveAttribute('href', '/runtime/bettertile-' + film + '.mp4')
+    await expect(page.getByRole('link', { name: 'Full ' + film })).toHaveAttribute('href', path)
   }
 })
 
@@ -254,4 +254,27 @@ test('Position shares board preferences and loads the engine only for analysis',
   await page.getByRole('button', { name: /Back to setup/ }).click()
   await expect(page.locator('#fen-input')).toBeVisible()
   await expect(page.locator('#history-moves [aria-current]')).toHaveAttribute('data-ply', '1')
+})
+
+test('photo mode reads a physical board locally and preserves its review overlay', async ({ page }) => {
+  const requests: string[] = []
+  const models: string[] = []
+  await page.goto('/position')
+  page.on('request', request => {
+    if (request.method() === 'POST') requests.push(request.url())
+    if (request.url().endsWith('.onnx')) models.push(new URL(request.url()).pathname)
+  })
+  await page.getByLabel('Physical board photo').check()
+  await page.locator('#file-input').setInputFiles('docs/vision/photo/fixture.jpg')
+  await expect(page.locator('#detection summary')).toContainText('Corrected photo', { timeout: 20000 })
+  await expect(page.locator('#detection-photo')).toHaveAttribute('href', /^blob:/)
+  await expect(page.locator('#chessboard [data-square="e8"]')).toHaveAttribute('data-piece', 'k')
+  await expect(page.locator('#chessboard [data-square="b6"]')).toHaveAttribute('data-piece', 'K')
+  await expect(page.locator('#scan-message')).toContainText('orientation')
+  await page.locator('#crop-button').click()
+  await expect(page.locator('#crop-image')).toBeVisible()
+  await page.locator('#crop-editor').press('Escape')
+  await expect(page.locator('#detection')).toBeVisible()
+  expect(requests).toEqual([])
+  expect(models).toEqual(['/runtime/photo-v5.onnx'])
 })

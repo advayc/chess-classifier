@@ -31,7 +31,7 @@ export function CropEditor({ url, previous, onScan, onCancel, onError }: Props) 
   const initialize = useEffectEvent((source: HTMLImageElement | null) => {
     const selection = source && initialCrop(source.naturalWidth, source.naturalHeight, previous)
     if (selection) setCrop(selection)
-    else onError('Couldn’t open the crop. Try a different screenshot.')
+    else onError('Couldn’t open the crop. Try a different image.')
   })
 
   useLayoutEffect(() => {
@@ -77,7 +77,7 @@ export function CropEditor({ url, previous, onScan, onCancel, onError }: Props) 
       <div id="crop-image-wrap" className="crop-image-wrap" aria-busy={!crop}
         onPointerDown={begin} onPointerMove={move}
         onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
-        <img id="crop-image" ref={image} src={url} alt="Screenshot to crop" draggable={false} />
+        <img id="crop-image" ref={image} src={url} alt="Image to crop" draggable={false} />
         <div id="crop-rect" className="crop-rect" hidden={!crop} style={crop ? {
           left: `${crop.x / crop.width * 100}%`, top: `${crop.y / crop.height * 100}%`,
           width: `${crop.side / crop.width * 100}%`, height: `${crop.side / crop.height * 100}%`,

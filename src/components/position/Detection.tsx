@@ -69,7 +69,7 @@ export function DetectionOverlay({ url, detection, orientation, hidden }: Props)
   return (
     <details className="detection" id="detection" open hidden={hidden}>
       <summary>
-        <span>Screenshot detection</span>
+        <span>{detection.rectified ? 'Corrected photo' : 'Screenshot detection'}</span>
         <span className="detection-count" id="detection-count">
           {count} {count === 1 ? 'piece' : 'pieces'}{flagged > 0 && ` · ${flagged} flagged on scan`}
         </span>
@@ -79,12 +79,12 @@ export function DetectionOverlay({ url, detection, orientation, hidden }: Props)
       </summary>
       <div className="detection-toolbar">
         <p id="detection-help">Boxes show the original scan. Check any dashed squares.</p>
-        <button id="detection-zoom" type="button" className="small-button" onClick={() => setZoomed(!zoomed)}>
+        {!detection.rectified && <button id="detection-zoom" type="button" className="small-button" onClick={() => setZoomed(!zoomed)}>
           {zoomed ? 'Full screenshot' : 'Zoom to board'}
-        </button>
+        </button>}
       </div>
       <svg id="detection-image" className="detection-image" role="listbox" tabIndex={0}
-        aria-label="Screenshot detections" aria-describedby="detection-help detection-readout"
+        aria-label="Detected pieces" aria-describedby="detection-help detection-readout"
         aria-activedescendant={selected >= 0 ? `detection-box-${selected}` : undefined}
         viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} width={view.width} height={view.height}
         onKeyDown={navigate}>

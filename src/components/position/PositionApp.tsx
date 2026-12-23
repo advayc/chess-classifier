@@ -151,11 +151,11 @@ export function PositionApp({ active }: { active: boolean }) {
 
   useBoardShortcuts({ active, held, editing, choose: setPalette, game, preview: focused || Boolean(preview), navigate })
   const checked = !preview && current.chess?.isCheck() ? squareAt(position.squares.indexOf(position.turn === 'w' ? 'K' : 'k')) : undefined
-  const title = focused ? (preview ? 'Line preview' : 'Engine analysis') : scan.cropping ? 'Crop screenshot' : scan.replacing ? 'Previous position' : headings[origin]
+  const title = focused ? (preview ? 'Line preview' : 'Engine analysis') : scan.cropping ? 'Crop image' : scan.replacing ? 'Previous position' : headings[origin]
   const subtitle = focused ? '' : scan.cropping ? 'Fit the crop to the four edges of the board.' :
-    scan.progress ? 'Reading your screenshot…' : scan.replacing ? 'Dismiss the failed scan to keep this board.' :
+    scan.progress ? 'Reading your image…' : scan.replacing ? 'Dismiss the failed scan to keep this board.' :
       editing ? 'Select a piece, then place it on the board.' :
-        correcting ? 'Compare the pieces with your screenshot.' : ''
+        correcting ? 'Compare the pieces with your image.' : ''
   const source = scan.source
   const accepted = scan.accepted
 
@@ -241,7 +241,7 @@ export function PositionApp({ active }: { active: boolean }) {
               </>
             )}
           </div>
-          {accepted ? <Detection key={accepted.id} url={accepted.url} detection={accepted.result.detection}
+          {accepted ? <Detection key={accepted.id} url={accepted.overlay} detection={accepted.result.detection}
             orientation={accepted.orientation} hidden={scan.held} /> : <div id="detection" hidden />}
           {!held && !editing && current.fen && <OpeningResults fen={current.fen} games={files.games} moves={legal} preview={Boolean(preview)} onPlay={play} />}
           <Promotion moves={promotion} choose={move => { if (move) play(move); else setPromotion([]) }} />

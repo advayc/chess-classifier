@@ -63,3 +63,9 @@ export function readRegion(
   /** Incomplete manual crop. The estimated bounds may extend outside the image. Check all edge squares. */
   clipped?: boolean
 }) | null>
+
+export interface PhotoImage extends GrayImage {
+  readonly rgba: ArrayLike<number>
+}
+export function rectifyPhoto(image: PhotoImage): PhotoImage | null
+export function readPhoto(image: PhotoImage, classifier: TileClassifier): Promise<(BoardRead & { rectified: PhotoImage }) | null>

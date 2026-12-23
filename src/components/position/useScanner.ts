@@ -3,12 +3,13 @@ import type { CropRect } from '../../crop'
 import { screenshotError, type ScanRequest, type ScanResult, type VisionResponse } from '../../screenshot'
 import { opposite, type Orientation } from './position-state'
 
-type Source = { file: File; url: string; sourceId: number; crop?: CropRect; example: boolean }
-type Accepted = Source & { id: number; result: ScanResult; orientation: Orientation; duration: number }
+type Source = { file: File; url: string; sourceId: number; crop?: CropRect; example: boolean; photo: boolean }
+type Accepted = Source & { overlay: string; id: number; result: ScanResult; orientation: Orientation; duration: number }
 const unavailable = 'The scanner could not start. Try again in a recent browser or load a FEN.'
 
 export function useScanner(hold: () => void, accept: (result: ScanResult, previous: Orientation | undefined, example: boolean) => Orientation) {
   const [accepted, setAccepted] = useState<Accepted>()
+  const [photo, setPhoto] = useState(false)
   const [pending, setPending] = useState<Source>()
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
@@ -19,11 +20,9 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
   const source = pending ?? accepted
   const urls = useRef(new Set<string>())
 
-  // Keep the last accepted file available through a failed replacement, even
-  // when the new file is a crop of the same screenshot.
   useEffect(() => {
     for (const url of urls.current) {
-      if (url === accepted?.url || url === pending?.url) continue
+      if (url === accepted?.url || url === accepted?.overlay || url === pending?.url) continue
       URL.revokeObjectURL(url)
       urls.current.delete(url)
     }
@@ -60,7 +59,7 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
     const id = ++sequence.current
     clearTimeout(timer.current)
     setPending(next)
-    setProgress('Opening screenshot…')
+    setProgress(next.photo ? 'Opening photo…' : 'Opening screenshot…')
     setError('')
     setCropping(false)
     hold()
@@ -82,11 +81,14 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
         const duration = performance.now() - started
         const previous = accepted?.file === next.file ? accepted.orientation : undefined
         const orientation = accept(data.result, previous, next.example)
-        setAccepted({ ...next, result: data.result, orientation, id, duration })
+        const rectified = data.result.detection.rectified
+        const overlay = rectified ? URL.createObjectURL(rectified) : next.url
+        urls.current.add(overlay)
+        setAccepted({ ...next, overlay, result: data.result, orientation, id, duration })
         setPending(undefined)
       }
-      const { sourceId, file, crop } = next
-      reader.postMessage({ type: 'scan', id, file, sourceId, crop } satisfies ScanRequest)
+      const { sourceId, file, crop, photo } = next
+      reader.postMessage({ type: 'scan', id, file, sourceId, crop, photo } satisfies ScanRequest)
       timer.current = setTimeout(() => retire('Scanning took too long. Try a closer crop or load a FEN.'), 45_000)
     } catch {
       retire(unavailable)
@@ -98,7 +100,7 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
     if (problem) { setError(problem); return }
     const url = URL.createObjectURL(file)
     urls.current.add(url)
-    scan({ file, url, sourceId: sequence.current + 1, example })
+    scan({ file, url, sourceId: sequence.current + 1, example, photo: !example && (source?.photo ?? photo) })
   }
 
   function dismiss(keepAccepted = false) {
@@ -114,9 +116,18 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
 
   return {
     source, accepted, error, progress, cropping, open, dismiss, setError,
+    photo: source?.photo ?? photo,
+    setPhoto(value: boolean) {
+      setPhoto(value)
+      if (source && source.photo !== value) {
+        const { file, sourceId, url, crop } = source
+        scan({ file, sourceId, url, crop, photo: value, example: false })
+      }
+    },
     held: Boolean(pending || cropping),
     replacing: Boolean(pending),
     prepare() {
+      if (source?.photo ?? photo) return
       try { getWorker().postMessage({ type: 'prepare' }) } catch { /* Retry on file selection. */ }
     },
     correct() {
@@ -128,7 +139,7 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
     },
     cancelCrop() { setCropping(false) },
     submitCrop(crop: CropRect) {
-      if (source) scan({ file: source.file, sourceId: source.sourceId, url: source.url, crop, example: source.example })
+      if (source) scan({ photo: source.photo, file: source.file, sourceId: source.sourceId, url: source.url, crop, example: source.example })
     },
   }
 }

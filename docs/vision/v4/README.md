@@ -2,7 +2,7 @@
 
 BetterTile reads the pieces on a chessboard screenshot. On **6,144 paired full pages**, 0.4 read all 64 squares correctly on **6,136**. The [previous reader](https://github.com/advayc/chess-classifier/tree/93787747445eec7cad204208460a4be42f3c1848/packages/bettertile) got 4,705 right. These are synthetic pages with new rendering seeds and familiar artwork.
 
-[Use the reader](../../../packages/bettertile/) · [Retrain](../../../packages/bettertile/training/colab.md) · [Technical report (PDF)](../../../public/docs/bettertile-report.pdf) · [Measurements](measurements.json) · [Evaluation plan](../retraining.md)
+[Use the reader](../../../packages/bettertile/) · [Retrain](../../../packages/bettertile/training/colab.md) · [Technical report (PDF)](report.pdf) · [Measurements](measurements.json) · [Evaluation plan](../retraining.md)
 
 ## Whole-board placement
 
@@ -127,5 +127,5 @@ node scripts/vision/transfer/pages.mjs --candidate-only --verify --input "$D" --
 node scripts/vision/transfer/layout.mjs --verify --input "$D/browser" --out "$D/browser"
 python scripts/vision/evaluation/report.py "$D" --image "$D/example.jpg" \
   --case busy-89 --index 42 --revision 2f7b64140bb36f2892085c986d8fb4639d76992c \
-  --output public/docs/bettertile-report.pdf
+  --output docs/vision/v4/report.pdf
 ```

@@ -1,0 +1,421 @@
+\documentclass[11pt,letterpaper]{article}
+\renewcommand{\rmdefault}{cmr}
+\renewcommand{\ttdefault}{cmtt}
+\renewcommand{\sfdefault}{cmss}
+\usepackage[OT1]{fontenc}
+\usepackage[hmargin=1.15in,vmargin=1.08in]{geometry}
+\usepackage{graphicx,amsmath,booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={BetterTile 0.5: Reading Chess Positions from Photographs},
+  pdfauthor={Advay Chandorkar},pdfsubject={Chessboard recognition and evaluation}}
+
+\input{example.tex}
+\newcommand{\repo}{https://github.com/advayc/chess-classifier}
+\newcommand{\src}[2]{\href{\repo/blob/24747336782f66b3c710f9cebf1779e3a0ba5716/#1}{#2}}
+\newcommand{\dataurl}{https://github.com/samryan18/chess-dataset/tree/62a8f5b0a45a931c91fd11bf6e1fe0c9fa0d25d9}
+\title{\vspace{-2.1em}\includegraphics[width=30pt]{mark.png}\\[8pt]
+  BetterTile 0.5\\[4pt]\large Reading Chess Positions from Photographs}
+\author{Advay Chandorkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+BetterTile reads the arrangement of pieces on a chessboard from an
+overhead photograph. It locates the board using the alternating colors
+of its squares, corrects for perspective and classifies each square with
+a convolutional neural network. On 88 test photographs of 80 distinct
+positions, the browser application returned 88 predictions. It read
+5,567 of 5,632 squares correctly (98.85\%). Requiring all 64 squares
+and the viewing direction to be correct reduced the result to 66 of 88
+photographs (75.0\%). The test covers a single collection of photographs.
+\end{abstract}
+
+\section{The recognition problem}
+A camera records light at points in an image. A chess engine needs a
+description of a game. To connect the two, we first have to find the
+board, decide which piece occupies each square and determine which
+corner corresponds to a1.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.318\linewidth]{photo.jpg}\hfill
+\includegraphics[width=.318\linewidth]{flat.png}\hfill
+\includegraphics[width=.318\linewidth]{placement.png}
+\caption{The demonstration photograph, the aligned board and the predicted
+placement, from left to right. We reframed this photograph~\cite{data} after evaluation.}
+\label{fig:board}
+\end{figure}
+
+Mistaking the bishop on c8 in Figure~\ref{fig:board} for a knight would
+leave 63 squares correct but change the legal moves. We follow that
+bishop through the reader to see how it makes this distinction.
+
+\clearpage
+\section{Locating the board}
+\subsection{Detecting intersections}
+A straight edge could be the edge of a table. At an interior crossing
+of a chessboard, moving horizontally or vertically changes the shade,
+while moving diagonally preserves it. This gives us a local test that
+does not require knowing what a piece looks like.
+
+For an opaque pixel with red, green and blue values in $[0,255]$, the
+reader computes a brightness value
+\begin{equation}
+  Y = 0.299R + 0.587G + 0.114B.
+\end{equation}
+It averages $Y$ over four patches meeting at the candidate point. Let
+$A$ and $B$ be the upper pair and $C$ and $D$ the lower pair, from left
+to right. When $A$ and $D$ are the lighter diagonal, the contrast is
+\begin{equation}
+  s = \min(A,D)-\max(B,C).
+\end{equation}
+For the other diagonal we exchange the two pairs. This compares the
+dimmest light patch with the brightest dark one, so a single bright
+reflection cannot by itself produce a strong crossing.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{.20\linewidth}
+  \includegraphics[width=\linewidth]{crossing.png}
+\end{minipage}
+\hspace{1.5em}
+$\begin{pmatrix}A&B\\C&D\end{pmatrix}
+\simeq\begin{pmatrix}162&111\\109&161\end{pmatrix}
+\qquad s\simeq 161-111=50$
+\caption{Ten pixels across the center of the demonstration photograph,
+enlarged around pixel $(257,257)$. Each quadrant contains $5\times5$ pixels. The rounded means
+give a contrast above the threshold of 28.}
+\end{figure}
+
+\subsection{Fitting a grid}
+The reader keeps up to 90 strong, separated candidates. An eight-by-eight
+board has seven interior lines in each direction, giving 49 crossings.
+A proposed center and its neighbor to the right determine a spacing and
+an angle. The reader scores each proposal by how closely other points
+agree with the resulting grid and its alternating diagonals.
+
+To allow for perspective, we map board coordinates $(u,v)$, measured
+in squares from the center, to image coordinates $(x,y)$ using a
+projective transformation, or homography,
+\begin{equation}
+  x=\frac{au+bv+c}{1+gu+hv}, \qquad
+  y=\frac{du+ev+f}{1+gu+hv}.
+\end{equation}
+The common denominator allows distant squares to appear smaller.
+Multiplying through by it gives two linear equations per crossing.
+The reader finds the eight coefficients that minimize the sum of squared
+residuals in these equations. It refits
+using successively tighter tolerances of 22\%, 12\% and 7\% of the
+initial spacing. Each round requires at least 20 matches~\cite{reader}.
+
+\clearpage
+\section{Identifying the pieces}
+\subsection{From an image to 64 tiles}
+For each pixel in a new $512\times512$ image, the reader uses the fitted
+map to find the corresponding pixel in the photograph. A quarter-turn
+when necessary puts a light square in the top left. If the fit fails on
+a nearly square crop, the reader can instead use the image edges when
+the interior grid provides at least 25 net votes for one diagonal pattern.
+
+Each square now spans $64\times64$ pixels. The reader averages four
+bilinear samples per output pixel to form a $32\times32$ color tile.
+Its three channels give $32\times32\times3=3{,}072$ values. For each
+channel the network takes a value $t$ in $[0,1]$ and uses $4(t-0.5)$
+as its input.
+
+\subsection{Convolution and classification}
+A convolutional filter slides across the tile. At each location in the
+first layer, a filter multiplies the 27 values in a $3\times3$ color
+patch by 27 learned weights and adds the products. Reusing the weights
+lets the filter detect a pattern in different parts of the square. For
+example, a filter with positive weights on the left and negative weights
+on the right can respond to a bright rim against a dark background.
+
+After each convolution, batch normalization adjusts the scale and offset
+of the responses. A rectifier replaces negative values with zero. Max
+pooling retains the largest response in each $2\times2$ block. Repeating
+these steps allows later filters to combine information over larger areas.
+
+\begin{table}[ht]
+\centering
+\caption{Photo classifier dimensions for a single square~\cite{training}.}
+\label{tab:model}
+\begin{tabular}{ll}
+\toprule
+Operation & Output dimensions \\
+\midrule
+Color input & $32\times32\times3$ \\
+Convolution, normalization, rectifier, pooling & $16\times16\times16$ \\
+Second block & $8\times8\times32$ \\
+Third block & $4\times4\times64$ \\
+Fourth block & $2\times2\times96$ \\
+Flatten, fully connected layer, rectifier & $384\rightarrow128$ \\
+Fully connected output & $13$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+There are 13 possible labels, one for an empty square and twelve for
+the six types of piece in each color. The network produces a number
+$z_k$, called a logit, for each label $k$. The softmax function turns
+these numbers into positive scores that sum to one,
+\begin{equation}
+  p_k=\frac{\exp(z_k)}{\sum_{j=1}^{13}\exp(z_j)}.
+\end{equation}
+Increasing a logit relative to the others raises that label's score.
+The largest average score across the sampled views determines the label.
+
+\clearpage
+\section{Training and model selection}
+\subsection{Examples and labels}
+The dataset pairs 500 photographs with prepared board crops~\cite{data}.
+Each labeled filename encodes the arrangement of pieces. We remove suffixes
+that identify repeated photographs, sort the distinct placements by
+their SHA-256 digests and reserve the first 80 for testing and the next
+40 for validation. This keeps identical placements together. Neighboring
+moves from a single game can still appear in different splits.
+
+\begin{table}[ht]
+\centering
+\caption{Allocation of photographs and their 64 square labels.}
+\begin{tabular}{lrrl}
+\toprule
+Split & Photographs & Squares & Use \\
+\midrule
+Training & 372 & 23,808 & Update the weights \\
+Validation & 40 & 2,560 & Select the checkpoint \\
+Test & 88 & 5,632 & Evaluate the browser reader \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Learning from mistakes}
+The training script resizes each prepared crop to $256\times256$ pixels
+and divides it into 64 tiles. For a tile whose true label is $y$, the
+cross-entropy loss is $-\log p_y$. Giving the correct label a score
+of 0.1 incurs a loss of about 2.30. Raising the score to 0.9 lowers
+the loss to 0.11. Since empty squares occur more often than kings,
+the script weights each loss by $n_y^{-0.55}$, where $n_y$ is the
+training count for that label.
+
+Backpropagation computes how each weight affects the loss. AdamW
+uses those derivatives to update the weights in batches of 256.
+The learning rate starts at 0.003 and decreases on a cosine schedule.
+During training we rotate, reflect and shift tiles, vary their brightness
+and saturation, and add random color offsets. Dropout randomly
+suppresses 15\% of the hidden units on average during training.
+
+\begin{figure}[ht]
+\centering
+\setlength{\unitlength}{1pt}
+\begin{picture}(380,86)
+\put(30,12){\includegraphics[width=350pt]{training.png}}
+\put(0,77){\makebox(28,0)[r]{\small 100\%}}
+\put(0,47){\makebox(28,0)[r]{\small 95\%}}
+\put(0,19){\makebox(28,0)[r]{\small 90\%}}
+\put(35,5){\makebox(0,0){\small 1}}
+\put(112,5){\makebox(0,0){\small 8}}
+\put(200,5){\makebox(0,0){\small 16}}
+\put(287,5){\makebox(0,0){\small 24}}
+\put(375,5){\makebox(0,0){\small 32}}
+\end{picture}
+\caption{Validation square accuracy by epoch. Each epoch is one pass
+over the training set. The larger dot marks the selected checkpoint.}
+\label{fig:learning}
+\end{figure}
+
+The GitHub-hosted CPU run lasted 32 epochs~\cite{training}.
+Epoch 30 gave the highest validation square accuracy, with 2,549 of
+2,560 squares and 32 of 40 boards correct. These results use prepared
+tiles, so they exclude grid detection and orientation. We exported
+that checkpoint to ONNX for use in the browser.
+
+\clearpage
+\section{Reconstructing a position}
+\subsection{A worked example on c8}
+Seen from above, the black bishop in Figure~\ref{fig:board} looks like
+a dark disc. Small changes in the view can change which label wins.
+The photo reader rotates each tile in quarter-turns and averages the four
+scores for each label. The square itself stays in place.
+
+\begin{figure}[ht]
+\centering
+\begin{tabular}{cccc}
+\includegraphics[width=.165\linewidth]{tile0.png}&
+\includegraphics[width=.165\linewidth]{tile1.png}&
+\includegraphics[width=.165\linewidth]{tile2.png}&
+\includegraphics[width=.165\linewidth]{tile3.png}\\
+$0^\circ$ & $90^\circ$ & $180^\circ$ & $270^\circ$ \\
+\scorenorth & \scoreeast & \scoresouth & \scorewest \\
+\end{tabular}
+\caption{The four clockwise rotations of c8 and their black bishop
+scores, rounded to four decimals. The enlarged tiles are shown in
+grayscale. The network receives all three color channels.}
+\end{figure}
+
+The bishop has the highest mean score, \scoreinitial. When the
+highest score is below 0.90, the reader samples the tile again with
+horizontal and vertical offsets of $-4,-2,0,2,4$ pixels in the aligned
+image. The 25 combinations include the original center. The reader
+gives the shifted average twice the weight of the rotation average.
+For the bishop this gives
+\begin{equation}
+ p_{\mathrm{final}}=\frac{p_{\mathrm{rot}}+2p_{\mathrm{shift}}}{3}
+ \simeq\frac{\scoreinitial+2(\scoreretry)}{3}\simeq\scorefinal.
+\end{equation}
+The app selects the bishop and highlights c8 for review because
+its final score is below 0.98. A tile score does not estimate the
+probability that the entire board is correct.
+
+\subsection{Orientation and notation}
+A light upper-left corner allows two views separated by a half-turn.
+If both sides have pawns, the reader compares their average row positions.
+When White's pawns sit higher in the image, it rotates the board by
+$180^\circ$. If the averages tie or a pawn color is missing, it keeps
+the current view. Advanced pawns can reverse this cue, so the app
+asks for orientation confirmation on every photo~\cite{reader}.
+
+The first field of Forsyth--Edwards Notation (FEN) lists ranks 8 to 1,
+separated by slashes. Uppercase letters denote White and lowercase
+letters denote Black. Digits count consecutive empty squares. On rank 4
+the white knight on d4 and pawn on e4 give \texttt{3NP3}. The full
+placement in Figure~\ref{fig:board} is
+\begin{center}
+\texttt{\examplefen}
+\end{center}
+A photograph alone cannot establish the complete game state. A king
+and rook can return to their original squares after moving and lose
+castling rights. Before analysis, check those rights, the side to move,
+the en passant target and both move counters.
+
+\clearpage
+\section{Evaluation on photographs}
+\subsection{Protocol}
+We tested both readers on the same 88 uncropped photographs using
+the application worker in Chrome 159~\cite{evaluation}. We applied the
+orientation from the image metadata, limited the longest side to 960
+pixels and saved JPEGs at quality 90. The worker received numbered
+filenames so that the labels in the original names were unavailable
+during prediction.
+
+For each image we compare the returned placement with the reference
+after the application chooses a viewing direction. A square matches
+when both labels agree, including empty squares. A board matches
+only if every square matches. If the reader returns no placement, it
+receives zero correct squares. Review warnings do not affect either score.
+
+\begin{table}[ht]
+\centering
+\caption{Results on the same 88 photographs. The two rows compare
+complete readers, including their different board finders.}
+\label{tab:photos}
+\begin{tabular}{lrrr}
+\toprule
+Reader & No result & Correct squares & Exact boards \\
+\midrule
+Screenshot (0.4) & 78 & 590 / 5,632 & 0 / 88 \\
+Photograph (0.5) & 0 & 5,567 / 5,632 & 66 / 88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Where the 22 errors came from}
+Thirteen of the 22 incorrect photos had a single wrong square. In six
+of those thirteen, the reader called the black bishop on c8 a black
+knight. This is the square illustrated in Section~5, where the reader
+correctly identified the bishop despite a low score.
+
+Two other boards were correct after a half-turn. Together these two
+orientation errors account for 30 of the 65 mismatched squares. If we
+use the reference to select the best of four rotations for each image,
+68 boards and 5,597 squares match. This diagnostic uses information
+the application lacks at inference time. The primary result remains
+66 of 88.
+
+The reader marks a placement reliable only if every square scores at
+least 0.98 and the piece counts are plausible. It requires one king,
+at most eight pawns and at most sixteen pieces per side. Every photo
+failed at least one check. This flag therefore gave the same warning on
+all 66 correct placements and all 22 incorrect ones.
+
+\subsection{Reuse of the test positions}
+We also replayed prepared $256\times256$ crops of these positions.
+The first run missed 11 boards. After reviewing those misses we added
+the fallback in Section~3.1. The revised reader returned all 88 crops
+and read 70 exactly. This is a development check on the same positions.
+The predictions on the 88 uncropped images were unchanged when we
+ran the reader again. The crop results add no independent examples
+to Table~\ref{tab:photos}.
+
+\clearpage
+\section{Comparison with screenshot recognition}
+The screenshot reader remains available alongside the photo reader.
+It searches for a grid aligned with the image axes and uses information
+from the other squares to classify a piece. If the highest score on any square is below
+0.985 in the first network, a second network examines local color
+contrast. In that case, the reader weights the first network's logits by 0.6
+and the second's by 0.4 before applying softmax~\cite{screens}.
+
+\begin{table}[ht]
+\centering
+\caption{Historical comparison on 6,144 paired, synthetic grayscale
+pages. Screen order uses the visible arrangement before correcting
+the viewing direction.}
+\begin{tabular}{lrr}
+\toprule
+Measurement & Version 0.3 & Version 0.4 \\
+\midrule
+Exact in screen order & 4,705 & 6,136 \\
+Exact including orientation & 4,556 & 6,085 \\
+Median warm scan time & 766.34 ms & 9.82 ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These timings cover grid search, sampling, classification and retries
+on an Apple M3 using one WebAssembly thread. They exclude image
+decoding, resizing, model startup, orientation, display and chess analysis.
+The median of the 6,144 per-page speed ratios was $70.67\times$.
+We did not measure photo latency in this experiment.
+
+In a separate regression check, the current Chrome worker read all 156
+app captures correctly in screen order. It oriented 151 correctly. All
+five orientation errors were among the 16 requests for an orientation
+check~\cite{evaluation}. These captures exercise the application's own
+piece sets and layout.
+
+\section{Limitations and conclusion}
+The photograph test contains 80 distinct placements from one
+collection. Repeated positions, shared equipment and similar lighting
+limit what we can infer about unfamiliar sets. A perspective correction
+can straighten the board surface, but it cannot reveal a piece hidden
+behind another. A follow-up test could reserve entire games and
+chess sets for testing and vary the camera angle and illumination.
+
+For now, use an overhead photograph with all four corners visible.
+Check the placement and orientation before analysis. In this sample,
+correcting just one square would have fixed 13 of the 22 failed boards.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{data} S. Ryan, M. Venkateswaran, K. Convey and M. Deng.
+\href{\dataurl}{\emph{Chess dataset}}, 2019. Original photographs and
+prepared crops. \src{docs/vision/NOTICES.md}{MIT license and credits}.
+\bibitem{reader} A. Chandorkar. BetterTile 0.5.
+\src{packages/bettertile/photo.js}{Photo reader},
+\src{packages/bettertile/detect.js}{orientation logic} and
+\src{src/vision.worker.ts}{browser worker}.
+\bibitem{training} A. Chandorkar.
+\src{packages/bettertile/training/photo.py}{Photo training code},
+\href{\repo/actions/runs/51423598656}{GitHub Actions run 51423598656}
+and \src{docs/vision/photo/training.json}{validation history}.
+\bibitem{evaluation} A. Chandorkar.
+\src{scripts/vision/photo.mjs}{Scoring procedure},
+\src{docs/vision/photo/results.json}{per-image predictions} and
+\src{docs/vision/photo/screenshots.json}{Chrome regression results}.
+\bibitem{screens} A. Chandorkar.
+\src{docs/vision/v4/README.md}{\emph{BetterTile 0.4} model card} and
+\src{docs/vision/v4/measurements.json}{paired measurements}.
+\end{thebibliography}
+\end{document}

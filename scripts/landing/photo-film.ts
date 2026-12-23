@@ -2,7 +2,8 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import sharp, { type OverlayOptions } from 'sharp'
+import sharp from 'sharp'
+import { photoBoard } from './photo-board'
 import { createTileClassifier, readPhoto, rgbaToGray } from '@advayc/bettertile'
 
 const size = 720, cell = size / 8, fps = 30
@@ -15,18 +16,8 @@ if (!read || read.placement !== 'r1b1kb1r/ppqp1ppp/2n1pn2/8/3NP3/2N3P1/PPP2P1P/R
   throw new Error('The demo photo must scan exactly before rendering')
 }
 
-const layers: OverlayOptions[] = []
-for (const [i, piece] of [...read.placement.replaceAll('/', '').replace(/\d/g, n => '.'.repeat(Number(n)))].entries()) {
-  const left = i % 8 * cell, top = Math.floor(i / 8) * cell
-  const background = (i % 8 + Math.floor(i / 8)) % 2 ? '#acbddd' : '#edf1f9'
-  layers.push({ input: { create: { width: cell, height: cell, channels: 3, background } }, left, top })
-  if (piece === '.') continue
-  const code = (piece === piece.toUpperCase() ? 'w' : 'b') + piece.toLowerCase()
-  const input = await sharp(asset('../themes/pieces/classic/' + code + '.webp')).resize(cell, cell).png().toBuffer()
-  layers.push({ input, top, left })
-}
-const board = await sharp({ create: { width: size, height: size, channels: 3, background: 'white' } })
-  .composite(layers).removeAlpha().raw().toBuffer()
+const diagram = await photoBoard(read.placement, size)
+const board = await diagram.raw().toBuffer()
 const corrected = await sharp(Buffer.from(read.rectified.rgba), { raw: { width: 512, height: 512, channels: 4 } })
   .resize(size).removeAlpha().raw().toBuffer()
 const photo = await sharp(asset('board-photo.jpg')).resize(size).removeAlpha().raw().toBuffer()

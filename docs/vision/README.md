@@ -1,8 +1,8 @@
-# BetterTile screenshot recognition
+# BetterTile board recognition
 
-BetterTile turns a square-on chessboard screenshot into the piece-placement field of a FEN. The browser worker finds the grid, scores all 64 squares together and marks uncertain reads for review. The app keeps the image and inference on the device.
+BetterTile reads the piece-placement field of a FEN from an overhead photo or a screenshot. Both readers run on the device. The [LaTeX report](photo/report.tex) follows one photo from pixels to placement. Rebuild the PDF with `npm run build:report` after `npm ci`, with Tectonic on your path.
 
-[0.4 results and model card](v4/) · [Technical report (PDF)](../../public/docs/bettertile-report.pdf) · [Package API](../../packages/bettertile/) · [Evaluation plan](retraining.md)
+[0.5 photo results](photo/) · [0.4 screenshot results](v4/) · [Technical report (PDF)](../../public/docs/bettertile-report.pdf) · [Package API](../../packages/bettertile/) · [Evaluation plan](retraining.md)
 
 [![Three timed reads of the same board images with BetterTile 0.3 and 0.4](films/comparison.webp)](films/comparison.mp4)
 

@@ -123,7 +123,7 @@ git archive 5946763b5cbcc9b6da83c57895cbfc081e3cb6ec packages/bettertile public/
 node scripts/vision/evaluation/earlier.mjs "$RUN/earlier" "$RUN/baseline/packages/bettertile" "$RUN/themes" > "$RUN/earlier.json"
 ```
 
-## Rebuild the technical report
+## Rebuild the archived 0.4 report
 
 The [PDF generator](report.py) runs the archive verifier before drawing and checks the training manifest, placement audit, interval and example-image hashes. Its font comes from the project’s npm dependencies. The reference build used ReportLab 4.4.9, fontTools 4.69.1, Brotli 1.2.1 and Pillow 13.0.0. Install the PDF dependencies in the training environment.
 

@@ -282,6 +282,10 @@ test('photo mode reads a physical board locally and preserves its review overlay
 test('the photo showcase plays on demand and opens the pictured position', async ({ page }) => {
   await page.goto('/bettertile#photos')
   const demo = page.locator('#photos')
+  const report = demo.getByRole('link', { name: 'Read the report (PDF)' })
+  await expect(report).toHaveAttribute('href', '/docs/bettertile-report.pdf')
+  const pdf = await page.request.get('/docs/bettertile-report.pdf')
+  expect(pdf.headers()['content-type']).toContain('application/pdf')
   const video = demo.locator('video')
   await expect(video).not.toHaveAttribute('src')
   await demo.getByRole('button', { name: 'Play photo demo' }).click()

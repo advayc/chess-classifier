@@ -112,7 +112,7 @@ export default function HomePage() {
                 <a className={styles.primary} href="/position?mode=photo">Scan your board <Arrow /></a>
                 <a className={styles.secondary} href="/position?example=photo">Try this photo</a>
               </div>
-              <p className={styles.photoResult}>The model found all 88 boards in our photo test and read <strong>66 positions exactly</strong>, including orientation. Other chess sets may be harder to read. <a href={`${repository}/tree/main/docs/vision/photo`}>See the benchmark</a></p>
+              <p className={styles.photoResult}>The model found all 88 boards in our photo test and read <strong>66 positions exactly</strong>, including orientation. Other chess sets may be harder to read. <a href={`${repository}/tree/main/docs/vision/photo`}>See the benchmark</a> · <a href="/docs/bettertile-report.pdf">Read the report (PDF)</a></p>
             </div>
             <PhotoDemo />
           </div>

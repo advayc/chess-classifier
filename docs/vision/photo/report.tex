@@ -43,7 +43,7 @@ corner corresponds to a1.
 \includegraphics[width=.318\linewidth]{flat.png}\hfill
 \includegraphics[width=.318\linewidth]{placement.png}
 \caption{The demonstration photograph, the aligned board and the predicted
-placement, from left to right. We reframed this photograph~\cite{data} after evaluation.}
+placement, from left to right. We reframed a photograph from the test split~\cite{data} after scoring.}
 \label{fig:board}
 \end{figure}
 
@@ -83,9 +83,9 @@ reflection cannot by itself produce a strong crossing.
 $\begin{pmatrix}A&B\\C&D\end{pmatrix}
 \simeq\begin{pmatrix}162&111\\109&161\end{pmatrix}
 \qquad s\simeq 161-111=50$
-\caption{Ten pixels across the center of the demonstration photograph,
-enlarged around pixel $(257,257)$. Each quadrant contains $5\times5$ pixels. The rounded means
-give a contrast above the threshold of 28.}
+\caption{An enlarged crossing in the demonstration photograph.
+The four $5\times5$ patches meet at the boundary between pixel indices
+256 and 257 on both axes. The contrast exceeds the threshold of 28.}
 \end{figure}
 
 \subsection{Fitting a grid}
@@ -295,7 +295,9 @@ the en passant target and both move counters.
 We tested both readers on the same 88 uncropped photographs using
 the application worker in Chrome 159~\cite{evaluation}. We applied the
 orientation from the image metadata, limited the longest side to 960
-pixels and saved JPEGs at quality 90. The worker received numbered
+pixels and saved JPEGs at quality 90. The app resizes images only
+when the longest side exceeds 1,600 pixels, so it did not resize these
+test images again. The worker received numbered
 filenames so that the labels in the original names were unavailable
 during prediction.
 

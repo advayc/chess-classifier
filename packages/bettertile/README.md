@@ -2,7 +2,7 @@
 
 Read a chess screenshot or an overhead photo of a physical board. The reader finds the grid on a full page, samples the 64 squares and runs a trained neural network locally with ONNX Runtime Web. The result is the piece-placement field of FEN. The image stays on the device.
 
-[Photo training](https://github.com/advayc/chess-classifier/actions/workflows/photo.yml) · [Screenshot evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4) · [Screenshot training](https://github.com/advayc/chess-classifier/blob/main/packages/bettertile/training/colab.md)
+[Photo evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/photo) · [Photo training](https://github.com/advayc/chess-classifier/actions/workflows/photo.yml) · [Screenshot evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4) · [Screenshot training](https://github.com/advayc/chess-classifier/blob/main/packages/bettertile/training/colab.md)
 
 ## Install from this checkout
 
@@ -29,13 +29,13 @@ const weights = await readFile(new URL(import.meta.resolve('@advayc/bettertile/p
 const photo = await createTileClassifier(weights)
 try {
   const read = await readPhoto(image, photo)
-  if (read) console.log(orientPlacement(read.placement))
+  if (read) console.log(orientPlacement(read.placement).placement)
 } finally {
   await photo.dispose()
 }
 ```
 
-`readPhoto` requires RGBA pixels. It returns null when it cannot fit the grid. Bounds and confidences refer to the returned 512 × 512 corrected image. Always check orientation and piece types. See the [photo benchmark](https://github.com/advayc/chess-classifier/tree/main/docs/vision/photo).
+`readPhoto` requires RGBA pixels. It returns null when it cannot fit the grid. Bounds and confidences refer to the returned 512 × 512 corrected image. Always check orientation and piece types.
 
 ## Read a screenshot
 

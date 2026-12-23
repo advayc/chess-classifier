@@ -10,9 +10,9 @@ Use a clear overhead view. This test covers familiar equipment and lighting. It 
 
 The split groups duplicate placements, with 372 training, 40 validation and 88 test photos. The test set has 80 distinct positions. Neighboring moves from the same game can cross splits. The integration fixture comes from training. The runner selected epoch 30 by validation square accuracy.
 
-Both modes received the same uncropped JPEGs resized to fit 960 px, with filenames replaced by numbers. The 256 px crops in the results are a separate replay of the same positions. The first crop replay missed 11 boards. We added an interior grid check after seeing those misses, so the final crop replay of 70 exact boards and zero misses is a development check.
+Both modes received the same uncropped JPEGs resized to fit 960 px, with filenames replaced by numbers. The browser caps the longest side at 1,600 px, so it did not resize these inputs again. The 256 px crops in the results are a separate replay of the same positions. The first crop replay missed 11 boards. We added an interior grid check after seeing those misses, so the final crop replay of 70 exact boards and zero misses is a development check.
 
-To reproduce, run the [photo workflow](../../../.github/workflows/photo.yml) on GitHub, extract its evaluation artifact to `out/evaluation`, then use the checked-in weights with Chrome installed and `CHROME_BIN` set.
+Run the [photo workflow](../../../.github/workflows/photo.yml) on GitHub and extract its `evaluation` artifact to `out/evaluation` within two days. If it expires, rerun the workflow to regenerate the images from the pinned dataset. Use the checked-in weights, set `CHROME_BIN` to Chrome and compare the output image hashes with [the archived predictions](results.json).
 
 ```sh
 npm ci

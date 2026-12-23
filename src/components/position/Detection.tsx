@@ -78,7 +78,9 @@ export function DetectionOverlay({ url, detection, orientation, hidden }: Props)
         </svg>
       </summary>
       <div className="detection-toolbar">
-        <p id="detection-help">Boxes show the original scan. Check any dashed squares.</p>
+        <p id="detection-help">
+          {detection.rectified ? 'Boxes show the initial predictions on the corrected photo.' : 'Boxes show the original scan.'} Check any dashed squares.
+        </p>
         {!detection.rectified && <button id="detection-zoom" type="button" className="small-button" onClick={() => setZoomed(!zoomed)}>
           {zoomed ? 'Full screenshot' : 'Zoom to board'}
         </button>}

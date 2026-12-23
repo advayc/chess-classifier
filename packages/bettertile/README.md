@@ -2,7 +2,7 @@
 
 Read a chess screenshot or an overhead photo of a physical board. The reader finds the grid on a full page, samples the 64 squares and runs a trained neural network locally with ONNX Runtime Web. The result is the piece-placement field of FEN. The image stays on the device.
 
-[Model card and evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4) · [Retraining](https://github.com/advayc/chess-classifier/blob/main/packages/bettertile/training/colab.md)
+[Photo training](https://github.com/advayc/chess-classifier/actions/workflows/photo.yml) · [Screenshot evaluation](https://github.com/advayc/chess-classifier/tree/main/docs/vision/v4) · [Screenshot training](https://github.com/advayc/chess-classifier/blob/main/packages/bettertile/training/colab.md)
 
 ## Install from this checkout
 
@@ -14,12 +14,17 @@ npm install /path/to/advayc-bettertile-0.5.0.tgz onnxruntime-web@1.27.0 sharp
 
 ## Read a photo
 
-Use a near-overhead view with all four corners visible. In Node, decode with Sharp as below, adding `.rotate()` before resizing for EXIF orientation.
+Use a near-overhead view with all four corners visible. Save this as `read-photo.mjs` and run `node read-photo.mjs board.jpg`.
 
 ```js
 import { readFile } from 'node:fs/promises'
-import { createTileClassifier, orientPlacement, readPhoto } from '@advayc/bettertile'
+import sharp from 'sharp'
+import { createTileClassifier, orientPlacement, readPhoto, rgbaToGray } from '@advayc/bettertile'
 
+const { data, info } = await sharp(process.argv[2]).rotate()
+  .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+  .toColourspace('srgb').ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+const image = rgbaToGray(data, info.width, info.height)
 const weights = await readFile(new URL(import.meta.resolve('@advayc/bettertile/photo-model')))
 const photo = await createTileClassifier(weights)
 try {

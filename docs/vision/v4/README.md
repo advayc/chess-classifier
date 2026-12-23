@@ -114,9 +114,11 @@ The [compressed 8-bit development diagnostic](compressed.json) concentrates on t
 
 The [summary](summary.json) and [compressed predictions](rows.jsonl.gz) cover all 7,860 pairs. The [placement audit](positions.json) uses the saved training labels. The [confidence intervals](intervals.json) use paired resampling. The [app replay](../../../scripts/vision/transfer/pages.md) and [browser checks](../../../scripts/vision/transfer/) have separate archives.
 
-With project dependencies installed, run these checks from the repository root. The final command requires the [report dependencies](../../../scripts/vision/evaluation/#rebuild-the-technical-report).
+Use the [0.4 source revision](https://github.com/advayc/chess-classifier/tree/ecdd996101e4a5cf2ff2e3966fd47636b4400fa0) in a clean checkout. The release check compares the package version and source hashes with the archive. The final command requires the [report dependencies](../../../scripts/vision/evaluation/#rebuild-the-archived-04-report).
 
 ```sh
+git switch --detach ecdd996101e4a5cf2ff2e3966fd47636b4400fa0
+npm ci
 D=docs/vision/v4
 node scripts/vision/evaluation/verify.mjs "$D"
 node scripts/vision/evaluation/release.mjs "$D"

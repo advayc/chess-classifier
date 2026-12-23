@@ -36,9 +36,10 @@ node scripts/vision/compare.mjs --suite all \
 
 ## Interpret the results
 
-To check the published archive from the repository root, run these commands with Node 22.12 or newer.
+To check the published 0.4 archive, use Node 22.12 or newer in a clean checkout of the evaluated reader. The same revision is needed to reproduce the original comparison above.
 
 ```sh
+git switch --detach ecdd996101e4a5cf2ff2e3966fd47636b4400fa0
 node scripts/vision/evaluation/verify.mjs docs/vision/v4
 node scripts/vision/evaluation/release.mjs docs/vision/v4
 ```

@@ -7,7 +7,7 @@ import { ModelFilm } from '../components/landing/ModelFilm'
 import { Navigation } from '../components/landing/Navigation'
 import { PhotoDemo } from '../components/landing/PhotoDemo'
 import { ScreenDrop } from '../components/landing/ScreenDrop'
-import { modelReport, modelSource, repository, trainingGuide } from '../project-links'
+import { modelReport, modelSource, photoTraining, repository, screenshotTraining } from '../project-links'
 import styles from '../components/landing/Landing.module.css'
 
 export const metadata: Metadata = { alternates: { canonical: '/' } }
@@ -39,7 +39,7 @@ function Questions() {
         </details>
         <details>
           <summary>Can I use the model in my own project?</summary>
-          <p>The <a href={modelSource}>BetterTile 0.5 reader and weights</a> run in a browser or in Node.js. You can also <a href={trainingGuide}>train the model yourself</a>. The classifier on <a href="https://www.npmjs.com/package/@advayc/chess-tile-cnn">npm</a> and the model on <a href="https://huggingface.co/advaycc/bettertile-chess-classifier">Hugging Face</a> are earlier releases.</p>
+          <p>The <a href={modelSource}>BetterTile 0.5 reader and weights</a> run in a browser or in Node.js. Train the <a href={photoTraining}>photo model on GitHub Actions</a> or follow the <a href={screenshotTraining}>screenshot training guide</a>. The classifier on <a href="https://www.npmjs.com/package/@advayc/chess-tile-cnn">npm</a> and the model on <a href="https://huggingface.co/advaycc/bettertile-chess-classifier">Hugging Face</a> are earlier releases.</p>
         </details>
       </div>
     </section>
@@ -62,8 +62,9 @@ function Footer() {
         </nav>
         <nav aria-label="BetterTile resources">
           <a href={modelSource}>BetterTile source <Arrow diagonal /></a>
-          <a href={trainingGuide}>Training guide <Arrow diagonal /></a>
-          <a href={modelReport}>Benchmark results <Arrow diagonal /></a>
+          <a href={photoTraining}>Photo training <Arrow diagonal /></a>
+          <a href={screenshotTraining}>Screenshot training <Arrow diagonal /></a>
+          <a href={modelReport}>Screenshot results <Arrow diagonal /></a>
           <a href="/runtime/photo-v5.onnx" download>Photo weights <Arrow /></a>
           <a href="/runtime/chess-tile-cnn-v4.onnx" download>Screenshot weights <Arrow /></a>
         </nav>

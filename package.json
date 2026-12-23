@@ -15,6 +15,7 @@
     "prepack": "npm run build",
     "benchmark:vision": "tsx scripts/vision/benchmark.mjs",
     "compare:vision": "node scripts/vision/compare.mjs",
+    "build:photo": "tsx scripts/landing/photo-film.ts",
     "build:previews": "tsx scripts/landing/prepare.ts --previews",
     "build:how-it-works": "tsx scripts/how-it-works/build.ts --light && tsx scripts/how-it-works/build.ts",
     "pretest:vision": "npm run styles",

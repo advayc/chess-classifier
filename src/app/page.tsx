@@ -5,6 +5,7 @@ import { GameReview } from '../components/landing/GameReview'
 import { Arrow, ScanIcon, Wordmark } from '../components/landing/Marks'
 import { ModelFilm } from '../components/landing/ModelFilm'
 import { Navigation } from '../components/landing/Navigation'
+import { PhotoDemo } from '../components/landing/PhotoDemo'
 import { ScreenDrop } from '../components/landing/ScreenDrop'
 import { modelReport, modelSource, repository, trainingGuide } from '../project-links'
 import styles from '../components/landing/Landing.module.css'
@@ -63,7 +64,8 @@ function Footer() {
           <a href={modelSource}>BetterTile source <Arrow diagonal /></a>
           <a href={trainingGuide}>Training guide <Arrow diagonal /></a>
           <a href={modelReport}>Benchmark results <Arrow diagonal /></a>
-          <a href="/runtime/chess-tile-cnn-v4.onnx" download>ONNX weights <Arrow /></a>
+          <a href="/runtime/photo-v5.onnx" download>Photo weights <Arrow /></a>
+          <a href="/runtime/chess-tile-cnn-v4.onnx" download>Screenshot weights <Arrow /></a>
         </nav>
         <nav aria-label="Project resources">
           <a href={repository}>GitHub <Arrow diagonal /></a>
@@ -85,7 +87,7 @@ export default function HomePage() {
         <div className={styles.hero}>
           <div className={styles.intro}>
             <h1>Chess analysis<br />in your browser<span>.</span></h1>
-            <p>Review games from Chess.com or Lichess with Stockfish 19. Turn a screenshot into an editable board with BetterTile.</p>
+            <p>Review games from Chess.com or Lichess with Stockfish 19. Turn a screenshot or a photo of your chessboard into an editable position.</p>
             <div className={styles.actions}>
               <a className={styles.primary} href="/review">Review a game <Arrow /></a>
               <a className={styles.secondary} href="/position"><ScanIcon /> Analyze a position</a>
@@ -99,6 +101,21 @@ export default function HomePage() {
             <p>Import a game or paste a PGN for a free move-by-move review. Drag the graph to explore Morphy’s queen sacrifice.</p>
           </div>
           <GameReview />
+        </section>
+        <section className={styles.demo} id="photos" aria-labelledby="photo-title">
+          <div className={styles.photo}>
+            <div className={styles.photoCopy}>
+              <span>BetterTile 0.5</span>
+              <h2 id="photo-title">Scan a real board</h2>
+              <p>Take a photo from above, with all four corners in view. BetterTile straightens the board and reads the pieces on your device. Check the position, then explore moves with Stockfish.</p>
+              <div className={styles.actions}>
+                <a className={styles.primary} href="/position?mode=photo">Scan your board <Arrow /></a>
+                <a className={styles.secondary} href="/position?example=photo">Try this photo</a>
+              </div>
+              <p className={styles.photoResult}>The model found all 88 boards in our photo test and read <strong>66 positions exactly</strong>, including orientation. Other chess sets may be harder to read. <a href={`${repository}/tree/main/docs/vision/photo`}>See the benchmark</a></p>
+            </div>
+            <PhotoDemo />
+          </div>
         </section>
         <section className={styles.demo} id="bettertile" aria-labelledby="model-title">
           <div className={styles.sectionIntro}>

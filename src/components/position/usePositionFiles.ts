@@ -86,21 +86,22 @@ export function usePositionFiles(active: boolean, scan: Scanner, loadGame: (game
     scan.open(file)
   }
 
-  async function openExample() {
+  async function openExample(photo = false) {
     cancelExample()
     const controller = new AbortController()
     example.current = controller
     setExampleLoading(true)
     try {
-      const response = await fetch(EXAMPLE_SCREENSHOT, { signal: controller.signal })
+      const response = await fetch(photo ? '/landing/board-photo.jpg' : EXAMPLE_SCREENSHOT, { signal: controller.signal })
       if (!response.ok) throw new Error()
       const image = await response.blob()
       if (!controller.signal.aborted) {
         setTab('screenshot')
-        scan.open(new File([image], 'BetterTile example.jpg', { type: 'image/jpeg' }), true)
+        const name = photo ? 'BetterTile board photo.jpg' : 'BetterTile example.jpg'
+        scan.open(new File([image], name, { type: 'image/jpeg' }), !photo, photo)
       }
     } catch {
-      if (!controller.signal.aborted) scan.setError('The example could not load. Choose a screenshot or try again.')
+      if (!controller.signal.aborted) scan.setError('The example could not load. Choose an image or try again.')
     } finally {
       if (!controller.signal.aborted) setExampleLoading(false)
     }
@@ -108,6 +109,7 @@ export function usePositionFiles(active: boolean, scan: Scanner, loadGame: (game
 
   const receiveFile = useEffectEvent(openFile)
   const loadExample = useEffectEvent(openExample)
+  const enablePhoto = useEffectEvent(() => scan.setPhoto(true))
   useEffect(() => {
     // Defer taking the handoff until after a possible Strict Mode cleanup.
     let mounted = true
@@ -117,9 +119,12 @@ export function usePositionFiles(active: boolean, scan: Scanner, loadGame: (game
         const file = incoming.current
         incoming.current = null
         receiveFile(file)
-      } else if (new URLSearchParams(location.search).get('example') === 'bishop') {
-        void loadExample()
+        return
       }
+      const query = new URLSearchParams(location.search)
+      const photo = query.get('example') === 'photo'
+      if (photo || query.get('mode') === 'photo') enablePhoto()
+      if (photo || query.get('example') === 'bishop') void loadExample(photo)
     })
     return () => {
       mounted = false

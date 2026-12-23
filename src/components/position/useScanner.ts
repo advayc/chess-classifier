@@ -95,12 +95,12 @@ export function useScanner(hold: () => void, accept: (result: ScanResult, previo
     }
   }
 
-  function open(file: File, example = false) {
+  function open(file: File, example = false, asPhoto = source?.photo ?? photo) {
     const problem = screenshotError(file)
     if (problem) { setError(problem); return }
     const url = URL.createObjectURL(file)
     urls.current.add(url)
-    scan({ file, url, sourceId: sequence.current + 1, example, photo: !example && (source?.photo ?? photo) })
+    scan({ file, url, sourceId: sequence.current + 1, example, photo: !example && asPhoto })
   }
 
   function dismiss(keepAccepted = false) {

@@ -178,13 +178,13 @@ export default [
       columnGap: '1.5rem',
     },
     '.sectionIntro': { alignItems: 'center', marginBottom: 'clamp(1.6rem, 2.5vw, 2.1rem)' },
-    '.sectionIntro h2, .questions h2': {
+    '.sectionIntro h2, .questions h2, .photoCopy h2': {
       fontSize: 'clamp(2.125rem, 4vw, 3.375rem)',
       fontWeight: 525,
       letterSpacing: '-.046em',
       lineHeight: '1.1',
     },
-    '.sectionIntro > p, .explainer > p': {
+    '.sectionIntro > p, .explainer > p, .photoCopy > p': {
       color: 'var(--muted)',
       fontSize: 'clamp(1.05rem, 1.45vw, 1.225rem)',
       letterSpacing: '-.018em',
@@ -212,6 +212,30 @@ export default [
     },
     '.explainer a:hover, .sitemap :is(nav, p) a:hover': { textDecoration: 'underline' },
     '.explainer a ~ a': { borderTop: '1px solid var(--line)' },
+
+    '.photo': {
+      display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 46%)', alignItems: 'center',
+      gap: 'clamp(2rem, 6vw, 6rem)', paddingTop: 'calc(var(--gap) * .25)',
+    },
+    '.photoCopy > span': { display: 'block', fontSize: '1rem', fontWeight: 580, color: 'var(--blue)', marginBottom: '.85rem' },
+    '.photoCopy > p': { marginBlock: '1.25rem 1.75rem', maxWidth: '27em' },
+    '.photoCopy .photoResult': {
+      margin: 'clamp(1.75rem, 3vw, 2.5rem) 0 0', paddingTop: '1.2rem', borderTop: '1px solid var(--line)',
+      fontSize: '1rem', maxWidth: '31rem',
+    },
+    '.photoResult strong': { color: token('ink'), fontWeight: 560 },
+    '.photoResult a': { color: 'var(--blue)', textDecoration: 'underline', textUnderlineOffset: '.18em' },
+    '.photo figure': { margin: 0, minWidth: 0 },
+    '.photoStage': { position: 'relative', aspectRatio: '1', background: 'var(--surface)' },
+    '.photoStage img, .photoStage video': { ...overlay, width: '100%', height: '100%', display: 'block' },
+    '.photoStage video[hidden]': { display: 'none' },
+    '.photo figcaption': {
+      ...spacedRow, fontSize: '.93rem', letterSpacing: '-.015em', minHeight: '2.9rem', gap: '.5rem', color: 'var(--muted)',
+    },
+    '.photo figcaption button': {
+      ...inlineRow, gap: '.35rem', background: 'none', border: 0, padding: 0, minHeight: '2.75rem', color: token('ink'),
+    },
+    '.photo figcaption button:hover': { color: 'var(--blue)' },
 
     '.questions details': { borderBottom: '1px solid var(--line)' },
     '.questions summary': {
@@ -271,10 +295,11 @@ export default [
 
   media('(max-width: 54.5rem)', {
     '.hero': { gridTemplateColumns: '59% 41%' },
+    '.photo': { gap: '1.75rem', paddingTop: 0 },
     '.nav': { gap: '1rem', fontSize: '.91rem' },
     '.nav a:last-child': { marginLeft: 0 },
     '.actions a': { gap: '.5rem', paddingInline: '.7rem' },
-    '.sectionIntro, .questions, .explainer': {
+    '.sectionIntro, .questions, .explainer, .photo': {
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'stretch',
@@ -296,7 +321,7 @@ export default [
     '.intro > p': { fontSize: '1rem' },
   }),
 
-  media('(max-width: 47rem)', {
+  media('(max-width: 54.5rem)', {
     '.header': { minHeight: '4.25rem' },
     '.menu': {
       display: 'flex',

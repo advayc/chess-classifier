@@ -10,7 +10,7 @@ export const viewport: Viewport = {
 
 const title = 'BetterTile · Game review and position analysis'
 const description =
-  'Review Chess.com, Lichess and PGN games with Stockfish 19, or turn a board screenshot into a position with BetterTile. Free analysis in your browser.'
+  'Review Chess.com, Lichess and PGN games with Stockfish 19, or scan a board photo or screenshot with BetterTile. Free analysis in your browser.'
 
 const socialImage = {
   url: '/bettertile-social-72d4134.png',
@@ -38,6 +38,7 @@ export const metadata: Metadata = {
     'FEN',
     'PGN',
     'chess screenshot',
+    'chess board photo',
     'position analysis',
     'Chess.com',
     'Lichess',

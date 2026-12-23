@@ -89,7 +89,7 @@ function Screenshot({ scan, files, onRemove, linked, preview, variation }: {
       ) : (
         <>
           <div className="dropzone">
-            <div className="scan-loop"><ScanLoop /></div>
+            <div className="scan-loop"><ScanLoop key={scan.photo ? 'photo' : 'scan'} photo={scan.photo} /></div>
             <button id="dropzone" type="button" onClick={choose} disabled={files.loading}>
               <strong>{files.dragging ? 'Drop to scan' : scan.photo ? 'Drop a board photo' : 'Drop a screenshot'}</strong>
               <span>Paste a board image or</span>
@@ -98,9 +98,9 @@ function Screenshot({ scan, files, onRemove, linked, preview, variation }: {
           </div>
           <div className="scan-privacy">
             <span>Processed on this device</span>
-            {!scan.photo && <button type="button" className="text-button" disabled={files.loading || files.exampleLoading} onClick={files.openExample}>
-              {files.exampleLoading ? 'Opening…' : 'Scan an example'}
-            </button>}
+            <button type="button" className="text-button" disabled={files.loading || files.exampleLoading} onClick={() => files.openExample(scan.photo)}>
+              {files.exampleLoading ? 'Opening…' : scan.photo ? 'Try a sample photo' : 'Scan an example'}
+            </button>
           </div>
         </>
       )}

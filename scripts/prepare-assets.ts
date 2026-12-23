@@ -1,10 +1,14 @@
-import { copyFile, mkdir } from 'node:fs/promises'
+import { copyFile, mkdir, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { prepareScanExample } from './landing/scan-example'
 import './styles'
 
 const root = new URL('../', import.meta.url)
 const runtime = new URL('public/runtime/', root)
+// Everything here is generated. A previous build may have bundled other
+// models, workers or engine binaries that must not ship with this release.
+await rm(runtime, { recursive: true, force: true })
 await mkdir(runtime, { recursive: true })
 
 // The published command runs directly under Node, without a TypeScript loader.
@@ -29,9 +33,11 @@ await Promise.all(Object.entries(assets).flatMap(([directory, files]) =>
 await copyFile(new URL(import.meta.resolve('@advayc/bettertile/photo-model')), new URL('photo-v5-1.onnx', runtime))
 await copyFile(new URL(import.meta.resolve('@advayc/bettertile/model')), new URL('chess-tile-cnn-v4.onnx', runtime))
 await copyFile(new URL('packages/bettertile/LICENSE', root), new URL('chess-tile-cnn-license.txt', runtime))
+await copyFile(new URL('docs/vision/NOTICES.md', root), new URL('third-party-notices.txt', runtime))
 await copyFile(new URL('node_modules/stockfish/Copying.txt', root), new URL('stockfish-license.txt', runtime))
 await copyFile(new URL('node_modules/@mliebelt/pgn-parser/LICENSE', root), new URL('pgn-parser-license.txt', runtime))
 await copyFile(new URL('node_modules/@fontsource-variable/instrument-sans/LICENSE', root), new URL('instrument-sans-license.txt', runtime))
+await prepareScanExample(runtime)
 
 await build({
   absWorkingDir: fileURLToPath(root),

@@ -5,8 +5,9 @@ import type { GameRecord } from '../../types'
 import { usePendingScreenshot } from '../ScreenshotHandoff'
 import type { Scanner } from './useScanner'
 
+// Lossless WebP preserves the blurred JPEG's decoded pixels across browser decoders.
 const examples = new Map([
-  ['photo', 'board-photo.jpg'], ['tilted', 'tilted.png'], ['blurred', 'blurred.jpg'],
+  ['photo', 'board-photo.jpg'], ['tilted', 'tilted.png'], ['blurred', 'blurred.webp'],
   ['cropped', 'cropped.png'], ['composed', 'composed.png'],
 ])
 

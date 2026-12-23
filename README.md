@@ -10,7 +10,7 @@ In **Position**, select **Physical board photo** and choose, paste, or drop an i
 
 Leave photo mode off for 2D screenshots. Both readers need you to confirm whose turn it is, castling rights and en passant.
 
-[Photo benchmark](docs/vision/photo/) · [Screenshot results](docs/vision/v4/) · [Reader API](packages/bettertile/) · [Technical report](public/docs/bettertile-report.pdf)
+[Models on Hugging Face](https://huggingface.co/advaycc/bettertile-chess-classifier) · [Reader API](packages/bettertile/) · [Photo benchmark](docs/vision/photo/v51/) · [Screenshot results](docs/vision/v4/) · [Technical report](public/docs/bettertile-report.pdf)
 
 ## Run locally
 
@@ -21,9 +21,17 @@ npm ci
 npm run dev
 ```
 
-Open the local URL Next.js prints. Try the Opera Game at `/review?example=opera` or a screenshot at `/position?example=bishop`. The [published CLI](https://www.npmjs.com/package/@advayc/chess-engine) is released separately.
+Open the local URL Next.js prints. Try the Opera Game at `/review?example=opera`, a board photo at `/position?example=photo` or a screenshot at `/position?example=bishop`. The [published CLI](https://www.npmjs.com/package/@advayc/chess-engine) is released separately.
 
-Edit styles in `*.styles.ts`. The dev server regenerates CSS. Run `npm run typecheck`, `npm run test:vision` and `npm run build`. For browser tests install Chromium and WebKit with `npx playwright install --only-shell chromium webkit`, then run `npm run test:landing`.
+Edit styles in `*.styles.ts`. The dev server regenerates CSS. Run `npm test` for type checking and reader tests. Build before running the browser suite.
+
+```sh
+npm run build
+npx playwright install --only-shell chromium webkit
+npm run test:landing
+```
+
+Use `npm start` to serve the production build. The [reader guide](docs/vision/) covers testing the two models, rebuilding the report and preparing a Hugging Face release.
 
 ## Game review
 

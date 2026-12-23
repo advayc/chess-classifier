@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { ScreenshotHandoff } from '../components/ScreenshotHandoff'
+import { socialImagePath } from '../project-links'
 import { themeKey } from '../styles/theme'
 import '@fontsource-variable/instrument-sans/wght.css'
 import './globals.css'
@@ -13,7 +14,7 @@ const description =
   'Review Chess.com, Lichess and PGN games with Stockfish 19, or scan a board photo or screenshot with BetterTile. Free analysis in your browser.'
 
 const socialImage = {
-  url: '/bettertile-social-72d4134.png',
+  url: socialImagePath,
   width: 1200,
   height: 630,
   alt: 'BetterTile — game review and position analysis',

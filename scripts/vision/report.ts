@@ -17,7 +17,7 @@ await copyFile(photo, out + '/photo.jpg')
 const { data, info } = await sharp(photo).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
 await sharp(photo).extract({ left: 252, top: 252, width: 10, height: 10 }).grayscale()
   .resize(300, 300, { kernel: 'nearest' }).png().toFile(out + '/crossing.png')
-const weights = await readFile('packages/bettertile/model/photo-v5.onnx')
+const weights = await readFile('packages/bettertile/training/photo-v5.onnx')
 assert.equal(createHash('sha256').update(weights).digest('hex'), results.photo['photo-v5.onnx'])
 const model = await createTileClassifier(weights)
 const passes: { tiles: Float32Array, scores: Float32Array }[] = []

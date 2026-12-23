@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from train import LABELS, SIZE
+from tiles import LABELS, SIZE
 
 
 SHARDS = (

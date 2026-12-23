@@ -37,7 +37,9 @@
     "node.js",
     "node.d.ts",
     "model/chess-tile-cnn-v4.onnx",
+    "examples/read.mjs",
     "README.md",
+    "WEIGHTS.md",
     "LICENSE"
   ],
   "sideEffects": false,

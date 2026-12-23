@@ -10,7 +10,8 @@ import torch
 from PIL import Image, ImageFilter, ImageOps
 from torch import nn
 
-LABELS = "1KQRBNPkqrbnp"
+from tiles import LABELS
+
 EPOCHS = 48
 
 

@@ -1,0 +1,29 @@
+{
+  "planSha256": "666c6f593319352e8bec9948cafeb7101fdfb59e1a996234b140b2c38f32788c",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "assets": {
+    "chess-tile-cnn-v4.onnx": "f0e41421adc24ac008fc3b8f02c9bd707610776e1fb90691bb47524ddec70908",
+    "ort-wasm-simd-threaded.mjs": "0a1e718d99c41b22c21f2520ff4f9e883a6b5533856e398d21816ee8eb8185d3",
+    "ort-wasm-simd-threaded.wasm": "d1ab1b94b16a65b29d710d0b587b29e7bed336827577623913479b8afe8113e6",
+    "position-vision.js": "0ca7746a224167492c31ed82349692bbf0c83beb936f1189cfc49874200ef9cd"
+  },
+  "summary": {
+    "boards": 156,
+    "rawExact": 156,
+    "rawErrors": 0,
+    "missed": 0,
+    "orientationCorrect": 151,
+    "orientedExact": 151,
+    "orientedErrors": 5,
+    "reliable": 156,
+    "reliableCorrect": 151,
+    "reliableWrongRaw": 0,
+    "reliableWrongOriented": 5,
+    "orientationWarnings": 16,
+    "wrongWithoutWarning": 0,
+    "wrongFlagged": 0,
+    "rawTilesCorrect": 9984,
+    "rawTileErrors": 0,
+    "totalTiles": 9984
+  }
+}

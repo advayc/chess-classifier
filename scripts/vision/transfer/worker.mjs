@@ -42,7 +42,7 @@ export async function workerImage(row, capture, bytes, compressed = false) {
 
 // Mirror scripts/prepare-assets.ts in memory, then serve only the prepared files.
 // Timestamps alone cannot detect a worker copied from a different branch.
-export async function runtime(directory = join(root, 'public/runtime')) {
+export async function runtime(directory = join(root, 'public/runtime'), photo = false) {
   const assets = new Map(), hashes = {}
   async function check(name, type, expected) {
     const actual = await readFile(join(directory, name)).catch(error => {
@@ -52,7 +52,7 @@ export async function runtime(directory = join(root, 'public/runtime')) {
     hashes[name] = sha256(actual)
     assets.set('/runtime/' + name, [type, actual])
   }
-  const model = fileURLToPath(import.meta.resolve('@advayc/bettertile/model'))
+  const model = fileURLToPath(import.meta.resolve(photo ? '@advayc/bettertile/photo-model' : '@advayc/bettertile/model'))
   await check(basename(model), 'application/octet-stream', await readFile(model))
   for (const extension of ['mjs', 'wasm']) {
     const file = 'ort-wasm-simd-threaded.' + extension
@@ -60,7 +60,7 @@ export async function runtime(directory = join(root, 'public/runtime')) {
       await readFile(join(root, 'node_modules/onnxruntime-web/dist', file)))
   }
   const bundle = await build({
-    absWorkingDir: root, entryPoints: ['src/vision.worker.ts'], bundle: true, write: false,
+    absWorkingDir: root, entryPoints: ['src/vision.worker.ts'], bundle: true, minify: true, write: false,
     platform: 'browser', format: 'esm', define: { 'process.env.NODE_ENV': '"production"' },
     external: ['./ort-wasm-simd-threaded.mjs', './ort-wasm-simd-threaded.wasm'],
   })

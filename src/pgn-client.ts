@@ -1,15 +1,21 @@
 import { MAX_PGN_BYTES, PGN_TIMEOUT_MS, type PgnWorkerMessage } from './pgn-protocol'
 import type { GameRecord } from './types'
 
-export interface PgnResult {
+interface PgnResult {
   games: GameRecord[]
   skipped: number
 }
 
 /** Returns an error message when the source is empty or too large, otherwise null. */
 export function checkPgnSource(source: string | File): string | null {
-  if (typeof source === 'string' && !source.trim()) return 'Paste a game or choose a PGN file first.'
-  if ((typeof source === 'string' ? source.length : source.size) > MAX_PGN_BYTES) return 'Choose a PGN smaller than 5 MB.'
+  if (typeof source === 'string' ? !source.trim() : !source.size) return 'Paste a game or choose a PGN file first.'
+  // One UTF-16 code unit encodes to at most three bytes. Only measure strings
+  // close enough to the file limit for multi-byte characters to matter.
+  const size = typeof source === 'string' ? source.length : source.size
+  if (size > MAX_PGN_BYTES ||
+    (typeof source === 'string' && size * 3 > MAX_PGN_BYTES && new Blob([source]).size > MAX_PGN_BYTES)) {
+    return 'Choose a PGN smaller than 5 MB.'
+  }
   return null
 }
 

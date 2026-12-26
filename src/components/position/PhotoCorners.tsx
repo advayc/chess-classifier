@@ -57,7 +57,7 @@ export function PhotoCorners({ url, previous, onScan, onCancel, onError }: Props
   }
 
   return (
-    <div id="crop-editor" className="crop-editor" onKeyDown={event => {
+    <div id="crop-editor" className="crop-editor" tabIndex={-1} onKeyDown={event => {
       if (event.key === 'Escape') onCancel()
     }}>
       <div className="corner-pad">
@@ -122,7 +122,7 @@ export function PhotoCorners({ url, previous, onScan, onCancel, onError }: Props
         outside > 0 ? 'A question mark will flag squares the camera missed.' :
           'Match a8 to the far left corner as seen from White’s side. Increase extra space to place corners outside the photo.'}</p>
       <div className="crop-actions">
-        <button type="button" id="cancel-crop" className="small-button" onClick={onCancel}>Cancel</button>
+        <button type="button" id="cancel-crop" className="small-button" autoFocus onClick={onCancel}>Cancel</button>
         <button type="button" id="scan-crop" className="primary-button" disabled={!ratio || !project}
           onClick={() => onScan(corners)}>Scan aligned board</button>
       </div>

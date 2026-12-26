@@ -2,7 +2,7 @@ import type { EngineInfo } from './types'
 
 const MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/
 
-export function engineInfo(message: string): EngineInfo | null {
+function engineInfo(message: string): EngineInfo | null {
   if (!message.startsWith('info depth ')) return null
   const depth = Number(message.match(/\bdepth (\d+)/)?.[1])
   const score = message.match(/\bscore (cp|mate) (-?\d+)/)
@@ -21,7 +21,7 @@ export function engineInfo(message: string): EngineInfo | null {
 }
 
 type History = { startFen: string; moves: string[] }
-type EngineResult = { best: EngineInfo | null; alternatives: EngineInfo[]; stopped?: boolean }
+export type EngineResult = { best: EngineInfo | null; alternatives: EngineInfo[]; stopped?: boolean }
 type EngineUpdate = Omit<EngineResult, 'stopped'>
 type Search = {
   position: string

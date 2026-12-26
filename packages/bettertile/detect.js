@@ -1,4 +1,4 @@
-import { decodeBoard, LABELS, sampleTiles, smoothTiles, TILE_SIZE } from './board.js'
+import { argmax, decodeBoard, LABELS, sampleTiles, smoothTiles, summedArea, TILE_SIZE } from './board.js'
 import { coordinateOrientation } from './coordinates.js'
 import { alignedGrid, clippedGrid, missingBorder, projectedGrid } from './grid.js'
 
@@ -20,22 +20,19 @@ export function rgbaToGray(rgba, width, height) {
   return { data, width, height, rgba }
 }
 
-function sampleGrid(image, bounds, classifier, indices) {
+function sampleGrid(image, bounds, classifier, indices, out) {
   const sample = classifier.supportsContext ? smoothTiles : sampleTiles
-  return sample(image, bounds, indices, Boolean(classifier.supportsRgb && image.rgba))
+  return sample(image, bounds, indices, Boolean(classifier.supportsRgb && image.rgba), out)
 }
 
-function integral(data, width, height) {
-  const stride = width + 1
-  const table = new Float64Array(stride * (height + 1))
-  for (let y = 0; y < height; y++) {
-    let row = 0
-    for (let x = 0; x < width; x++) {
-      row += data[y * width + x]
-      table[(y + 1) * stride + x + 1] = table[y * stride + x + 1] + row
-    }
+function integral(image) {
+  // Scratch space is local to this search. Each pair of ranges describes
+  // the two corner samples along one file or rank.
+  const ranges = () => Array.from({ length: 8 }, () => ({ a: 0, b: 0, c: 0, d: 0 }))
+  return {
+    table: summedArea(image), stride: image.width + 1,
+    cells: new Float64Array(64), columns: ranges(), rows: ranges(),
   }
-  return { table, stride }
 }
 
 function shrink({ data, width, height }, factor) {
@@ -56,33 +53,43 @@ function shrink({ data, width, height }, factor) {
   return { data: out, width: w, height: h }
 }
 
-const cells = new Float64Array(64)
-const edges = new Float64Array(9)
-
-function box({ table, stride }, x0, y0, x1, y1) {
-  const left = Math.round(x0), right = Math.max(Math.round(x1), left + 1)
-  const top = Math.round(y0), bottom = Math.max(Math.round(y1), top + 1)
+function mean({ table, stride }, left, top, right, bottom) {
   return (table[bottom * stride + right] - table[bottom * stride + left] - table[top * stride + right] + table[top * stride + left]) /
     ((right - left) * (bottom - top))
 }
 
-// Sample the corners of each square to avoid pieces.
-function agreement(sums, x, y, L) {
-  const side = L / 8
+function box(sums, x0, y0, x1, y1) {
+  const left = Math.round(x0), right = Math.max(Math.round(x1), left + 1)
+  const top = Math.round(y0), bottom = Math.max(Math.round(y1), top + 1)
+  return mean(sums, left, top, right, bottom)
+}
+
+function corners(range, origin, i, side) {
   const patch = Math.max(1, side * 0.2)
   const inset = side * 0.06
-  for (let i = 0; i <= 8; i++) edges[i] = i * side
+  const start = origin + i * side + inset
+  const end = origin + (i + 1) * side - inset - patch
+  range.a = Math.round(start)
+  range.b = Math.max(Math.round(start + patch), range.a + 1)
+  range.c = Math.round(end)
+  range.d = Math.max(Math.round(end + patch), range.c + 1)
+  return range
+}
+
+function squareMean(sums, x, y) {
+  return (mean(sums, x.a, y.a, x.b, y.b) + mean(sums, x.c, y.a, x.d, y.b) +
+    mean(sums, x.a, y.c, x.b, y.d) + mean(sums, x.c, y.c, x.d, y.d)) / 4
+}
+
+// All eight squares in a file or rank share the same rounded patch boundaries.
+function agreement(sums, x, y, L) {
+  const { columns, rows, cells } = sums
+  for (let i = 0; i < 8; i++) {
+    corners(columns[i], x, i, L / 8)
+    corners(rows[i], y, i, L / 8)
+  }
   for (let r = 0; r < 8; r++) {
-    const top = y + edges[r] + inset
-    const bottom = y + edges[r + 1] - inset - patch
-    for (let c = 0; c < 8; c++) {
-      const left = x + edges[c] + inset
-      const right = x + edges[c + 1] - inset - patch
-      cells[r * 8 + c] = (
-        box(sums, left, top, left + patch, top + patch) + box(sums, right, top, right + patch, top + patch) +
-        box(sums, left, bottom, left + patch, bottom + patch) + box(sums, right, bottom, right + patch, bottom + patch)
-      ) / 4
-    }
+    for (let c = 0; c < 8; c++) cells[r * 8 + c] = squareMean(sums, columns[c], rows[r])
   }
   let vote = 0
   let contrast = 0
@@ -113,15 +120,25 @@ function edgeScore(sums, x, y, L, axis) {
   const side = L / 8
   const strip = Math.max(1, Math.round(side * 0.06))
   const near = side * 0.08, far = side * 0.3
+  const ranges = axis ? sums.columns : sums.rows
+  for (let k = 0; k < 8; k++) {
+    const start = (axis ? x : y) + k * side
+    const band = ranges[k]
+    band.a = Math.round(start + near)
+    band.b = Math.max(band.a + 1, Math.round(start + far))
+    band.c = Math.round(start + side - far)
+    band.d = Math.max(band.c + 1, Math.round(start + side - near))
+  }
   let total = 0
   for (let line = 1; line < 8; line++) {
-    const at = (axis ? y : x) + line * side
+    const at = Math.round((axis ? y : x) + line * side)
     for (let k = 0; k < 8; k++) {
-      const start = (axis ? x : y) + k * side
       const sign = (line + k) % 2 ? 1 : -1
-      for (const [a, b] of [[start + near, start + far], [start + side - far, start + side - near]]) {
-        const before = axis ? box(sums, a, at - strip, b, at) : box(sums, at - strip, a, at, b)
-        const after = axis ? box(sums, a, at, b, at + strip) : box(sums, at, a, at + strip, b)
+      const band = ranges[k]
+      for (let half = 0; half < 2; half++) {
+        const a = half ? band.c : band.a, b = half ? band.d : band.b
+        const before = axis ? mean(sums, a, at - strip, b, at) : mean(sums, at - strip, a, at, b)
+        const after = axis ? mean(sums, a, at, b, at + strip) : mean(sums, at, a, at + strip, b)
         total += sign * (before - after)
       }
     }
@@ -202,42 +219,36 @@ function frameContrast(sums, x, y, L, width, height) {
 }
 
 // A checker pattern continuing outside the frame suggests a shifted crop.
+// Reuse the cells and corner ranges computed by agreement for this candidate.
 function continuation(sums, x, y, L, width, height) {
+  const { cells, columns, rows } = sums
   const side = L / 8
-  const patch = Math.max(1, side * 0.2)
-  const inset = side * 0.06
-  const cell = (r, c) => {
-    const top = y + r * side + inset, left = x + c * side + inset
-    const bottom = y + (r + 1) * side - inset - patch, right = x + (c + 1) * side - inset - patch
-    return (box(sums, left, top, left + patch, top + patch) + box(sums, right, top, right + patch, top + patch) +
-      box(sums, left, bottom, left + patch, bottom + patch) + box(sums, right, bottom, right + patch, bottom + patch)) / 4
-  }
   let orient = 0
-  for (let k = 0; k < 7; k++) orient += (cell(0, k) - cell(0, k + 1)) * (k % 2 ? -1 : 1) + (cell(k, 0) - cell(k + 1, 0)) * (k % 2 ? -1 : 1)
-  const flip = orient < 0 ? -1 : 1
-  let total = 0
-  const sides = [
-    [k => [-1, k], y - side >= 0],
-    [k => [8, k], y + L + side <= height],
-    [k => [k, -1], x - side >= 0],
-    [k => [k, 8], x + L + side <= width],
-  ]
-  for (const [outside, fits] of sides) {
-    if (!fits) continue
-    let vote = 0
-    for (let k = 0; k < 7; k++) {
-      const [r, c] = outside(k)
-      const [nr, nc] = outside(k + 1)
-      const sign = ((r + c) % 2 + 2) % 2 ? -flip : flip
-      if ((cell(r, c) - cell(nr, nc)) * sign > NOISE) vote++
-    }
-    if (vote >= 6) total++
+  for (let k = 0; k < 7; k++) {
+    const sign = k % 2 ? -1 : 1
+    orient += (cells[k] - cells[k + 1]) * sign + (cells[k * 8] - cells[(k + 1) * 8]) * sign
   }
+  const flip = orient < 0 ? -1 : 1
+  const continues = (horizontal, index) => {
+    const outside = corners({}, horizontal ? y : x, index, side)
+    const cell = k => horizontal ? squareMean(sums, columns[k], outside) : squareMean(sums, outside, rows[k])
+    let vote = 0, previous = cell(0)
+    for (let k = 0; k < 7; k++) {
+      const next = cell(k + 1)
+      if ((previous - next) * ((index + k) % 2 ? -flip : flip) > NOISE) vote++
+      previous = next
+    }
+    return vote >= 6
+  }
+  let total = 0
+  if (y - side >= 0 && continues(true, -1)) total++
+  if (y + L + side <= height && continues(true, 8)) total++
+  if (x - side >= 0 && continues(false, -1)) total++
+  if (x + L + side <= width && continues(false, 8)) total++
   return total
 }
 
-// Uses the cells cached by the last agreement call.
-function deadEdges() {
+function deadEdges(cells) {
   let dead = 0
   for (const at of [(k) => k, (k) => 56 + k, (k) => k * 8, (k) => k * 8 + 7]) {
     let alive = 0
@@ -249,7 +260,7 @@ function deadEdges() {
 
 function rankBoard(sums, width, height, board) {
   const agree = agreement(sums, board.x, board.y, board.L)
-  const dead = deadEdges()
+  const dead = deadEdges(sums.cells)
   const frame = frameContrast(sums, board.x, board.y, board.L, width, height)
   const extends_ = continuation(sums, board.x, board.y, board.L, width, height)
   return { ...board, agree, frame, extends: extends_, dead, score: agree + 2.4 * frame - 0.8 * extends_ - 0.5 * dead }
@@ -258,7 +269,6 @@ function rankBoard(sums, width, height, board) {
 function sizeVariants(board, width, height, minSide) {
   const s = Math.round(board.L / 8)
   return [
-    board,
     { x: board.x + s, y: board.y, L: board.L - s },
     { x: board.x, y: board.y + s, L: board.L - s },
     { x: board.x, y: board.y, L: board.L - s },
@@ -285,7 +295,7 @@ export function findBoards(image, { limit = 6, minSide = 64 } = {}) {
   const { width, height } = image
   const factor = Math.max(1, Math.ceil(Math.max(width, height) / COARSE_SIDE))
   const small = shrink(image, factor)
-  const coarse = integral(small.data, small.width, small.height)
+  const coarse = integral(small)
   const smallMin = Math.max(40, Math.floor(minSide / factor))
   const found = []
   const top = Math.min(small.width, small.height)
@@ -313,7 +323,7 @@ export function findBoards(image, { limit = 6, minSide = 64 } = {}) {
     if (kept.every(other => overlap(candidate, other) < 0.85)) kept.push(candidate)
   }
 
-  const fine = factor === 1 ? coarse : integral(image.data, width, height)
+  const fine = factor === 1 ? coarse : integral(image)
   const out = []
   for (const candidate of kept) {
     const scaled = { x: candidate.x * factor, y: candidate.y * factor, L: candidate.L * factor, score: candidate.score }
@@ -476,14 +486,6 @@ function finishCandidate(image, classifier, best) {
   return recheck(image, classifier, scan, uncertain, tiles)
 }
 
-function argmax(values, offset) {
-  let best = 0
-  for (let i = 1; i < LABELS.length; i++) {
-    if (values[offset + i] > values[offset + best]) best = i
-  }
-  return best
-}
-
 async function recheck(image, classifier, best, indices, tiles) {
   const { x0, y0, x1, y1 } = best.corners
   const d = Math.max(1, Math.round((x1 - x0) / 200)) / 2
@@ -494,7 +496,7 @@ async function recheck(image, classifier, best, indices, tiles) {
   const views = new Float32Array(stride * offsets.length)
   for (const [k, [dx, dy]] of offsets.entries()) {
     const bounds = { x0: x0 + dx, y0: y0 + dy, x1: x1 + dx, y1: y1 + dy }
-    views.set(sampleGrid(image, bounds, classifier, indices), k * stride)
+    sampleGrid(image, bounds, classifier, indices, views.subarray(k * stride, (k + 1) * stride))
   }
   // Each batch shares the original board context.
   const context = classifier.supportsContext ? tiles : undefined

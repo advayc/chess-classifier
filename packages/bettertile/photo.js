@@ -1,20 +1,7 @@
-import { decodeBoard, LABELS, smoothTiles, TILE_SIZE } from './board.js'
+import { decodeBoard, LABELS, smoothTiles, summedArea, TILE_SIZE } from './board.js'
 import { isPlausible, orientPlacement, rgbaToGray, UNCERTAIN_BELOW } from './detect.js'
 import { rankHint } from './ranks.js'
 import { photoProjection } from './projection.js'
-
-function summedArea({ width, height, data }) {
-  const stride = width + 1
-  const sum = new Float64Array(stride * (height + 1))
-  for (let y = 0; y < height; y++) {
-    let row = 0
-    for (let x = 0; x < width; x++) {
-      row += data[y * width + x]
-      sum[(y + 1) * stride + x + 1] = row + sum[y * stride + x + 1]
-    }
-  }
-  return sum
-}
 
 // At a crossing, both diagonals have matching colours. For rotated
 // boards, sample north/east/south/west instead of the four quadrants.
@@ -293,17 +280,17 @@ export async function readPhoto(image, classifier, { photoCorners } = {}) {
   const rectified = rectifyPhoto(image, photoCorners)
   if (!rectified) return null
   const corners = { x0: 0, y0: 0, x1: 512, y1: 512 }
-  const tiles = smoothTiles(rectified, corners, undefined, true)
-  // Average four views of each piece while keeping the board in the same order.
-  const views = new Float32Array(tiles.length * 4)
-  views.set(tiles)
+  // Rotate in the final batch so the first view doesn't need a second buffer.
+  const tileLength = TILE_SIZE * TILE_SIZE * 3
+  const viewLength = 64 * tileLength
+  const views = new Float32Array(viewLength * 4)
+  smoothTiles(rectified, corners, undefined, true, views.subarray(0, viewLength))
   for (let turn = 1; turn < 4; turn++) {
-    const tileLength = TILE_SIZE * TILE_SIZE * 3
     for (let tile = 0; tile < 64; tile++) {
-      const base = turn * tiles.length + tile * tileLength
+      const base = turn * viewLength + tile * tileLength
       for (let y = 0; y < TILE_SIZE; y++) {
         for (let x = 0; x < TILE_SIZE; x++) {
-          const from = base - tiles.length + 3 * (y * TILE_SIZE + x)
+          const from = base - viewLength + 3 * (y * TILE_SIZE + x)
           const to = base + 3 * (x * TILE_SIZE + TILE_SIZE - 1 - y)
           for (let c = 0; c < 3; c++) views[to + c] = views[from + c]
         }
@@ -327,14 +314,21 @@ export async function readPhoto(image, classifier, { photoCorners } = {}) {
   for (let start = 0; start < uncertain.length; start += 8) {
     const indices = uncertain.slice(start, start + 8)
     const offsets = [-4, -2, 0, 2, 4]
-    const crops = offsets.flatMap(x => offsets.map(y => smoothTiles(rectified,
-      { x0: x, y0: y, x1: 512 + x, y1: 512 + y }, indices, true)))
-    const batch = new Float32Array(crops.length * crops[0].length)
-    crops.forEach((crop, i) => batch.set(crop, i * crop.length))
+    const count = offsets.length ** 2
+    const length = indices.length * tileLength
+    const batch = new Float32Array(count * length)
+    let cursor = 0
+    for (const x of offsets) {
+      for (const y of offsets) {
+        smoothTiles(rectified, { x0: x, y0: y, x1: 512 + x, y1: 512 + y }, indices, true,
+          batch.subarray(cursor, cursor + length))
+        cursor += length
+      }
+    }
     const scores = await classifier.predict(batch, { rgb: true, lowResolution })
     const stride = LABELS.length * indices.length
     const shifted = new Float32Array(stride)
-    for (let i = 0; i < scores.length; i++) shifted[i % stride] += scores[i] / crops.length
+    for (let i = 0; i < scores.length; i++) shifted[i % stride] += scores[i] / count
     for (let i = 0; i < stride; i++) {
       const tile = indices[Math.floor(i / LABELS.length)]
       const index = tile * LABELS.length + i % LABELS.length

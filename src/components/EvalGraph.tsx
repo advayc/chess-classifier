@@ -16,6 +16,10 @@ export function EvalGraph({
   const width = 320
   const height = 132
   const mid = height / 2
+  const move = plies[currentPly - 1]?.move
+  const caption = (separator: string) => move
+    ? `Move ${move.moveNumber}${separator}${move.color === 'w' ? 'White' : 'Black'}`
+    : 'Starting position'
   const points = graph.map((win, index) => {
     const x = graph.length <= 1 ? 0 : (index / (graph.length - 1)) * width
     const y = mid - (win - 0.5) * (height - 8)
@@ -62,10 +66,10 @@ export function EvalGraph({
         ) : null}
         </svg>
         <input type="range" min={0} max={Math.max(0, graph.length - 1)} value={currentPly}
-          aria-label="Game evaluation" aria-valuetext={currentPly ? `Move ${Math.ceil(currentPly / 2)}, ${currentPly % 2 ? 'White' : 'Black'}` : 'Starting position'}
+          aria-label="Game evaluation" aria-valuetext={caption(', ')}
           onChange={event => onSelect(event.currentTarget.valueAsNumber)} />
       </div>
-      <div className="eval-graph-caption"><span>{currentPly ? `Move ${Math.ceil(currentPly / 2)} · ${currentPly % 2 ? 'White' : 'Black'}` : 'Starting position'}</span><span>{plies.length} half-moves analyzed</span></div>
+      <div className="eval-graph-caption"><span>{caption(' · ')}</span><span>{plies.length} half-moves analyzed</span></div>
     </div>
   )
 }

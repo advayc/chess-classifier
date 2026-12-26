@@ -1,19 +1,14 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import type { ReviewedPly } from '../../review/analyze-game'
+import type { RecordedMove } from '../../types'
 import { ClassIcon } from '../../review/class-icons'
 import { CLASS_LABEL, type MoveClass } from '../../review/classify'
 
-export type BranchMove = {
+export type BranchMove = RecordedMove & {
   id: string
   parent: string | null
   fork: number
   ply: number
-  notation: string
-  from: string
-  to: string
-  uci: string
-  san: string
-  fen: string
   label?: MoveClass
   bestWin?: number
   playedWin?: number
@@ -62,7 +57,7 @@ export const MoveList = memo(function MoveList({ plies, variations, activeBranch
             <button type="button" className="review-branch-move"
               aria-current={activeBranch === move.id ? 'step' : undefined}
               onClick={() => selectMove(move.ply, move.id)}>
-              <span className="review-branch-number">{move.notation}</span>
+              <span className="review-branch-number">{move.moveNumber}{move.color === 'w' ? '.' : '…'}</span>
               <span>{move.san}</span>
               {move.label ? <ClassIcon label={move.label} size={14} /> : null}
             </button>

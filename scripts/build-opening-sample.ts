@@ -1,7 +1,7 @@
 // Read the first finished games from a Lichess standard rated PGN export on stdin.
 import { createInterface } from 'node:readline'
 import { Chess } from 'chess.js'
-import { positionKey, RESULT_INDEX, uciMove } from '../src/game'
+import { positionKey, RESULT_INDEX } from '../src/game'
 
 const SAMPLE_SIZE = 25_000
 const PLIES = 8
@@ -19,8 +19,8 @@ for await (const line of input) {
   if (moves.length < 2) continue
   const chess = new Chess()
   const played = moves.slice(0, PLIES).map(san => {
-    const key = positionKey(chess.fen())
-    return [key, uciMove(chess.move(san))]
+    const move = chess.move(san)
+    return [positionKey(move.before), move.lan]
   })
   for (const [key, uci] of played) {
     if (!positions.has(key)) positions.set(key, new Map())

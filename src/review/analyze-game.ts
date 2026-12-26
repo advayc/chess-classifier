@@ -1,15 +1,13 @@
 import { Chess } from 'chess.js'
 import type { Engine } from '../engine'
-import { positionKey, uciMove } from '../game'
+import { positionKey } from '../game'
 import type { EngineInfo, GameRecord, OpeningSample, RecordedMove } from '../types'
 import { evaluateOnce } from './analyze-move'
 import { accuracyFor, estimatedRating } from './accuracy'
 import { classifyMove, emptyClassCounts, type MoveClass } from './classify'
 import openings from './openings.json'
 import { materialSacrifice } from './material'
-import { sideWinChance, scoreToWhiteWin } from './win-prob'
-
-export { evaluateOnce, coachLine } from './analyze-move'
+import { sideWinChance } from './win-prob'
 
 export interface ReviewedPly {
   ply: number
@@ -20,11 +18,10 @@ export interface ReviewedPly {
   whiteWinBefore: number
   whiteWinAfter: number
   dropPct: number
-  best: EngineInfo
   lines: EngineInfo[]
 }
 
-export interface ReviewSummary {
+interface ReviewSummary {
   whiteAccuracy: number
   blackAccuracy: number
   whiteRating: number | null
@@ -39,67 +36,46 @@ export interface GameReview {
   summary: ReviewSummary
   /** White win probability after each ply (index 0 = start). */
   graph: number[]
-  opening: { eco: string; name: string; ply: number } | null
-}
-
-export interface AnalyzeProgress {
-  done: number
-  total: number
-  ply?: ReviewedPly
-  initialWin?: number
+  opening: { eco: string; name: string } | null
 }
 
 const namedPositions: Record<string, string[]> = openings
 
-export function sanForUci(chess: Chess, uci: string, legalMoves = chess.moves({ verbose: true })): string {
-  return legalMoves.find(move => uciMove(move) === uci)?.san ?? uci
-}
-
-export async function analyzeGame(
+export async function* analyzeGame(
   engine: Engine,
   game: GameRecord,
   opening: OpeningSample | null,
-  onProgress: (progress: AnalyzeProgress) => void,
   signal?: { cancelled: boolean },
-): Promise<GameReview> {
-  const total = game.moves.length
-  const plies: ReviewedPly[] = []
-  const graph = [0.5]
-  let priorWhite: MoveClass | undefined
-  let priorBlack: MoveClass | undefined
-
-  const chess = new Chess(game.startFen)
-  const historyMoves: string[] = []
+): AsyncGenerator<ReviewedPly> {
+  const history = { startFen: game.startFen, moves: [] as string[] }
+  let priorOpponent: MoveClass | undefined
 
   for (let index = 0; index < game.moves.length; index++) {
     if (signal?.cancelled) throw new Error('cancelled')
     const move = game.moves[index]
-    const beforeFen = chess.fen()
-    const legalMoves = chess.moves({ verbose: true })
-    const legal = legalMoves.map(uciMove)
-    const lines = await evaluateOnce(
-      engine,
-      beforeFen,
-      { startFen: game.startFen, moves: [...historyMoves] },
-      legal,
-    )
+    // Imported moves already carry each position. Stockfish also needs the full
+    // history for repetition, which is consumed before the next ply is appended.
+    const position = game.moves[index - 1]?.fen ?? game.startFen
+    const legalMoves = new Chess(position).moves({ verbose: true })
+    const beforeFen = legalMoves[0]?.before ?? position
+    const legal = legalMoves.map(move => move.lan)
+    const lines = await evaluateOnce(engine, beforeFen, history, legal)
     if (signal?.cancelled) throw new Error('cancelled')
 
     const best = lines[0]
     const second = lines[1]
     if (!best) throw new Error('Stockfish returned no scored line for move ' + (index + 1) + '.')
-    const bestSan = sanForUci(chess, best.pv[0], legalMoves)
+    const bestSan = legalMoves.find(move => move.lan === best.pv[0])?.san ?? best.pv[0]
     const turn = move.color
     const bestWin = sideWinChance(best.type, best.score)
     const playedLine = lines.find(line => line.pv[0] === move.uci) ??
-      (await evaluateOnce(engine, beforeFen, { startFen: game.startFen, moves: historyMoves }, legal, move.uci))[0]
+      (await evaluateOnce(engine, beforeFen, history, legal, move.uci))[0]
     if (signal?.cancelled) throw new Error('cancelled')
     if (!playedLine) throw new Error('Stockfish could not score ' + move.san + '.')
     const playedWin = sideWinChance(playedLine.type, playedLine.score)
 
-    const bookRows = opening?.positions[positionKey(beforeFen)]
+    const bookRows = opening?.positions[move.before]
     const book = Boolean(namedPositions[positionKey(move.fen)] || bookRows?.some(row => row[0] === move.uci))
-    const priorOpponent = turn === 'w' ? priorBlack : priorWhite
 
     const label = classifyMove({
       playedUci: move.uci,
@@ -109,39 +85,24 @@ export async function analyzeGame(
       secondWin: second ? sideWinChance(second.type, second.score) : undefined,
       book,
       forced: legal.length === 1,
-      materialSacrifice: materialSacrifice(beforeFen, playedLine.pv, turn),
-      color: turn,
+      materialSacrifice: () => materialSacrifice(beforeFen, playedLine.pv, turn),
       priorOpponent,
     })
 
-    chess.move({ from: move.from, to: move.to, promotion: move.uci[4] as 'q' | 'r' | 'b' | 'n' | undefined })
-    historyMoves.push(move.uci)
-
-    // White win after the played move ≈ invert side win if Black just moved.
-    const whiteAfter = turn === 'w' ? playedWin : 1 - playedWin
-    const whiteBefore = scoreToWhiteWin(best.type, turn === 'w' ? best.score : -best.score)
-    if (index === 0) graph[0] = whiteBefore
-    graph.push(whiteAfter)
-
-    const ply: ReviewedPly = {
+    history.moves.push(move.uci)
+    priorOpponent = label
+    yield {
       ply: index + 1,
       move,
       label,
       bestUci: best.pv[0],
       bestSan,
-      whiteWinBefore: whiteBefore,
-      whiteWinAfter: whiteAfter,
+      whiteWinBefore: turn === 'w' ? bestWin : sideWinChance(best.type, -best.score),
+      whiteWinAfter: turn === 'w' ? playedWin : 1 - playedWin,
       dropPct: (bestWin - playedWin) * 100,
-      best,
       lines,
     }
-    plies.push(ply)
-    if (turn === 'w') priorWhite = label
-    else priorBlack = label
-    onProgress({ done: index + 1, total, ply, initialWin: graph[0] })
   }
-
-  return makeReview(game, plies, graph)
 }
 
 export function makeReview(game: GameRecord, plies: ReviewedPly[], graph: number[]): GameReview {
@@ -164,7 +125,7 @@ export function makeReview(game: GameRecord, plies: ReviewedPly[], graph: number
     const match = namedPositions[positionKey(plies[i].move.fen)]
     if (!match) continue
     const [eco, name] = match
-    opening = { eco, name, ply: i + 1 }
+    opening = { eco, name }
     break
   }
 
@@ -174,8 +135,8 @@ export function makeReview(game: GameRecord, plies: ReviewedPly[], graph: number
     graph,
     opening,
     summary: {
-      whiteAccuracy: whiteAccuracy,
-      blackAccuracy: blackAccuracy,
+      whiteAccuracy,
+      blackAccuracy,
       whiteRating: estimatedRating(whiteAccuracy, byColor.w.length, game.whiteElo),
       blackRating: estimatedRating(blackAccuracy, byColor.b.length, game.blackElo),
       counts,

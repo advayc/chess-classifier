@@ -1,4 +1,3 @@
-import type { Color } from 'chess.js'
 import { winLossPct } from './win-prob'
 
 export type MoveClass =
@@ -41,7 +40,7 @@ const THRESHOLDS = {
   mistake: 20,
 }
 
-export interface ClassInput {
+interface ClassInput {
   playedUci: string
   bestUci: string
   /** Side-to-move win chance if best move is played (0–1). */
@@ -54,34 +53,30 @@ export interface ClassInput {
   forced?: boolean
   /** True when the move was still in the opening sample. */
   book?: boolean
-  /** Material lost by the player (positive = sacrifice). */
-  materialSacrifice?: number
-  color: Color
+  /** Replay the continuation only if a sacrifice could change the grade. */
+  materialSacrifice?: () => number
   /** Previous opponent classification, for Miss detection. */
   priorOpponent?: MoveClass
 }
 
 export function classifyMove(input: ClassInput): MoveClass {
   if (input.forced) return 'forced'
-  if (input.book && input.playedUci === input.bestUci) return 'book'
-  if (input.book && winLossPct(input.bestWin, input.playedWin) < THRESHOLDS.good) return 'book'
-
   const drop = winLossPct(input.bestWin, input.playedWin)
-  const isBest = input.playedUci === input.bestUci || drop <= 0.5
+  const matchesBest = input.playedUci === input.bestUci
+  if (input.book && (matchesBest || drop < THRESHOLDS.good)) return 'book'
 
   if (
-    input.priorOpponent &&
     (input.priorOpponent === 'mistake' || input.priorOpponent === 'blunder') &&
     drop >= THRESHOLDS.mistake
   ) {
     return 'miss'
   }
 
-  if (isBest) {
+  if (matchesBest || drop <= 0.5) {
     const onlyMove =
       input.secondWin !== undefined &&
       winLossPct(input.bestWin, input.secondWin) >= THRESHOLDS.mistake
-    if ((input.materialSacrifice ?? 0) >= 2 && input.playedWin >= 0.45) return 'brilliant'
+    if (input.playedWin >= 0.45 && (input.materialSacrifice?.() ?? 0) >= 2) return 'brilliant'
     if (onlyMove) return 'great'
     return 'best'
   }

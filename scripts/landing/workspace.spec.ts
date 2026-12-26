@@ -42,6 +42,45 @@ test('the review example preserves drafts and a real review can branch and retur
   await expect(square(page, 'h4')).toHaveAttribute('data-piece', 'q')
 })
 
+test('a stopped review keeps custom move numbers and can branch at its last analyzed move', async ({ page }) => {
+  // Complete exactly one ply, then hold the next search until the user stops it.
+  await page.route('**/runtime/stockfish-*.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    headers: { 'Cross-Origin-Embedder-Policy': 'require-corp' },
+    body: `
+      let started = false
+      onmessage = ({ data }) => {
+        if (data === 'uci') postMessage('uciok')
+        if (data === 'isready') postMessage('readyok')
+        if (data.startsWith('go ') && !started) {
+          started = true
+          postMessage('info depth 14 score cp 20 pv e7e5')
+          postMessage('bestmove e7e5')
+        }
+        if (data === 'stop') postMessage('bestmove e2e4')
+      }
+    `,
+  }))
+  await page.goto('/review')
+  await page.getByRole('button', { name: 'PGN', exact: true }).click()
+  await page.locator('#review-import').fill(`[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 37"]
+
+37... e5 38. e4 *`)
+  await page.getByRole('button', { name: 'Review PGN' }).click()
+  await expect(page.locator('.review-loading')).toContainText('Analyzed 1 of 2')
+  const graph = page.getByRole('slider', { name: 'Game evaluation' })
+  await graph.press('End')
+  await expect(graph).toHaveAttribute('aria-valuetext', 'Move 37, Black')
+  await expect(page.locator('.eval-graph-caption')).toContainText('Move 37 · Black')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.locator('.paired-move.active')).toHaveText('e5')
+  await square(page, 'e2').click()
+  await square(page, 'e4').click()
+  await expect(page.locator('.review-branch-move[aria-current]')).toContainText('38.e4')
+  await expect(square(page, 'e4')).toHaveAttribute('data-piece', 'P')
+})
+
 test('a PGN file opens as history without starting an analysis', async ({ page }) => {
   const engines: string[] = []
   page.on('request', request => { if (request.url().includes('stockfish-19')) engines.push(request.url()) })
@@ -174,6 +213,28 @@ test('large histories render in batches and a cancelled month can be retried', a
   await page.getByLabel('Sort games').selectOption('oldest')
   await expect(rows.first()).toContainText('opponent0')
   expect(attempts).toBe(2)
+})
+
+test('an empty history window still offers earlier games', async ({ page }) => {
+  const base = 'https://api.chess.com/pub/player/example/games'
+  const headers = { 'access-control-allow-origin': '*' }
+  await page.route(base + '/archives', route => route.fulfill({ headers, json: { archives: [base + '/2025/01'] } }))
+  await page.route(base + '/2025/01', route => route.fulfill({ headers, json: { games: [{
+    url: 'https://www.chess.com/game/live/1',
+    end_time: Math.floor(Date.now() / 1000) - 10 * 86400,
+    white: { username: 'example', result: 'checkmated' },
+    black: { username: 'opponent', result: 'win' },
+  }] } }))
+  await page.goto('/review')
+  await page.getByLabel('Chess.com username or game URL').fill('example')
+  await page.getByText('Game filters').click()
+  await page.getByRole('button', { name: 'Time', exact: true }).click()
+  await page.getByRole('button', { name: 'Week' }).click()
+  await page.getByRole('button', { name: 'Load games' }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('No games in that time range')
+  await page.getByRole('button', { name: 'Load previous week' }).click()
+  await expect(page.locator('.sidebar-history-row')).toContainText('opponent')
+  await expect(page.getByRole('button', { name: 'Load previous week' })).toHaveCount(0)
 })
 
 test('cancelling a local game import releases the reader and keeps the PGN draft', async ({ page }) => {

@@ -1,8 +1,9 @@
-import { Chess, validateFen } from 'chess.js'
-import type { Position, ValidatedPosition } from './types'
+import { Chess, SQUARES, validateFen } from 'chess.js'
+import { recordMove } from './game'
+import type { EngineInfo, Position, RecordedMove, ValidatedPosition } from './types'
 
-export const FILES = 'abcdefgh'
-export const PIECE_NAMES: Record<string, string> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }
+const FILES = 'abcdefgh'
+const PIECE_NAMES: Record<string, string> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }
 export const CASTLING: Record<string, [string, string][]> = {
   K: [['e1', 'K'], ['h1', 'R']],
   Q: [['e1', 'K'], ['a1', 'R']],
@@ -16,15 +17,15 @@ export function fromPlacement(placement: string): string[] {
   )
 }
 
-export function toPlacement(squares: string[]): string {
+function toPlacement(squares: string[]): string {
   return Array.from({ length: 8 }, (_, row) =>
     squares.slice(row * 8, row * 8 + 8).map(piece => piece || '1').join('')
       .replace(/1+/g, run => String(run.length)),
   ).join('/')
 }
 
-export function squareAt(index: number): string {
-  return FILES[index % 8] + (8 - Math.floor(index / 8))
+export function squareAt(index: number) {
+  return SQUARES[index]
 }
 
 export function indexOfSquare(square: string): number {
@@ -72,9 +73,9 @@ export function validatePosition(position: Position): ValidatedPosition {
     return { error: 'A castling right needs its king and rook on their starting squares.' }
   }
 
-  const chess = new Chess(fen)
-  const otherKing = position.squares.indexOf(position.turn === 'w' ? 'k' : 'K')
-  if (chess.isAttacked(squareAt(otherKing) as never, position.turn as never)) {
+  const chess = new Chess(fen, { skipValidation: true })
+  const otherKing = position.squares.indexOf(chess.turn() === 'w' ? 'k' : 'K')
+  if (chess.isAttacked(squareAt(otherKing), chess.turn())) {
     return { error: 'The side that just moved is in check. Check the pieces and side to move.' }
   }
 
@@ -90,38 +91,39 @@ export function validatePosition(position: Position): ValidatedPosition {
   return { fen, chess }
 }
 
-export function fromFenInput(value: string): { error: string; position?: undefined } | { error?: undefined; position: Position } {
+export function fromFenInput(value: string) {
   const fen = value.trim().replace(/\s+/g, ' ')
   if (fen.split(' ').length !== 6) return { error: 'Paste a complete FEN with all six fields.' }
   const validation = validateFen(fen)
   if (!validation.ok) return { error: validation.error ?? 'Invalid FEN.' }
   const position = fromFen(fen)
-  const { error } = validatePosition(position)
-  return error ? { error } : { position }
+  const { error, chess } = validatePosition(position)
+  return chess ? { position, chess } : { error }
 }
 
-export interface LineMove {
-  from: string
-  to: string
-  color: 'w' | 'b'
-  san: string
-  piece: import('chess.js').PieceSymbol
-  uci: string
-  fen: string
-  before: string
-  moveNumber: number
+export type EngineLines = { fen: string; lines: { info: EngineInfo; moves: RecordedMove[] }[] }
+
+// Stockfish can reorder candidates at each depth, so match by the first move.
+export function replayCandidates(fen: string, candidates: EngineInfo[], previous?: EngineLines | null) {
+  const prior = previous?.fen === fen ? previous.lines : []
+  return candidates.flatMap(info => {
+    const earlier = prior.find(line => line.info.pv[0] === info.pv[0])
+    const moves = replayLine(fen, info.pv, earlier?.moves)
+    return moves.length ? [{ info, moves }] : []
+  })
 }
 
-export function replayLine(fen: string, uciMoves: string[]): LineMove[] {
-  const chess = new Chess(fen)
-  const line: LineMove[] = []
-  for (const uci of uciMoves) {
+// Consecutive depths at the same root often share a long principal variation.
+export function replayLine(fen: string, uciMoves: string[], previous: RecordedMove[] = []): RecordedMove[] {
+  let shared = 0
+  while (shared < previous.length && previous[shared].uci === uciMoves[shared]) shared++
+  if (shared === uciMoves.length) return shared === previous.length ? previous : previous.slice(0, shared)
+  const line = previous.slice(0, shared)
+  const chess = new Chess(line.at(-1)?.fen ?? fen)
+  for (let i = shared; i < uciMoves.length; i++) {
+    const uci = uciMoves[i]
     try {
-      const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
-      line.push({
-        from: move.from, to: move.to, color: move.color, san: move.san, piece: move.piece, uci, before: move.before,
-        fen: chess.fen(), moveNumber: chess.moveNumber() - (move.color === 'b' ? 1 : 0),
-      })
+      line.push(recordMove(chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })))
     } catch {
       break
     }
@@ -129,7 +131,7 @@ export function replayLine(fen: string, uciMoves: string[]): LineMove[] {
   return line
 }
 
-export function lineNotation(line: LineMove[]): string {
+export function lineNotation(line: RecordedMove[]): string {
   return line.map((move, index) => {
     if (move.color === 'w') return `${move.moveNumber}.${move.san}`
     if (index === 0) return `${move.moveNumber}…${move.san}`

@@ -35,6 +35,15 @@ test('the projected grid resolves a fractional square and a strong frame without
   }
 })
 
+test('the fallback scores the same fractional grid in either color order', () => {
+  for (const inverted of [false, true]) {
+    const image = checker({ width: 213, height: 182, x: 37, y: 21, side: 131, inverted })
+    const [{ score, ...bounds }] = findBoards(image, { limit: 3 })
+    assert.deepEqual(bounds, { x0: 37, y0: 21, x1: 168, y1: 152 })
+    assert.ok(Math.abs(score - 2.257254901960784) < 1e-12)
+  }
+})
+
 test('the projected grid works at all four image edges and passes ambiguous images to the fallback', () => {
   const image = checker({ x: 0, y: 0, width: 448, height: 448, side: 448 })
   const found = projectedGrid(image)
@@ -130,7 +139,15 @@ test('in-place smoothing is identical to averaging four separate float32 samples
       }, indices, rgb)
       for (let i = 0; i < sum.length; i++) sum[i] += sample[i]
     }
-    assert.deepEqual(smoothTiles(image, bounds, indices, rgb), sum.map(v => v / 4))
+    const expected = sum.map(v => v / 4)
+    assert.deepEqual(smoothTiles(image, bounds, indices, rgb), expected)
+    const storage = new Float32Array(expected.length + 2)
+    storage[0] = storage[storage.length - 1] = 42
+    const view = storage.subarray(1, -1)
+    assert.equal(smoothTiles(image, bounds, indices, rgb, view), view)
+    assert.deepEqual(view, expected)
+    assert.equal(storage[0], 42)
+    assert.equal(storage.at(-1), 42)
   }
 })
 

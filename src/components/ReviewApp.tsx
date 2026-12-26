@@ -6,9 +6,9 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { Engine } from '../engine'
 import { loadBoardPreferences } from '../board-preferences'
 import { playChessSound } from '../chess-sound'
-import { uciMove } from '../game'
+import { recordMove } from '../game'
 import { IconButton } from './Icon'
-import type { EngineInfo, GameRecord, OpeningSample } from '../types'
+import type { EngineInfo, GameRecord, OpeningSample, RecordedMove } from '../types'
 import type { GameReview, ReviewedPly } from '../review/analyze-game'
 import { coachLine, evaluateOnce } from '../review/analyze-move'
 import { CLASS_LABEL, CLASS_ORDER, classifyMove } from '../review/classify'
@@ -22,14 +22,13 @@ import {
 } from '../review/import-games'
 import { BoardSettings } from './BoardSettings'
 import { ChessBoard } from './ChessBoard'
-import { lineNotation, replayLine } from '../position'
+import { lineNotation, replayCandidates, type EngineLines } from '../position'
 import { EvalGraph } from './EvalGraph'
 import { HistoryPerformance, type PerformanceSelection } from './HistoryPerformance'
 import { HistoryList, HISTORY_SORTS, type HistorySort } from './review/HistoryList'
 import { ReviewImport, moreLabel, saveUsername, type ReviewRequest } from './review/ReviewImport'
 import { MoveList, type BranchMove } from './review/MoveList'
 
-const NO_LINES: EngineInfo[] = []
 type Branches = Record<string, BranchMove>
 type ReviewDisplay = Omit<GameReview, 'summary'> & { summary?: GameReview['summary'] }
 
@@ -75,9 +74,8 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
   const [branches, setBranches] = useState<Branches>({})
   const [activeBranch, setActiveBranch] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const [targets, setTargets] = useState<string[]>([])
   const [promotion, setPromotion] = useState<Move[]>([])
-  const [liveLines, setLiveLines] = useState<{ fen: string; lines: EngineInfo[] } | null>(null)
+  const [liveLines, setLiveLines] = useState<EngineLines | null>(null)
   const [searchError, setSearchError] = useState<{ fen: string; message: string } | null>(null)
 
   useEffect(() => {
@@ -136,12 +134,15 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
   const cachedLines = exploring ? undefined : review?.plies[ply]?.lines
   const boardEnabled = active && reviewStarted && !busy
   const legalMoves = useMemo(() => boardEnabled ? chess.moves({ verbose: true }) : [], [boardEnabled, chess])
+  const targets = useMemo(() => selected ? legalMoves.filter(move => move.from === selected).map(move => move.to) : undefined, [legalMoves, selected])
   const canDrag = useCallback((square: string) => legalMoves.some(move => move.from === square), [legalMoves])
-  const candidates = cachedLines ?? (liveLines?.fen === currentFen ? liveLines.lines : NO_LINES)
-  const engineLines = useMemo(() => active && reviewStarted
-    ? candidates.map(candidate => ({ candidate, line: replayLine(currentFen, candidate.pv) }))
-    : [], [active, reviewStarted, candidates, currentFen])
-  const bestUci = candidates[0]?.pv[0]
+  const currentLines = liveLines?.fen === currentFen ? liveLines.lines : undefined
+  const engineLines = useMemo(() => {
+    if (!active || !reviewStarted) return []
+    return cachedLines ? replayCandidates(currentFen, cachedLines) : currentLines ?? []
+  }, [active, reviewStarted, cachedLines, currentLines, currentFen])
+  const candidate = cachedLines?.[0] ?? currentLines?.[0]?.info
+  const bestUci = candidate?.pv[0]
   const variationLabel = variationMove?.label
   const moveClass = currentPlyReview?.label ?? variationLabel
   const variationBestWin = variationMove?.bestWin
@@ -150,19 +151,13 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
     ? { from: bestUci.slice(0, 2), to: bestUci.slice(2, 4) } : null, [showArrow, bestUci])
   const currentEval = review && !exploring
     ? review.graph[Math.min(ply, review.graph.length - 1)] ?? 0.5
-    : candidates[0]
-      ? chess.turn() === 'w'
-        ? sideWinChance(candidates[0].type, candidates[0].score)
-        : 1 - sideWinChance(candidates[0].type, candidates[0].score)
+    : candidate
+      ? sideWinChance(candidate.type, chess.turn() === 'w' ? candidate.score : -candidate.score)
       : 0.5
   const evalLabel = (() => {
-    const candidate = candidates[0]
     if (!candidate) return undefined
-    if (candidate.type === 'mate') {
-      const signed = chess.turn() === 'w' ? candidate.score : -candidate.score
-      return `${signed >= 0 ? '+' : '-'}M${Math.abs(candidate.score)}`
-    }
     const signed = chess.turn() === 'w' ? candidate.score : -candidate.score
+    if (candidate.type === 'mate') return `${signed >= 0 ? '+' : '-'}M${Math.abs(candidate.score)}`
     return `${signed >= 0 ? '+' : ''}${(signed / 100).toFixed(1)}`
   })()
 
@@ -174,22 +169,25 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
     let cancelled = false
     let frame = 0
     let engine: Engine | undefined
+    const publish = (lines: EngineInfo[]) => setLiveLines(previous => ({
+      fen: currentFen, lines: replayCandidates(currentFen, lines, previous),
+    }))
     const timer = window.setTimeout(() => {
       engine = liveEngineRef.current ??= new Engine(`${window.location.origin}/runtime/`)
       setSearchError(null)
       engine.start({
         fen: currentFen,
         history: currentHistory(game),
-        legalMoves: legalMoves.map(uciMove),
+        legalMoves: legalMoves.map(move => move.lan),
         update: ({ best, alternatives }) => {
           if (cancelled || !best) return
           cancelAnimationFrame(frame)
-          frame = requestAnimationFrame(() => setLiveLines({ fen: currentFen, lines: [best, ...alternatives] }))
+          frame = requestAnimationFrame(() => publish([best, ...alternatives]))
         },
         complete: ({ best, alternatives }) => {
           cancelAnimationFrame(frame)
           if (cancelled) return
-          if (best) setLiveLines({ fen: currentFen, lines: [best, ...alternatives] })
+          if (best) publish([best, ...alternatives])
           else setSearchError({ fen: currentFen, message: 'Stockfish returned no scored move.' })
         },
         fail: message => {
@@ -233,7 +231,6 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
     setBranches({})
     preferredContinuation.current.clear()
     setSelected(null)
-    setTargets([])
     const plies: GameReview['plies'] = []
     const graph = [0.5]
     let snapshot: (() => GameReview) | undefined
@@ -256,25 +253,18 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
       const partialReview = () => ({ game: record, plies: [...plies], graph: [...graph], opening: null })
       snapshot = () => makeReview(record, plies, graph)
       setReview(partialReview())
-      const result = await analyzeGame(
-        engine,
-        record,
-        openingSample as unknown as OpeningSample,
-        ({ done, total, ply: entry, initialWin }) => {
-          if (entry) {
-            plies.push(entry)
-            graph[0] = initialWin ?? 0.5
-            graph.push(entry.whiteWinAfter)
-          }
-          if (activeRef.current && done < total) {
-            setProgress({ done, total })
-            setReview(partialReview())
-          }
-        },
-        signal,
-      )
-      setReview(result)
-      setPly(result.plies.length ? 1 : 0)
+      const total = record.moves.length
+      for await (const entry of analyzeGame(engine, record, openingSample as unknown as OpeningSample, signal)) {
+        plies.push(entry)
+        if (entry.ply === 1) graph[0] = entry.whiteWinBefore
+        graph.push(entry.whiteWinAfter)
+        if (activeRef.current && entry.ply < total) {
+          setProgress({ done: entry.ply, total })
+          setReview(partialReview())
+        }
+      }
+      setReview(snapshot())
+      setPly(plies.length ? 1 : 0)
       if (activeRef.current && loadBoardPreferences().sounds) playChessSound('notify')
     } catch (err) {
       if (plies.length && snapshot) {
@@ -439,7 +429,6 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
     setActiveBranch(branch)
     setPromotion([])
     setSelected(null)
-    setTargets([])
   }, [])
 
   const goPly = useCallback((position: number) => {
@@ -502,7 +491,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
   }
 
   const addLine = useCallback((
-    moves: ReadonlyArray<Pick<BranchMove, 'from' | 'to' | 'uci' | 'san' | 'fen'> & { before: string }>,
+    moves: readonly RecordedMove[],
     position: number,
     parent: string | null,
     evaluate = false,
@@ -511,7 +500,8 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
     let firstBranch: BranchMove | undefined
     let fork = parent ? branches[parent].fork : position
     for (const move of moves) {
-      if (!parent && game?.moves[position]?.uci === move.uci) {
+      // A cancelled review may still have unreviewed moves in the original PGN.
+      if (!parent && review?.plies[position]?.move.uci === move.uci) {
         position++
         continue
       }
@@ -519,11 +509,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
       const existing = children.get(parent ?? `game:${position}`)?.find(entry => entry.uci === move.uci)
       const id = existing?.id ?? crypto.randomUUID()
       if (!existing) {
-        const [, turn, , , , number] = move.before.split(' ')
-        additions[id] = {
-          ...move, id, parent, fork, ply: position + 1,
-          evaluating: evaluate, notation: `${number}${turn === 'w' ? '.' : '…'}`,
-        }
+        additions[id] = { ...move, id, parent, fork, ply: position + 1, evaluating: evaluate }
       }
       firstBranch ??= additions[id] ?? branches[id]
       if (parent) preferredContinuation.current.set(parent, id)
@@ -532,13 +518,13 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
     }
     if (Object.keys(additions).length) setBranches(current => ({ ...current, ...additions }))
     return firstBranch
-  }, [branches, children, game])
+  }, [branches, children, review])
 
   const playVariation = useCallback((move: Move, position = ply, knownLines?: EngineInfo[]) => {
     if (!game) return
     const parent = position === ply && !knownLines ? activeBranch : null
-    const uci = uciMove(move)
-    const node = addLine([{ from: move.from, to: move.to, san: move.san, uci, before: move.before, fen: move.after }], position, parent, true)
+    const uci = move.lan
+    const node = addLine([recordMove(move)], position, parent, true)
     if (!node) {
       goPly(position + 1)
       return
@@ -553,7 +539,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
     variationQueue.current = variationQueue.current.then(async () => {
       if (variationEngine.current !== engine) return
       try {
-        const legal = (fen === currentFen ? legalMoves : new Chess(fen).moves({ verbose: true })).map(uciMove)
+        const legal = (fen === currentFen ? legalMoves : new Chess(fen).moves({ verbose: true })).map(move => move.lan)
         const lines = reviewed ?? await evaluateOnce(engine, fen, history, legal)
         if (variationEngine.current !== engine) return
         const best = lines[0]
@@ -561,7 +547,11 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
         if (!best || !played) throw new Error('Could not evaluate this move.')
         const bestWin = sideWinChance(best.type, best.score)
         const playedWin = sideWinChance(played.type, played.score)
-        const label = classifyMove({ playedUci: uci, bestUci: best.pv[0], bestWin, playedWin, secondWin: lines[1] ? sideWinChance(lines[1].type, lines[1].score) : undefined, forced: legal.length === 1, color: move.color })
+        const label = classifyMove({
+          playedUci: uci, bestUci: best.pv[0], bestWin, playedWin,
+          secondWin: lines[1] ? sideWinChance(lines[1].type, lines[1].score) : undefined,
+          forced: legal.length === 1,
+        })
         setBranches(current => current[id] ? { ...current, [id]: { ...current[id], evaluating: false, label, bestWin, playedWin } } : current)
       } catch {
         setBranches(current => current[id] ? { ...current, [id]: { ...current[id], evaluating: false, error: 'Could not evaluate this move.' } } : current)
@@ -573,7 +563,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
     if (!game || busy) return
     const position = entry.ply - 1
     const before = new Chess(game.moves[position - 1]?.fen ?? game.startFen)
-    const best = before.moves({ verbose: true }).find(move => uciMove(move) === entry.bestUci)
+    const best = before.moves({ verbose: true }).find(move => move.lan === entry.bestUci)
     if (best) playVariation(best, position, entry.lines)
   }
 
@@ -590,9 +580,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
       onBoardMove(selected, square)
       return
     }
-    const next = legalMoves.filter(move => move.from === square && square !== selected)
-    setSelected(next.length ? square : null)
-    setTargets(next.map(move => move.to))
+    setSelected(square !== selected && legalMoves.some(move => move.from === square) ? square : null)
   }, [boardEnabled, selected, legalMoves, onBoardMove])
 
   const summary = review?.summary
@@ -605,6 +593,11 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
   const resultLabel = game?.result === '1-0' ? 'White won · 1–0'
     : game?.result === '0-1' ? 'Black won · 0–1'
       : game?.result === '1/2-1/2' ? 'Draw · ½–½' : null
+  const earlierGames = showHistory && hasMore && pagerRef.current ? (
+    <button type="button" className="text-button history-more" onClick={loadMore} disabled={busy}>
+      {busy && parseProgress ? parseProgress : moreLabel(pagerRef.current.limit)}
+    </button>
+  ) : null
 
   return (
     <div className="review-page">
@@ -613,7 +606,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
           <ReviewImport visible={showHistory} busy={busy} error={error} clearError={() => setError('')}
             parseProgress={progress ? `Analyzed ${progress.done} of ${progress.total}` : parseProgress}
             onCancel={cancelReview} onLoad={runImport} />
-          {list.length > 0 && showHistory ? (
+          {showHistory && list.length > 0 ? (
             <section className="panel sidebar-history" aria-label="Game history">
               <div className="history-head">
                 <h2>Game history <span className="history-count">({list.length})</span></h2>
@@ -626,13 +619,9 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
               </div>
               <HistoryPerformance games={list} username={listUser} selection={performanceSelection} onSelect={setPerformanceSelection} />
               <HistoryList key={historySort} list={list} sort={historySort} listUser={listUser} openKey={openKey} busy={busy} onOpen={openListed} />
-              {hasMore && pagerRef.current ? (
-                <button type="button" className="text-button history-more" onClick={loadMore} disabled={busy}>
-                  {busy && parseProgress ? parseProgress : moreLabel(pagerRef.current.limit)}
-                </button>
-              ) : null}
+              {earlierGames}
             </section>
-          ) : null}
+          ) : earlierGames}
 
           {showHistory && reviewReady ? (
             <button type="button" className="text-button resume-review" onClick={() => setShowHistory(false)}>
@@ -714,8 +703,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
                     : variationMove && variationBestWin !== undefined && variationPlayedWin !== undefined
                       ? `${Math.round(variationPlayedWin * 100)}% estimated win chance for the mover. The best move offered ${Math.round(variationBestWin * 100)}%.`
                       : variationMove ? variationMove.error ?? (variationMove.evaluating ? 'Evaluating this alternative…' : 'Engine continuation')
-                        : exploring ? 'Play a different move on the board to see how it scores.'
-                          : 'Step through the game or jump to its next key move.'}
+                        : 'Step through the game or jump to its next key move.'}
                 </p>
               </div>
               {hasAlternative || exploring ? (
@@ -759,11 +747,9 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
               <summary>Engine lines</summary>
               {engineLines.length ? (
                 <ol className="review-lines">
-                  {engineLines.map(({ candidate, line }, index) => {
+                  {engineLines.map(({ info: candidate, moves: line }, index) => {
                     const score = chess.turn() === 'w' ? candidate.score : -candidate.score
-                    const moverWin = sideWinChance(candidate.type, candidate.score)
-                    const whiteWin = chess.turn() === 'w' ? moverWin : 1 - moverWin
-                    const whitePct = Math.round(whiteWin * 100)
+                    const whitePct = Math.round(sideWinChance(candidate.type, score) * 100)
                     const blackPct = 100 - whitePct
                     const winLabel = whitePct >= blackPct ? `White ${whitePct}%` : `Black ${blackPct}%`
                     return (

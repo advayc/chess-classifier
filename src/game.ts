@@ -1,4 +1,4 @@
-import type { Chess, Move } from 'chess.js'
+import type { Move } from 'chess.js'
 import type { GameRecord, OpeningRow, RecordedMove } from './types'
 
 export const RESULT_INDEX: Record<string, number> = { '1-0': 0, '1/2-1/2': 1, '0-1': 2 }
@@ -7,15 +7,11 @@ export function positionKey(fen: string): string {
   return fen.split(' ', 4).join(' ')
 }
 
-export function uciMove(move: { from: string; to: string; promotion?: string }): string {
-  return move.from + move.to + (move.promotion || '')
-}
-
-export function recordMove(chess: Chess, move: Move): RecordedMove {
+export function recordMove(move: Move): RecordedMove {
   return {
     from: move.from, to: move.to, color: move.color, san: move.san, piece: move.piece,
-    uci: uciMove(move), before: positionKey(move.before), fen: chess.fen(),
-    moveNumber: chess.moveNumber() - (move.color === 'b' ? 1 : 0),
+    uci: move.lan, before: positionKey(move.before), fen: move.after,
+    moveNumber: Number(move.before.slice(move.before.lastIndexOf(' ') + 1)),
   }
 }
 

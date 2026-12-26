@@ -1,6 +1,6 @@
 import type { Chess, Color, Move, PieceSymbol } from 'chess.js'
 
-export type { Chess, Color, Move, PieceSymbol }
+export type { Move }
 
 /** A board position in the editable form the UI keeps (one entry per square, a8 first). */
 export interface Position {
@@ -30,7 +30,6 @@ export interface RecordedMove {
 export interface GameRecord {
   startFen: string
   moves: RecordedMove[]
-  ply?: number
   title?: string
   result?: string
   white?: string
@@ -42,8 +41,6 @@ export interface GameRecord {
   rated?: boolean
   playedAt?: string
   timeControl?: string
-  /** Set while the board shows a review variation that left the played game. */
-  variationFrom?: number
 }
 
 export type OpeningRow = [uci: string, white: number, draw: number, black: number]

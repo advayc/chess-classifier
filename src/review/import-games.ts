@@ -1,7 +1,7 @@
 import { checkPgnSource, parsePgn } from '../pgn-client'
 import type { GameRecord } from '../types'
 
-export type ImportKind = 'pgn' | 'lichess-game' | 'chesscom-game' | 'lichess-user' | 'chesscom-user'
+type ImportKind = 'pgn' | 'lichess-game' | 'chesscom-game' | 'lichess-user' | 'chesscom-user'
 export type GameSpeed = 'all' | 'bullet' | 'blitz' | 'rapid' | 'classical'
 export type GameColor = 'either' | 'white' | 'black'
 
@@ -37,7 +37,7 @@ export interface ListedGame {
   durationMs?: number
 }
 
-export interface ImportResult {
+interface ImportResult {
   kind: ImportKind
   games?: GameRecord[]
   list?: ListedGame[]
@@ -171,9 +171,7 @@ export function detectImport(raw: string): { kind: ImportKind; value: string } |
     return { error: 'Use a Lichess or Chess.com game URL, a username, or paste PGN.' }
   }
 
-  if (USERNAME.test(text) && !text.includes('[') && !/\d\./.test(text)) {
-    return { kind: 'lichess-user', value: text.replace(/^@/, '') }
-  }
+  if (USERNAME.test(text)) return { kind: 'lichess-user', value: text.replace(/^@/, '') }
 
   return { kind: 'pgn', value: text }
 }
@@ -184,29 +182,27 @@ async function parseSource(text: string | File, signal?: AbortSignal, onProgress
   return parsePgn(text, onProgress, signal)
 }
 
-async function readError(response: Response, site: string): Promise<never> {
-  throw new Error(
-    `${site} blocked or failed this request (${response.status}). Paste the PGN instead.`,
-  )
+function checkResponse(response: Response, site: string) {
+  if (!response.ok) throw new Error(`${site} blocked or failed this request (${response.status}). Paste the PGN instead.`)
 }
 
-export async function fetchLichessGame(id: string, signal?: AbortSignal): Promise<GameRecord> {
+async function fetchLichessGame(id: string, signal?: AbortSignal): Promise<GameRecord> {
   const response = await fetch(`https://lichess.org/game/export/${id}?clocks=false&evals=false`, {
     signal, headers: { Accept: 'application/x-chess-pgn' },
   })
-  if (!response.ok) await readError(response, 'Lichess')
+  checkResponse(response, 'Lichess')
   const text = await response.text()
   const { games } = await parseSource(text, signal)
   games[0].site = `https://lichess.org/${id}`
   return games[0]
 }
 
-export async function fetchChessComGame(path: string, signal?: AbortSignal): Promise<GameRecord> {
+async function fetchChessComGame(path: string, signal?: AbortSignal): Promise<GameRecord> {
   const [mode, id] = path.split('/')
   if (!/^(live|daily)$/.test(mode) || !/^\d+$/.test(id)) throw new Error('Use a Chess.com game URL.')
   const url = `https://www.chess.com/game/${mode}/${id}`
   const response = await fetch(`https://www.chess.com/callback/${mode}/game/${id}`, { signal })
-  if (!response.ok) await readError(response, 'Chess.com')
+  checkResponse(response, 'Chess.com')
   const { game } = await response.json() as {
     game?: { pgn?: string; pgnUrl?: string; pgnHeaders?: { White?: string; EndDate?: string; Date?: string } }
   }
@@ -228,12 +224,11 @@ export async function fetchChessComGame(path: string, signal?: AbortSignal): Pro
   throw new Error('Chess.com returned no PGN. Paste the PGN from the game share menu instead.')
 }
 
-function matchesFilter(game: ListedGame, username: string, site: 'lichess' | 'chesscom', filter?: GameFilter): boolean {
+function matchesFilter(game: ListedGame, username: string, filter?: GameFilter): boolean {
   if (!filter || filter.speed === 'all' && filter.color === 'either') return true
   const pace = (game.timeControl || '').toLowerCase()
   if (filter.speed !== 'all') {
-    const expected = filter.speed === 'classical' && site === 'chesscom' ? ['daily', 'classical'] : [filter.speed]
-    if (!expected.includes(pace)) return false
+    if (pace !== filter.speed && !(filter.speed === 'classical' && pace === 'daily')) return false
   }
   if (filter.color === 'either') return true
   const played = filter.color === 'white' ? game.white : game.black
@@ -243,7 +238,7 @@ function matchesFilter(game: ListedGame, username: string, site: 'lichess' | 'ch
 const LICHESS_PAGE = 50
 type LichessPlayer = { user?: { name: string }; rating?: number; provisional?: boolean }
 
-export async function listLichessGames(username: string, until?: string | null, filter?: GameFilter, signal?: AbortSignal): Promise<{
+async function listLichessGames(username: string, until?: string | null, filter?: GameFilter, signal?: AbortSignal): Promise<{
   list: ListedGame[]
   next: string | null
 }> {
@@ -260,7 +255,7 @@ export async function listLichessGames(username: string, until?: string | null, 
   const response = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(username)}?${params}`, {
     signal, headers: { Accept: 'application/x-ndjson' },
   })
-  if (!response.ok) await readError(response, 'Lichess')
+  checkResponse(response, 'Lichess')
   const text = await response.text()
   const list: ListedGame[] = []
   let oldest: number | null = null
@@ -302,20 +297,20 @@ export async function listLichessGames(username: string, until?: string | null, 
   return { list, next: list.length >= LICHESS_PAGE && oldest ? String(oldest - 1) : null }
 }
 
-export async function listChessComArchives(username: string, signal?: AbortSignal): Promise<string[]> {
+async function listChessComArchives(username: string, signal?: AbortSignal): Promise<string[]> {
   const response = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`, { signal })
-  if (!response.ok) await readError(response, 'Chess.com')
+  checkResponse(response, 'Chess.com')
   const data = await response.json() as { archives: string[] }
   return [...(data.archives || [])].reverse()
 }
 
-export async function listChessComMonth(archiveUrl: string, username = '', filter?: GameFilter, signal?: AbortSignal): Promise<ListedGame[]> {
+async function listChessComMonth(archiveUrl: string, username: string, filter?: GameFilter, signal?: AbortSignal): Promise<ListedGame[]> {
   const archive = new URL(archiveUrl)
   if (archive.origin !== 'https://api.chess.com' || !/^\/pub\/player\/[^/]+\/games\/\d{4}\/\d{2}$/.test(archive.pathname)) {
     throw new Error('Chess.com returned an invalid archive address.')
   }
   const response = await fetch(archive, { signal })
-  if (!response.ok) await readError(response, 'Chess.com')
+  checkResponse(response, 'Chess.com')
   const data = await response.json() as {
     games: {
       url: string
@@ -346,7 +341,7 @@ export async function listChessComMonth(archiveUrl: string, username = '', filte
       pgn: game.pgn,
       durationMs: pgnDuration(game.pgn),
     }
-  }).filter(game => matchesFilter(game, username, 'chesscom', filter))
+  }).filter(game => matchesFilter(game, username, filter))
 }
 
 /** Chess.com PGNs carry start and end stamps: [Date]/[StartTime] and [EndDate]/[EndTime]. */
@@ -384,17 +379,9 @@ export async function resolveImport(
   } = {},
 ): Promise<ImportResult> {
   const { signal } = options
-  if (options.forcePgn || typeof raw !== 'string') {
-    // Files are structured-cloned into the PGN worker and read off the UI thread.
-    try {
-      const { games } = await parseSource(raw, signal, options.onProgress)
-      return { kind: 'pgn', games }
-    } catch (error) {
-      return { kind: 'pgn', error: error instanceof Error ? error.message : 'Could not read the PGN.' }
-    }
-  }
-
-  const detected = detectImport(raw)
+  const detected = options.forcePgn || typeof raw !== 'string'
+    ? { kind: 'pgn' as const, value: raw }
+    : detectImport(raw)
   if ('error' in detected) return { kind: 'pgn', error: detected.error }
 
   try {
@@ -408,12 +395,10 @@ export async function resolveImport(
     if (detected.kind === 'chesscom-game') {
       return { kind: 'chesscom-game', games: [await fetchChessComGame(detected.value, signal)] }
     }
-    if (detected.kind === 'lichess-user' || detected.kind === 'chesscom-user') {
-      const site = detected.kind === 'chesscom-user' ? 'chesscom' : options.site || 'lichess'
-      const pager = new GamePager(site, detected.value, options.limit ?? DEFAULT_LIMIT, options.filter)
-      const list = await pager.next(options.onListProgress, signal)
-      return { kind: site === 'chesscom' ? 'chesscom-user' : 'lichess-user', list, pager }
-    }
+    const site = detected.kind === 'chesscom-user' ? 'chesscom' : options.site || 'lichess'
+    const pager = new GamePager(site, detected.value, options.limit ?? DEFAULT_LIMIT, options.filter)
+    const list = await pager.next(options.onListProgress, signal)
+    return { kind: site === 'chesscom' ? 'chesscom-user' : 'lichess-user', list, pager }
   } catch (error) {
     return {
       kind: detected.kind,
@@ -423,7 +408,6 @@ export async function resolveImport(
         : 'Could not reach the game provider. Check your connection or paste the PGN instead.',
     }
   }
-  return { kind: detected.kind, error: 'Could not import that game.' }
 }
 
 export async function listedToRecord(game: ListedGame, signal?: AbortSignal): Promise<GameRecord> {

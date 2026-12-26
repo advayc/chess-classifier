@@ -1,8 +1,8 @@
 import { DEFAULT_POSITION, type Move } from 'chess.js'
-import { positionKey, uciMove } from '../../game'
-import { CASTLING, canCastle, fromFen, fromPlacement, indexOfSquare, toFen, type LineMove } from '../../position'
+import { recordMove } from '../../game'
+import { CASTLING, canCastle, fromFen, fromPlacement, indexOfSquare, toFen } from '../../position'
 import type { ScanResult } from '../../screenshot'
-import type { GameRecord, Position } from '../../types'
+import type { GameRecord, Position, RecordedMove } from '../../types'
 
 export type Orientation = ScanResult['orientation']
 export type History = GameRecord & { ply: number; review?: ReadonlySet<number> }
@@ -96,22 +96,15 @@ export function atMove(game: History, ply: number, orientation: Orientation): Bo
   }
 }
 
-export function branch(board: BoardState, line: LineMove[]): BoardState {
+export function branch(board: BoardState, line: RecordedMove[]): BoardState {
   const game = board.game
-  const moves = [
-    ...(game?.moves.slice(0, game.ply) ?? []),
-    ...line.map(move => ({ ...move, before: positionKey(move.before) })),
-  ]
+  const moves = game ? game.moves.slice(0, game.ply).concat(line) : line
   const review = board.origin === 'screenshot' ? board.uncertain : game?.review
   return atMove({ startFen: game?.startFen ?? toFen(board.position), moves, ply: moves.length, review }, moves.length, board.orientation)
 }
 
 export function playMove(board: BoardState, move: Move): BoardState {
   const game = board.game
-  const uci = uciMove(move)
-  if (game?.moves[game.ply]?.uci === uci) return atMove(game, game.ply + 1, board.orientation)
-  return branch(board, [{
-    from: move.from, to: move.to, piece: move.piece, san: move.san, uci,
-    fen: move.after, before: move.before, color: move.color, moveNumber: Number(board.position.fullmove),
-  }])
+  if (game?.moves[game.ply]?.uci === move.lan) return atMove(game, game.ply + 1, board.orientation)
+  return branch(board, [recordMove(move)])
 }

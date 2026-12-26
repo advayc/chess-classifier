@@ -1,9 +1,9 @@
 'use client'
 
-import { memo, useMemo, useState } from 'react'
+import { memo, useState } from 'react'
 import { playChessSound } from '../../chess-sound'
-import { fromFen, indexOfSquare, pieceName, squareAt, toFen, validatePosition } from '../../position'
-import { scoreToWhiteWin } from '../../review/win-prob'
+import { fromFen, indexOfSquare, pieceName, squareAt, toFen } from '../../position'
+import { sideWinChance } from '../../review/win-prob'
 import type { Move, Position } from '../../types'
 import { useBoardPreferences } from '../BoardPreferences'
 import { BoardSettings } from '../BoardSettings'
@@ -41,9 +41,8 @@ export function PositionApp({ active }: { active: boolean }) {
   const [error, setError] = useState<string>()
   const { sounds } = useBoardPreferences()
   const { position, origin, orientation, uncertain, unknown, game } = board
-  const current = useMemo(() => unknown?.size ? undefined : validatePosition(position), [position, unknown])
-  const legal = useMemo(() => current?.chess?.moves({ verbose: true }) ?? [], [current])
-  const search = usePositionEngine(active)
+  const search = usePositionEngine(active, board)
+  const { current, legal } = search
   const scan = useScanner(() => {
     setEditing(false)
     select(null)
@@ -215,7 +214,7 @@ export function PositionApp({ active }: { active: boolean }) {
             ) : (
               <>
                 <ChessBoard position orientation={orientation} fen={preview?.fen ?? toFen(position)}
-                  evalPercent={score && analysis ? scoreToWhiteWin(score.type, score.score * (analysis.turn === 'w' ? 1 : -1)) : .5}
+                  evalPercent={score && analysis ? sideWinChance(score.type, score.score * (analysis.turn === 'w' ? 1 : -1)) : .5}
                   evalLabel={score && analysis ? resultScore(score, analysis.turn) : undefined}
                   lastMove={lastMove} bestArrow={line?.[ply]} selected={selected} checked={checked}
                   targets={selected ? legal.filter(move => move.from === selected).map(move => move.to) : undefined}

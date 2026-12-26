@@ -64,10 +64,6 @@ const LEGACY_THEMES: Record<string, string> = {
   Purple: 'purple', Ocean: 'icy_sea', Sand: 'sand', Coral: 'red',
 }
 
-export function boardTheme(id: string): BoardTheme {
-  return BOARDS.find(board => board.id === id) ?? BOARDS[0]
-}
-
 export function boardImage(id: string, thumbnail = false): string {
   if (id === 'bettertile') return '/themes/bettertile.svg'
   return `/themes/boards/${id}${thumbnail ? '-thumb' : ''}.webp`
@@ -84,8 +80,8 @@ export function loadBoardPreferences(): BoardPreferences {
     const saved = JSON.parse(localStorage.getItem(BOARD_PREFERENCES_KEY) || '{}') as Partial<BoardPreferences>
     const theme = saved.theme && LEGACY_THEMES[saved.theme] || saved.theme
     return {
-      theme: BOARDS.some(board => board.id === theme) ? theme! : DEFAULT_BOARD_PREFERENCES.theme,
-      pieces: PIECE_SETS.some(set => set.id === saved.pieces) ? saved.pieces! : DEFAULT_BOARD_PREFERENCES.pieces,
+      theme: BOARDS.find(board => board.id === theme)?.id ?? DEFAULT_BOARD_PREFERENCES.theme,
+      pieces: PIECE_SETS.find(set => set.id === saved.pieces)?.id ?? DEFAULT_BOARD_PREFERENCES.pieces,
       coordinates: typeof saved.coordinates === 'boolean' ? saved.coordinates : DEFAULT_BOARD_PREFERENCES.coordinates,
       highlights: typeof saved.highlights === 'boolean' ? saved.highlights : DEFAULT_BOARD_PREFERENCES.highlights,
       legalMoves: typeof saved.legalMoves === 'boolean' ? saved.legalMoves : DEFAULT_BOARD_PREFERENCES.legalMoves,
@@ -105,7 +101,7 @@ export function saveBoardPreferences(preferences: BoardPreferences): void {
 /** CSS custom properties that paint a board frame with the chosen board image. */
 export function boardStyle(id: string): Record<string, string> {
   if (id === 'bettertile') return {}
-  const board = boardTheme(id)
+  const board = BOARDS.find(board => board.id === id) ?? BOARDS[0]
   return {
     '--light-square': board.light,
     '--dark-square': board.dark,

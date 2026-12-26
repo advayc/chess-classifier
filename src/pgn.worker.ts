@@ -43,10 +43,9 @@ function toGame(tree: ParseTree): GameRecord | null {
   if (!tree.moves.length || (variant && !/^(standard|chess|normal)$/i.test(variant))) return null
   try {
     const startFen = tag(tags, 'FEN')?.trim().replace(/\s+/g, ' ') || DEFAULT_POSITION
-    const { error } = fromFenInput(startFen)
-    if (error) throw new Error(error)
-    const chess = new Chess(startFen)
-    const moves = tree.moves.map(({ notation }) => recordMove(chess, chess.move(notation.notation)))
+    const chess = startFen === DEFAULT_POSITION ? new Chess() : fromFenInput(startFen).chess
+    if (!chess) return null
+    const moves = tree.moves.map(({ notation }) => recordMove(chess.move(notation.notation)))
     const whiteTag = tag(tags, 'White')
     const blackTag = tag(tags, 'Black')
     const white = whiteTag && whiteTag !== '?' ? whiteTag : 'White'
@@ -67,13 +66,11 @@ self.onmessage = async ({ data: source }: MessageEvent<string | File>) => {
     const text = (typeof source === 'string' ? source : await source.text()).trim()
     const games: GameRecord[] = []
     let skipped = 0
-    let reported = 0
     let lastPost = 0
     const progress = (done: number, total: number) => {
       const now = performance.now()
       if (done !== total && now - lastPost < 25) return
       lastPost = now
-      reported = done
       post({ type: 'progress', done, total })
     }
     const take = (tree: ParseTree) => {
@@ -101,7 +98,6 @@ self.onmessage = async ({ data: source }: MessageEvent<string | File>) => {
       }
     }
     if (!games.length) throw new Error('No complete move list for a standard chess game was found.')
-    if (!reported) progress(1, 1)
     post({ type: 'done', games, skipped })
   } catch (error) {
     const failure = error as Error

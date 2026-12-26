@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { gameResults, positionKey, uciMove } from '../../game'
+import { gameResults, positionKey } from '../../game'
 import { lineNotation } from '../../position'
 import type { EngineInfo, GameRecord, Move, OpeningRow, OpeningSample } from '../../types'
 import type { PositionEngine } from './usePositionEngine'
@@ -81,7 +81,7 @@ export function OpeningResults({ fen, games, moves, preview, onPlay }: {
   const [open, setOpen] = useState(false)
   const key = positionKey(fen)
   const imported = useMemo(() => open ? gameResults(games, key) : [], [open, games, key])
-  const legal = useMemo(() => new Map(moves.map(move => [uciMove(move), move])), [moves])
+  const legal = useMemo(() => new Map(moves.map(move => [move.lan, move])), [moves])
   const rows = (imported.length ? imported : sample?.positions[key] ?? [])
     .filter(([uci]) => legal.has(uci)).sort((a, b) => total(b) - total(a)).slice(0, 5)
 

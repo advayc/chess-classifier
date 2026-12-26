@@ -71,7 +71,7 @@ export function CropEditor({ url, previous, onScan, onCancel, onError }: Props) 
   const travelY = crop ? crop.height - crop.side : 0
 
   return (
-    <div id="crop-editor" className="crop-editor" onKeyDown={event => {
+    <div id="crop-editor" className="crop-editor" tabIndex={-1} onKeyDown={event => {
       if (event.key === 'Escape') onCancel()
     }}>
       <div id="crop-image-wrap" className="crop-image-wrap" aria-busy={!crop}

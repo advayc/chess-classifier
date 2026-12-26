@@ -3,6 +3,19 @@ export const TILE_SIZE = 32
 const TILE_AREA = TILE_SIZE ** 2
 const BOARD_SIZE = 8 * TILE_SIZE
 
+export function summedArea({ width, height, data }) {
+  const stride = width + 1
+  const sum = new Float64Array(stride * (height + 1))
+  for (let y = 0; y < height; y++) {
+    let row = 0
+    for (let x = 0; x < width; x++) {
+      row += data[y * width + x]
+      sum[(y + 1) * stride + x + 1] = row + sum[y * stride + x + 1]
+    }
+  }
+  return sum
+}
+
 function axis(start, end, limit) {
   const low = new Int32Array(BOARD_SIZE)
   const high = new Int32Array(BOARD_SIZE)
@@ -24,11 +37,12 @@ export function extractTiles(image, bounds) {
 // A large screenshot can put several source pixels under one CNN pixel.
 // Four bilinear samples keep fine outlines from disappearing between samples.
 // Fade the offset out near native resolution to avoid blurring small pieces.
-export function smoothTiles(image, bounds, indices, rgb = false) {
+// Callers assembling a batch can supply an empty slice of its storage.
+export function smoothTiles(image, bounds, indices, rgb = false, out) {
   const { x0, y0, x1, y1 } = bounds
   const width = (x1 - x0) / BOARD_SIZE
   const height = (y1 - y0) / BOARD_SIZE
-  if (Math.min(width, height) < 1.3) return sampleTiles(image, bounds, indices, rgb)
+  if (Math.min(width, height) < 1.3) return sampleTiles(image, bounds, indices, rgb, out)
   const dx = Math.sqrt(width ** 2 - 1) / 4
   const dy = Math.sqrt(height ** 2 - 1) / 4
   // Accumulate into one buffer. Round each sample as if the four views
@@ -36,7 +50,7 @@ export function smoothTiles(image, bounds, indices, rgb = false) {
   const view = (x, y, out) => sampleTiles(image, {
     x0: x0 + x, y0: y0 + y, x1: x1 + x, y1: y1 + y,
   }, indices, rgb, out)
-  const mean = view(-dx, -dy)
+  const mean = view(-dx, -dy, out)
   view(-dx, dy, mean)
   view(dx, -dy, mean)
   view(dx, dy, mean)
@@ -98,6 +112,14 @@ export function sampleTiles({ data, width, height, rgba }, { x0, y0, x1, y1 }, i
   return tiles
 }
 
+export function argmax(values, offset) {
+  let best = 0
+  for (let i = 1; i < LABELS.length; i++) {
+    if (values[offset + i] > values[offset + best]) best = i
+  }
+  return best
+}
+
 export function decodeBoard(probabilities) {
   if (probabilities.length !== 64 * LABELS.length) {
     throw new RangeError('Board decoding requires probabilities for 64 tiles')
@@ -106,10 +128,7 @@ export function decodeBoard(probabilities) {
   const ranks = Array.from({ length: 8 }, () => '')
   for (let tile = 0; tile < 64; tile++) {
     const start = tile * LABELS.length
-    let best = 0
-    for (let label = 1; label < LABELS.length; label++) {
-      if (probabilities[start + label] > probabilities[start + best]) best = label
-    }
+    const best = argmax(probabilities, start)
     ranks[7 - Math.floor(tile / 8)] += LABELS[best]
     confidences.push(probabilities[start + best])
   }

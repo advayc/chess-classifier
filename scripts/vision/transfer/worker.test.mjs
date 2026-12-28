@@ -40,19 +40,32 @@ test('boards below 192 physical pixels are re-encoded at quality 62 without enla
   assert.deepEqual(small.bytes, await sharp(bytes).jpeg({ quality: 62 }).toBuffer())
 })
 
-function result(orientation, raw, reliable) {
+function reply(orientation, raw, reliable) {
   const detection = {
     source: { width: 320, height: 320 }, placement: raw,
-    tiles: Array.from({ length: 64 }, (_, i) => ({ uncertain: !reliable && i === 1 })),
+    tiles: Array.from({ length: 64 }, (_, i) => !reliable && i === 1
+      ? { confidence: 0, uncertain: true } : { confidence: 1, uncertain: false }),
   }
   const placement = orientation === 'white' ? raw : [...raw].reverse().join('')
   const uncertain = reliable ? [] : [orientation === 'white' ? 1 : 62]
-  return score(row, image, { type: 'result', result: { detection, orientation, placement, reliable, uncertain } })
+  return { type: 'result', result: { detection, orientation, placement, reliable, uncertain } }
 }
 
+test('standalone replay checks confidence and flags against the reader cutoff before rounding', () => {
+  const read = reply('white', row.raw, true)
+  const tile = read.result.detection.tiles[0]
+  tile.confidence = 0.98
+  assert.equal(score(row, image, read, 0.98).reliable, true)
+  assert.throws(() => score(row, image, read), assert.AssertionError)
+  for (const confidence of [0.97999, 1.01, NaN]) {
+    tile.confidence = confidence
+    assert.throws(() => score(row, image, read, 0.98), assert.AssertionError)
+  }
+})
+
 test('worker errors, missed boards, uncertain squares and incorrect rotations stay distinct', () => {
-  const rotated = result('black', row.raw, true)
-  const incorrect = result('black', '7q/8/8/8/8/8/8/K7', false)
+  const rotated = score(row, image, reply('black', row.raw, true), 0.98)
+  const incorrect = score(row, image, reply('black', '7q/8/8/8/8/8/8/K7', false), 0.98)
   const miss = score(row, image, { type: 'error', message: 'Couldn’t find a complete board.' })
   assert.deepEqual(incorrect.errors, [7])
   assert.deepEqual(incorrect.uncertain, [62])

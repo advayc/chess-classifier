@@ -33,6 +33,8 @@ export default [
 
     '.capture, .crop img': { position: 'absolute', maxWidth: 'none', pointerEvents: 'none' },
 
+    '.capture': { inset: 0, ...fill },
+    '.crop img': { width: '800%', height: '800%' },
     '.board[data-position=true] .capture': { display: 'none' },
     '.board button': {
       ...centered,
@@ -50,7 +52,6 @@ export default [
     '.board [data-dark=true] span': { color: 'var(--dark-coordinate)' },
     '.rank': { left: '.55cqw', top: '.55cqw' },
     '.file': { right: '.55cqw', bottom: '.5cqw' },
-    '.board[data-position=true] button[data-dark=true]': { background: token('dark-square') },
     '.board button[aria-checked=true]::after, .board button:hover::after': {
       content: "''",
       ...overlay,

@@ -40,14 +40,7 @@ function interpolateAccuracyRating(accuracy: number): number {
   return RATING_ACCURACY_ANCHORS[RATING_ACCURACY_ANCHORS.length - 1][1]
 }
 
-/**
- * Estimate game performance Elo from engine accuracy.
- *
- * This uses a calibrated, monotonic accuracy-to-rating curve rather than a
- * linear percentage shortcut. The confidence rises with move count. When an
- * actual imported Elo is available, it anchors the estimate; a small sample
- * is prevented from producing an extreme jump.
- */
+/** Single-game heuristic. History estimates use results against rated opponents. */
 export function estimatedRating(
   accuracy: number,
   moveCount: number,

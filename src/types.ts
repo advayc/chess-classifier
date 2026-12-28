@@ -12,7 +12,6 @@ export interface Position {
   fullmove: string
 }
 
-/** One played move with the data the UI and the review need. */
 export interface RecordedMove {
   from: string
   to: string

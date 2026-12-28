@@ -28,7 +28,9 @@ function replies() {
 }
 
 test('paired browser metrics keep misses, warm-up IDs, orientation prompts and the per-image median distinct', () => {
-  const rows = pairedRows(plan, images, replies(), readers)
+  const pairs = replies()
+  pairs[1].baseline.result.detection.tiles[0].confidence = 0.7
+  const rows = pairedRows(plan, images, pairs, readers)
   const { baseline, candidate, paired } = pairedSummary(rows)
   assert.deepEqual(rows.map(row => row.baseline.sourceId), [8, 11, 12, 15])
   assert.equal(baseline.missed, 1)

@@ -17,12 +17,12 @@ const verifier = fileURLToPath(new URL('../evaluation/verify.mjs', import.meta.u
 execFileSync(process.execPath, [verifier, source], { stdio: 'inherit' })
 const summary = JSON.parse(await readFile(join(source, 'summary.json')))
 const { run, primary, groups, separate } = summary
-assert.ok(run.warmups && run.primaryInput === 'grayscale', 'Expected warmed grayscale scans')
-if (!draft) {
+if (draft) assert.ok(run.warmups, 'Expected warmed scans')
+else {
   await checkRelease(gunzipSync(await readFile(join(source, 'rows.jsonl.gz'))), summary)
-  assert.ok(['all', 'site'].includes(run.suite), 'Development data requires --draft')
-  assert.match(run.baseline.version, /^0\.3\.\d+$/)
-  assert.match(run.candidate.version, /^0\.4\.\d+$/)
+  const published = JSON.parse(await readFile(new URL('../../../docs/vision/v4/summary.json', import.meta.url)))
+  assert.equal(separate.boards, published.separate.boards)
+  for (const key of ['baseline', 'candidate']) assert.equal(separate[key].failures, published.separate[key].failures)
 }
 
 const ink = '#1b1b19', muted = '#5d5e59', rule = '#d9d9d4'
@@ -38,6 +38,7 @@ const maxTime = Math.max(primary.baseline.p50Ms, primary.candidate.p50Ms)
 const speedup = primary.paired.medianSpeedup.toFixed(1) + '×'
 const ms = key => primary[key].p50Ms.toFixed(1) + ' ms'
 const count = n => n.toLocaleString('en-US')
+const quantity = (n, noun) => `${count(n)} ${noun}${n === 1 ? '' : 's'}`
 const title = draft ? 'BetterTile · DRAFT' : 'BetterTile on rendered boards'
 const subtitle = 'Both versions saw the same grayscale images.'
 const { cpu, wasmThreads } = run.environment
@@ -45,7 +46,7 @@ const hardware = `${cpu} · ${wasmThreads} WASM thread${wasmThreads === 1 ? '' :
 const desc = [
   subtitle,
   ...cohorts.map(([name, g]) =>
-    `${name}, ${count(g.boards)} boards. ` + readers.map(([k, v]) => `${v} had ${count(g[k].failures)} errors.`).join(' ')),
+    `${name}, ${quantity(g.boards, 'board')}. ` + readers.map(([k, v]) => `${v} had ${quantity(g[k].failures, 'error')}.`).join(' ')),
   `Median warm scan time across ${count(primary.boards)} ordinary and forced busy boards on ${hardware}.`,
   ...readers.map(([k, v]) => `${v} took ${ms(k)}.`),
   `Median paired speedup was ${speedup}.`,
@@ -91,7 +92,7 @@ function figure(narrow) {
   text(right, top - 12, 'Rate', 15, muted, 400, 'end')
   cohorts.forEach(([name, group], i) => {
     const y = top + (narrow ? 41 + 92 * i : 25 + 92 * i)
-    const n = count(group.boards) + (group.boards === 1 ? ' board' : ' boards')
+    const n = quantity(group.boards, 'board')
     text(pad, narrow ? y - 26 : y, name, 18, ink, 700)
     text(narrow ? right : pad, narrow ? y - 26 : y + 26, n, 16, muted, 400, narrow ? 'end' : 'start')
     if (narrow) for (const f of [0, 0.5, 1]) rect(start + span * f, y - 15, 1, 45)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createTileClassifier, LABELS, readPhoto, rgbaToGray } from '@advayc/bettertile'
 import sharp from 'sharp'
 import { photoBoard } from '../landing/photo-board'
@@ -97,8 +97,11 @@ const curve = `<svg xmlns="http://www.w3.org/2000/svg" width="993" height="198">
   }).join('')}
 </svg>`
 await sharp(Buffer.from(curve), { density: 144 }).png().toFile(out + '/training.png')
+await rm(out + '/report.log', { force: true })
+await rm(out + '/report.pdf', { force: true })
 execFileSync('tectonic', [...process.argv.slice(2), '--keep-logs', 'report.tex'], { cwd: out, stdio: 'inherit' })
 const log = await readFile(out + '/report.log', 'utf8')
 assert.doesNotMatch(log, /Overfull|Missing character:|undefined references|undefined citations/i)
 assert.match(log, /Output written on report.xdv \(8 pages,/)
+assert((await stat(out + '/report.pdf')).size > 0, 'Tectonic produced an empty report')
 await copyFile(out + '/report.pdf', 'public/docs/bettertile-report.pdf')

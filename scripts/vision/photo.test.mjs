@@ -5,6 +5,7 @@ import sharp from 'sharp'
 import { createTileClassifier, readPhoto, rectifyPhoto, rgbaToGray } from '@advayc/bettertile'
 
 const fixture = new URL('../../docs/vision/photo/fixture.jpg', import.meta.url)
+const croppedCorners = () => [{ x: -1 / 7, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: -1 / 7, y: 1 }]
 
 async function image(angle) {
   const { data, info } = await sharp(await readFile(fixture)).rotate(angle).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
@@ -57,7 +58,6 @@ test('a tightly cropped grid can be checked even with its central intersection o
 })
 
 test('manual orientation preserves a composed board and masks off-image predictions', async () => {
-  const off = [{ x: -1 / 7, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: -1 / 7, y: 1 }]
   const classifier = {
     async predict(tiles) {
       const scores = new Float32Array(tiles.length / 3072 * 13)
@@ -65,7 +65,7 @@ test('manual orientation preserves a composed board and masks off-image predicti
       return scores
     },
   }
-  const scan = await readPhoto(await image(0), classifier, { photoCorners: off })
+  const scan = await readPhoto(await image(0), classifier, { photoCorners: croppedCorners() })
   assert.equal(scan.orientation, 'white')
   assert.equal(scan.orientedPlacement, '1PPPPPPP/1PPPPPPP/1PPPPPPP/1PPPPPPP/1ppppppp/1ppppppp/1ppppppp/1ppppppp')
   assert.deepEqual(scan.unknown, [0, 8, 16, 24, 32, 40, 48, 56])
@@ -74,7 +74,6 @@ test('manual orientation preserves a composed board and masks off-image predicti
 })
 
 test('photo review preserves a close second choice and omits guesses on hidden squares', async () => {
-  const corners = [{ x: -1 / 7, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: -1 / 7, y: 1 }]
   const classifier = {
     async predict(tiles) {
       const scores = new Float32Array(tiles.length / 3072 * 13)
@@ -85,8 +84,8 @@ test('photo review preserves a close second choice and omits guesses on hidden s
       return scores
     },
   }
-  const scan = await readPhoto(await image(0), classifier, { photoCorners: corners })
-  assert.equal(scan.alternatives[0], null)
+  const scan = await readPhoto(await image(0), classifier, { photoCorners: croppedCorners() })
+  for (let i = 0; i < 64; i += 8) assert.equal(scan.alternatives[i], null)
   assert.equal(scan.alternatives[1].piece, 'n')
   assert.ok(Math.abs(scan.alternatives[1].confidence - .45) < 1e-5)
 })
@@ -107,5 +106,15 @@ test('the projected square size controls the low-resolution path, including retr
     const photoCorners = [{ x: 0, y: 0 }, { x, y: 0 }, { x, y }, { x: 0, y }]
     await readPhoto(source, classifier, { photoCorners })
     assert.deepEqual(calls, [size === 160, size === 160])
+  }
+})
+
+test('photo batches must return one prediction per tile, including shifted retries', async () => {
+  const source = await image(0)
+  for (const badCall of [1, 2]) for (const delta of [-1, 1]) {
+    let calls = 0
+    const predict = tiles => new Float32Array(tiles.length / 3072 * 13 + (++calls === badCall ? delta : 0))
+    await assert.rejects(readPhoto(source, { predict }), /prediction/)
+    assert.equal(calls, badCall)
   }
 })

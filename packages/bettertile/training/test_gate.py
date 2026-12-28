@@ -11,7 +11,8 @@ from gate import build, scores
 def tiny(scale):
     graph = helper.make_graph([
         helper.make_node("Mul", ["tiles", "scale"], ["logits"]),
-        helper.make_node("Softmax", ["logits"], ["probs"], axis=1),
+        helper.make_node("Add", ["logits", "logits"], ["local"]),
+        helper.make_node("Softmax", ["local"], ["probs"], axis=1),
         helper.make_node("Softmax", ["logits"], ["boardProbs"], axis=1),
     ], "model", [scores("tiles")], [scores("probs"), scores("boardProbs")],
        initializer=[helper.make_tensor("scale", TensorProto.FLOAT, [], [scale])])
@@ -34,14 +35,14 @@ class GateTests(unittest.TestCase):
         # A weak row beyond 64 cannot change a clear board.
         for n in (1, 3, 64, 68):
             local, combined = engine.run(None, {"tiles": tiles[:n]})
-            for values in (local, combined):
-                np.testing.assert_allclose(values, softmax(tiles[:n]), atol=1e-6)
-        # A weak reference triggers both networks for every row, even a
-        # confident recheck. Independent predictions remain local.
-        tiles[63, 2] = 1
+            np.testing.assert_allclose(local, softmax(2 * tiles[:n]), atol=1e-6)
+            np.testing.assert_allclose(combined, softmax(tiles[:n]), atol=1e-6)
+        # Only the board head is uncertain on the last reference square.
+        # Its decision also applies to the confident recheck at index 65.
+        tiles[63, 2] = 4
         tiles[65, 6] = 7
         local, combined = engine.run(None, {"tiles": tiles})
-        np.testing.assert_allclose(local, softmax(tiles), atol=1e-6)
+        np.testing.assert_allclose(local, softmax(2 * tiles), atol=1e-6)
         np.testing.assert_allclose(combined, softmax(0.5 * tiles), atol=1e-6)
 
     def test_reject_invalid_gate_and_incompatible_models(self):

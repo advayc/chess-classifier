@@ -25,7 +25,7 @@ function playerSide(game: ListedGame, username: string): 'white' | 'black' | nul
   return null
 }
 
-function outcomeFor(result: string, side: 'white' | 'black'): Outcome | null {
+export function outcomeFor(result: string, side: 'white' | 'black'): Outcome | null {
   if (result === '1/2-1/2') return 'draw'
   if (result === '1-0') return side === 'white' ? 'win' : 'loss'
   if (result === '0-1') return side === 'black' ? 'win' : 'loss'
@@ -129,7 +129,7 @@ export function pgnPlayers(games: readonly ListedGame[]): string[] {
   for (const game of games) {
     if (game.ratedStandard === false || !outcomeFor(game.result, 'white')) continue
     for (const [name, rating] of [[game.white, game.blackElo], [game.black, game.whiteElo]] as const) {
-      if (!hasRating(rating)) continue
+      if (!name || !hasRating(rating)) continue
       const key = name.toLowerCase()
       const player = players.get(key) ?? { name, count: 0 }
       player.count++

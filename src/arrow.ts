@@ -2,6 +2,10 @@
 
 type Point = { x: number; y: number }
 
+export function squareCenter(square: number) {
+  return { x: (square % 8) * 100 + 50, y: Math.floor(square / 8) * 100 + 50 }
+}
+
 // Sizes in board units where one square is 100.
 const SHAFT = 11
 const HEAD_WIDTH = 30

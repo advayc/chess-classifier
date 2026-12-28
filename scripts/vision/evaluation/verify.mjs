@@ -1,17 +1,16 @@
 // Audit a published pair of result files without downloading the model or rendering screenshots.
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { checkImage, checkPlacement, checkRead, checkSource, rotate } from './archive.mjs'
+import { checkImage, checkPlacement, checkRead, checkSource, rotate, sha256 } from './archive.mjs'
 import { aggregate, median, scorePlacement } from './metrics.mjs'
 
 const [dir, images] = process.argv.slice(2)
 if (!dir) throw new Error('Pass the results directory and optionally the source image directory')
 const { run, rowsSha256, ...summary } = JSON.parse(await readFile(join(dir, 'summary.json')))
 const packed = await readFile(join(dir, 'rows.jsonl.gz'))
-assert.equal(createHash('sha256').update(packed).digest('hex'), rowsSha256, 'Wrong or incomplete row archive')
+assert.equal(sha256(packed), rowsSha256, 'Wrong or incomplete row archive')
 const rows = gunzipSync(packed).toString('utf8').trim().split('\n').map(line => JSON.parse(line))
 assert.equal(rows.length, run.cases)
 assert.equal(new Set(rows.map(r => r.id)).size, rows.length, 'Duplicate case IDs')
@@ -31,7 +30,7 @@ const plan = rows.map(({ id, group, index, seed, theme }) => {
   if (group === 'unseen' || group === 'style-regression') return { id, group, theme, index }
   return { id, group, index }
 })
-assert.equal(createHash('sha256').update(JSON.stringify(plan)).digest('hex'), run.planSha256)
+assert.equal(sha256(JSON.stringify(plan)), run.planSha256)
 const site = plan.filter(r => r.seed !== undefined)
 if (run.suite !== 'regression') {
   assert.equal(run.siteSeed, run.suite === 'dev' ? 9621 : 17839)

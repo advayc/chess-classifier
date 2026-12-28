@@ -2,7 +2,7 @@ import {
   createTileClassifier, orientPlacement, readPhoto, readRegion, rgbaToGray, UNCERTAIN_BELOW, type TileClassifier,
 } from '@advayc/bettertile'
 import * as ort from 'onnxruntime-web/wasm'
-import { MIN_CROP_SIZE } from './crop'
+import { MIN_CROP_SIZE, type CropRect } from './crop'
 import type { ScanRequest, ScanResult, VisionRequest, VisionResponse } from './screenshot'
 
 const sessions = new Map<string, Promise<TileClassifier>>()
@@ -27,9 +27,7 @@ function loadModel(photo = false): Promise<TileClassifier> {
   return session
 }
 
-interface Crop { x: number; y: number; w: number; h: number }
-
-function toGray(bitmap: ImageBitmap, crop?: Crop | null) {
+function toGray(bitmap: ImageBitmap, crop?: CropRect) {
   const x = crop ? Math.round(crop.x * bitmap.width) : 0
   const y = crop ? Math.round(crop.y * bitmap.height) : 0
   const width = crop ? Math.round(crop.w * bitmap.width) : bitmap.width
@@ -153,7 +151,7 @@ async function readScreenshot({ id, sourceId, file, crop, photo, photoCorners }:
     }
     if (current()) post({
       type: 'result', id, result: {
-        placement, orientation, orientationUncertain: photo || orientationUncertain,
+        placement, orientation, orientationUncertain,
         uncertain, unknown, reliable: scan.reliable, clipped: 'clipped' in scan && scan.clipped, detection,
       },
     })

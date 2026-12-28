@@ -12,6 +12,9 @@ const NOISE = 3 // brightness levels (0-255) below which two squares count as eq
 const COARSE_SIDE = 480 // longest image side used for the first search
 
 export function rgbaToGray(rgba, width, height) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || rgba.length < width * height * 4) {
+    throw new RangeError('Expected RGBA data for the entire image')
+  }
   const data = new Float32Array(width * height)
   for (let i = 0, p = 0; i < data.length; i++, p += 4) {
     const alpha = rgba[p + 3] / 255
@@ -186,7 +189,7 @@ function snapOnce(sums, width, height, board, minSide) {
       consider(bx, by, L)
     }
   }
-  return best ? { ...board, x: best.x, y: best.y, L: best.L, edge: best.score } : board
+  return best ? { x: best.x, y: best.y, L: best.L } : board
 }
 
 function overlap(a, b) {
@@ -263,7 +266,7 @@ function rankBoard(sums, width, height, board) {
   const dead = deadEdges(sums.cells)
   const frame = frameContrast(sums, board.x, board.y, board.L, width, height)
   const extends_ = continuation(sums, board.x, board.y, board.L, width, height)
-  return { ...board, agree, frame, extends: extends_, dead, score: agree + 2.4 * frame - 0.8 * extends_ - 0.5 * dead }
+  return { ...board, agree, score: agree + 2.4 * frame - 0.8 * extends_ - 0.5 * dead }
 }
 
 function sizeVariants(board, width, height, minSide) {
@@ -326,7 +329,7 @@ export function findBoards(image, { limit = 6, minSide = 64 } = {}) {
   const fine = factor === 1 ? coarse : integral(image)
   const out = []
   for (const candidate of kept) {
-    const scaled = { x: candidate.x * factor, y: candidate.y * factor, L: candidate.L * factor, score: candidate.score }
+    const scaled = { x: candidate.x * factor, y: candidate.y * factor, L: candidate.L * factor }
     const snapped = snapToGrid(fine, width, height, scaled, minSide)
     let best = rankBoard(fine, width, height, snapped)
     for (const variant of sizeVariants(snapped, width, height, minSide)) {
@@ -336,7 +339,7 @@ export function findBoards(image, { limit = 6, minSide = 64 } = {}) {
     if ((best.x !== snapped.x || best.y !== snapped.y || best.L !== snapped.L)) {
       best = rankBoard(fine, width, height, snapToGrid(fine, width, height, best, minSide))
     }
-    if (best.agree > 0.3) out.push(best)
+    if (best.L >= minSide && best.agree > 0.3) out.push(best)
   }
   out.sort((a, b) => b.score - a.score)
   const distinct = []
@@ -354,7 +357,7 @@ export function isPlausible(placement) {
   if (!bothKings(placement)) return false
   const white = [...placement].filter(char => /[KQRBNP]/.test(char))
   const black = [...placement].filter(char => /[kqrbnp]/.test(char))
-  return white.length <= 16 && black.length <= 16 && white.length + black.length <= 32 &&
+  return white.length <= 16 && black.length <= 16 &&
     count(placement, 'P') <= 8 && count(placement, 'p') <= 8
 }
 
@@ -597,10 +600,9 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
   if (clip && Math.max(-clip.x0, -clip.y0, clip.x1 - image.width, clip.y1 - image.height)
       >= Math.max(3, (clip.x1 - clip.x0) / 64)) return readClipped()
   const first = await readBoard(image, classifier, { limit, onCandidate })
-  const verified = read => read && (read.gridScore >= 1.2 || alignedGrid(image, read.corners))
   if (!cropped && first?.plausible && first.meanConfidence >= CLEAR_CROP && supportedPieces(first)) return first
-  if (verified(first)) return supportedPieces(first) ? first : null
-  let scan = null
+  if (first && (first.gridScore >= 1.2 || alignedGrid(image, first.corners))) return supportedPieces(first) ? first : null
+  let scan = null, scanAligned = false
   const key = ({ x0, y0, x1, y1 }) => [x0, y0, x1, y1].join(',')
   const tried = new Set()
   const consider = async (corners, viaCrop = false) => {
@@ -619,25 +621,27 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
           !(aligned && raw.minConfidence >= SUPPORTED_PIECE && supportedPieces(raw))) return
       candidate = await finishCandidate(image, classifier, raw)
     }
-    if (!viaCrop && !aligned && candidate.minConfidence < CLEAR_CROP) return
+    if (!aligned && !(viaCrop && cropped) && candidate.minConfidence < CLEAR_CROP) return
+    if (scan) {
+      if (!supportedPieces(candidate)) return
+      // An aligned inset can displace a false king in a weak manual crop.
+      const kings = bothKings(candidate.placement)
+      const clearer = candidate.meanConfidence > scan.meanConfidence + 1e-4
+      if (bothKings(scan.placement)) {
+        if (!clearer || !(kings || (cropped && aligned && !scan.reliable))) return
+      } else if (!kings && !clearer && supportedPieces(scan)) return
+    }
     if (viaCrop) candidate.viaCrop = true
-    if (!scan) { scan = candidate; return }
-    if (!supportedPieces(candidate)) return
-    // Padding can also create a false king. Trust an inset missing a king
-    // only if its grid aligns and the manual crop already needs review.
-    const kings = bothKings(candidate.placement)
-    const clearer = candidate.meanConfidence > scan.meanConfidence + 1e-4
-    if (bothKings(scan.placement)) {
-      if (clearer && (kings || (cropped && aligned && !scan.reliable))) scan = candidate
-    } else if (kings || clearer || !supportedPieces(scan)) scan = candidate
+    scan = candidate
+    scanAligned = aligned
   }
   const nearSquare = Math.abs(image.width - image.height) / Math.min(image.width, image.height) < 0.22
-  const needsFallback = () => !scan || (!verified(scan) &&
+  const needsFallback = () => !scan || (!scanAligned &&
     (!bothKings(scan.placement) || (cropped && !scan.reliable)))
   if (cropped || nearSquare) {
     await consider({ x0: 0, y0: 0, x1: image.width, y1: image.height }, true)
   }
-  if (clip && !verified(scan)) {
+  if (clip && !scanAligned) {
     const read = await readClipped()
     if (read) return read
   }
@@ -648,8 +652,7 @@ export async function readRegion(image, classifier, { cropped = false, limit, on
     }
   }
   if (!supportedPieces(scan) || missingBorder(image, scan.corners)) return null
-  if (verified(scan)) return scan
-  if (!cropped && (!bothKings(scan.placement) || scan.minConfidence < CLEAR_CROP)) return null
-  if (!bothKings(scan.placement) && scan.minConfidence < SUPPORTED_PIECE) return null
+  if (scanAligned) return scan
+  if (!bothKings(scan.placement) && (!cropped || scan.minConfidence < SUPPORTED_PIECE)) return null
   return markCropForReview(scan, false)
 }

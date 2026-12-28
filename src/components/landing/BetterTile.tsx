@@ -5,7 +5,7 @@ import { ScanComparison } from './ScanComparison'
 
 export function BetterTile() {
   // Keep chess.js and the theme catalog out of the browser bundle.
-  const { placement, size } = example
+  const { placement } = example
   const symbols = Array.from(placement, (symbol, index) =>
     symbol === '/' ? [] : Array<number>(Number(symbol) || 1).fill(index),
   ).flat()
@@ -16,14 +16,5 @@ export function BetterTile() {
     symbol: symbols[index],
   }))
 
-  return (
-    <ScanComparison
-      squares={squares}
-      placement={placement}
-      initial={indexOfSquare('c4')}
-      bounds={{
-        x: 0, y: 0, width: size, height: size, imageWidth: size, imageHeight: size,
-      }}
-    />
-  )
+  return <ScanComparison squares={squares} initial={indexOfSquare('c4')} />
 }

@@ -305,9 +305,14 @@ export async function readPhoto(image, classifier, { photoCorners } = {}) {
     return Math.hypot(x - cx, y - cy)
   }
   const lowResolution = Math.min(spacing(1, 0), spacing(0, 1)) < TILE_SIZE * 0.75
-  const predictions = await classifier.predict(views, { rgb: true, lowResolution })
-  const mean = new Float32Array(64 * LABELS.length)
-  for (let i = 0; i < predictions.length; i++) mean[i % mean.length] += predictions[i] / 4
+  async function average(batch, count, tiles) {
+    const scores = await classifier.predict(batch, { rgb: true, lowResolution })
+    const mean = new Float32Array(tiles * LABELS.length)
+    if (scores.length !== count * mean.length) throw new RangeError('Expected one prediction per tile')
+    for (let i = 0; i < scores.length; i++) mean[i % mean.length] += scores[i] / count
+    return mean
+  }
+  const mean = await average(views, 4, 64)
   const unknown = rectified.unknown ?? []
   for (const tile of unknown) mean.fill(0, tile * LABELS.length, (tile + 1) * LABELS.length)
   const uncertain = decodeBoard(mean).confidences.flatMap((p, i) => p < 0.9 && !unknown.includes(i) ? [i] : [])
@@ -325,11 +330,8 @@ export async function readPhoto(image, classifier, { photoCorners } = {}) {
         cursor += length
       }
     }
-    const scores = await classifier.predict(batch, { rgb: true, lowResolution })
-    const stride = LABELS.length * indices.length
-    const shifted = new Float32Array(stride)
-    for (let i = 0; i < scores.length; i++) shifted[i % stride] += scores[i] / count
-    for (let i = 0; i < stride; i++) {
+    const shifted = await average(batch, count, indices.length)
+    for (let i = 0; i < shifted.length; i++) {
       const tile = indices[Math.floor(i / LABELS.length)]
       const index = tile * LABELS.length + i % LABELS.length
       mean[index] = (mean[index] + 2 * shifted[i]) / 3

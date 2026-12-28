@@ -16,8 +16,6 @@ export function evaluateOnce(
       legalMoves,
       multipv: playedOnly ? 1 : 3,
       searchMoves: playedOnly ? [playedOnly] : undefined,
-      depth: 14,
-      movetime: 350,
       complete: ({ lines, stopped }) => {
         if (stopped) reject(new Error('cancelled'))
         else resolve(lines)

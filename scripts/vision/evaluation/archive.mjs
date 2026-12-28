@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 
+export const sha256 = data => createHash('sha256').update(data).digest('hex')
+
 export function sourceName({ id, jpeg }) {
   const suffix = id.endsWith('.png') || id.endsWith('.bin') ? '' : jpeg ? '.jpg' : '.png'
   return basename(id) + suffix
@@ -23,7 +25,7 @@ export function checkSource(row, run) {
 
 export async function checkImage(directory, row) {
   const bytes = await readFile(join(directory, sourceName(row)))
-  assert.equal(createHash('sha256').update(bytes).digest('hex'), row.sha256, 'Changed image for ' + row.id)
+  assert.equal(sha256(bytes), row.sha256, 'Changed image for ' + row.id)
 }
 
 export const rotate = (placement, side) => side === 'black' ? [...placement].reverse().join('') : placement
@@ -74,13 +76,17 @@ export function checkRead({ id, seed }, scan, cutoff, confidences) {
     last = i
   }
   assert.equal(scan.reliable, scan.plausible && scan.uncertain.length === 0, id)
+  // A rounded score at the cutoff can come from either side of the full-precision threshold.
+  const threshold = cutoff === undefined ? undefined : Number(cutoff.toFixed(4))
+  if (threshold !== undefined && scan.minConfidence !== threshold) {
+    assert.equal(scan.uncertain.length > 0, scan.minConfidence < threshold, id)
+  }
   if (confidences) {
     assert.equal(scan.confidences.length, 64, id)
     assert.equal(Math.min(...scan.confidences), scan.minConfidence, id)
     for (const [i, p] of scan.confidences.entries()) {
       assert.ok(Number.isFinite(p) && p >= 0 && p <= 1, id)
-      // Archived scores are rounded to four decimal places. Warnings use the full score.
-      if (p !== cutoff) assert.equal(scan.uncertain.includes(i), p < cutoff, id)
+      if (p !== threshold) assert.equal(scan.uncertain.includes(i), p < threshold, id)
     }
   }
 }

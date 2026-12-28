@@ -35,6 +35,14 @@ test('the projected grid resolves a fractional square and a strong frame without
   }
 })
 
+test('coarse search never rounds down the requested minimum side', () => {
+  const image = checker({ width: 482, height: 482, x: 0, y: 0, side: 482 })
+  for (const limit of [1, 6]) {
+    assert.equal(findBoards(image, { limit, minSide: 482 })[0].x1, 482)
+    assert.deepEqual(findBoards(image, { limit, minSide: 483 }), [])
+  }
+})
+
 test('the fallback scores the same fractional grid in either color order', () => {
   for (const inverted of [false, true]) {
     const image = checker({ width: 213, height: 182, x: 37, y: 21, side: 131, inverted })
@@ -87,6 +95,8 @@ test('sparse resampling matches the full tensor even for clamped, repeated and o
   const full = extractTiles(image, bounds)
   const indices = [60, 0, 7, 8, 55, 12, 31, 0, 63]
   const sparse = sampleTiles(image, bounds, indices)
+  assert.equal(full.length, 64 * 1024)
+  assert.equal(sparse.length, indices.length * 1024)
   for (const [i, tile] of indices.entries()) {
     assert.deepEqual(sparse.subarray(i * 1024, (i + 1) * 1024), full.subarray(tile * 1024, (tile + 1) * 1024))
   }
@@ -97,12 +107,17 @@ test('a repeated one-pixel stripe cannot alias into a solid color on a large boa
   const data = Float32Array.from({ length: side * side }, (_, i) => i % 3 === 1 ? 255 : 0)
   const image = { data, width: side, height: side }
   const bounds = { x0: 0, y0: 0, x1: side, y1: side }
-  assert.ok(extractTiles(image, bounds).every(v => v === 1))
+  const raw = extractTiles(image, bounds)
+  assert.equal(raw.length, 64 * 1024)
+  assert.ok(raw.every(v => v === 1))
   const whole = smoothTiles(image, bounds)
+  assert.equal(whole.length, 64 * 1024)
   assert.ok(whole.every(v => Math.abs(v - 1 / 3) < 0.05))
   assert.deepEqual(smoothTiles(image, bounds, [24]), whole.subarray(24 * 1024, 25 * 1024))
   const smaller = { x0: -1, y0: 2, x1: 255, y1: 258 }
-  assert.deepEqual(smoothTiles(image, smaller), extractTiles(image, smaller))
+  const small = smoothTiles(image, smaller)
+  assert.equal(small.length, 64 * 1024)
+  assert.deepEqual(small, extractTiles(image, smaller))
 })
 
 test('RGB tiles match composited per-channel sampling, including transparent and fractional edges', () => {
@@ -111,11 +126,13 @@ test('RGB tiles match composited per-channel sampling, including transparent and
   const image = rgbaToGray(rgba, width, height)
   const bounds = { x0: 0.45, y0: -0.83, x1: width, y1: height + 1 }
   const rgb = sampleTiles(image, bounds, undefined, true)
+  assert.equal(rgb.length, 64 * 3072)
   for (let channel = 0; channel < 3; channel++) {
     const data = Float32Array.from(image.data, (_, i) =>
       255 + (rgba[4 * i + channel] - 255) * rgba[4 * i + 3] / 255,
     )
     const expected = extractTiles({ width, height, data }, bounds)
+    assert.equal(expected.length, 64 * 1024)
     assert.ok(expected.every((value, i) => Math.abs(value - rgb[3 * i + channel]) < 1e-6))
   }
   const sparse = sampleTiles(image, bounds, [53], true)
@@ -479,10 +496,36 @@ test('a small grid in a larger image needs enough contrast to outrank page furni
   const grid = projectedGrid(image)
   assert.ok(grid)
   assert.deepEqual([grid.x0, grid.y0, grid.x1, grid.y1], [142, 146, 387, 391])
+  assert.equal(projectedGrid(image, 280), null)
   // A faint pattern the size of a thumbnail should go to the wider search.
   for (let i = 0; i < image.data.length; i++) image.data[i] *= 0.22
   assert.equal(projectedGrid(image), null)
-  assert.equal(projectedGrid(image, 280), null)
+})
+
+test('two kings in a weak automatic crop do not block an aligned inset', async () => {
+  const image = checker({ width: 320, height: 320, x: 32, y: 32, side: 256 })
+  const attempts = []
+  const scan = await readRegion(image, {
+    async predict(input, { board }) {
+      const labels = Array(input.length / 1024).fill(board ? '1' : 'P')
+      if (board) {
+        labels[4] = 'K'
+        labels[60] = 'k'
+        labels[12] = 'P'
+      }
+      const scores = predictions(labels)
+      if (attempts.at(-1).x0 === 32) return scores.map(p => p * .995 + (1 - p) * .005 / 12)
+      for (const [i, label] of labels.entries()) {
+        if (label !== 'P') continue
+        scores[i * LABELS.length + LABELS.indexOf('P')] = .93
+        scores[i * LABELS.length] = .07
+      }
+      return scores
+    },
+  }, { limit: 0, onCandidate: bounds => attempts.push(bounds) })
+  assert.equal(attempts[0].x0, 0)
+  assert.equal(scan?.corners.x0, 32)
+  assert.equal(scan.placement, '4k3/8/8/8/8/8/4P3/4K3')
 })
 
 test('a supported inset can displace a false second king in a padded manual crop', async () => {

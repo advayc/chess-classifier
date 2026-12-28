@@ -31,6 +31,12 @@ const HEAD = { x: -10, y: -10, w: 20, d: 20, r: 2.5 }
 
 const STACK_X = 58
 const STACK_Y = -18
+const STACK_POST_OFFSETS: k.Point[] = [
+  [-16, -16],
+  [16, -16],
+  [-16, 16],
+  [16, 16],
+]
 const FILTERS = [
   { z: 18, r: 18, kernel: 5 },
   { z: 36, r: 15, kernel: 3 },
@@ -89,24 +95,14 @@ function plate() {
   const label = { x: 52, y: PLATE.y + PLATE.d - 16, w: 78, d: 11, r: 1.5 }
   out.push(solid(k.slabOf(label, 0, 0.8, P, 4), { tone: 'lo', crease: 'none' }))
   out.push(line(k.planOutline(k.insetPlan(label, 1.5), 0.8, P), { tone: 'faint' }))
-  out.push(
-    line(k.lineOnTop([label.x + 4, label.y + 3.5], [label.x + 48, label.y + 3.5], 0.8, P), {
-      tone: 'lo',
-      free: true,
-    }),
-  )
-  out.push(
-    line(k.lineOnTop([label.x + 4, label.y + 6], [label.x + 36, label.y + 6], 0.8, P), {
-      tone: 'lo',
-      free: true,
-    }),
-  )
-  out.push(
-    line(k.lineOnTop([label.x + 4, label.y + 8.5], [label.x + 28, label.y + 8.5], 0.8, P), {
-      tone: 'lo',
-      free: true,
-    }),
-  )
+  for (const [offset, end] of [
+    [3.5, 48],
+    [6, 36],
+    [8.5, 28],
+  ]) {
+    const y = label.y + offset
+    out.push(line(k.lineOnTop([label.x + 4, y], [label.x + end, y], 0.8, P)))
+  }
   out.push(
     dots([at([label.x + 4, label.y + 5.5, 0.8]), at([label.x + label.w - 4, label.y + 5.5, 0.8])], { size: 0.4 }),
   )
@@ -203,12 +199,7 @@ function rails() {
 function gantryStatic() {
   // Posts that hold the filter tower beside the stage
   const out = []
-  for (const [dx, dy] of [
-    [-16, -16],
-    [16, -16],
-    [-16, 16],
-    [16, 16],
-  ]) {
+  for (const [dx, dy] of STACK_POST_OFFSETS) {
     out.push(solid(k.cylinder(STACK_X + dx, STACK_Y + dy, 2.4, 0, 16, P, 20), { tone: 'mid', crease: 'none' }))
   }
   return out.join('')
@@ -216,12 +207,7 @@ function gantryStatic() {
 
 function filterStack() {
   const out = []
-  for (const [dx, dy] of [
-    [-16, -16],
-    [16, -16],
-    [-16, 16],
-    [16, 16],
-  ]) {
+  for (const [dx, dy] of STACK_POST_OFFSETS) {
     out.push(solid(k.cylinder(STACK_X + dx, STACK_Y + dy, 2.2, 16, 58, P, 20), { tone: 'mid', crease: 'none' }))
     out.push(solid(k.cylinder(STACK_X + dx, STACK_Y + dy, 3, 74, 2, P, 20), { tone: 'mid' }))
   }

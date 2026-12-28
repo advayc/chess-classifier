@@ -4,7 +4,6 @@ import {
   divider,
   inlineRow,
   narrowPhone,
-  palette,
   phone,
   row,
   singleColumn,
@@ -17,7 +16,6 @@ export default [
     '.app-shell': {
       '--gutter': 'clamp(1.125rem, 5vw, 5rem)',
       '--input-border': 'light-dark(#b8c0cf, #535d70)',
-      '--dot': palette.accent,
       '--mono': "ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
       '--white-outcome': '#3258ce',
       '--draw-outcome': 'light-dark(#646e83, #505c76)',
@@ -69,7 +67,7 @@ export default [
       fontWeight: 540,
       lineHeight: '1.06',
     },
-    '.workspace-intro h2 span': { color: 'var(--dot)' },
+    '.workspace-intro h2 span': { color: token('accent') },
     '.workspace-intro p': {
       maxWidth: '26rem',
       marginTop: '.9rem',
@@ -79,7 +77,6 @@ export default [
     },
     '.board-panel, .analysis-rail, .panel': { minWidth: 0 },
     '.panel + .panel': { marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: divider },
-    '.panel[hidden] + .panel:not([hidden])': { marginTop: '1.25rem' },
     '.workspace :where(button, a, summary)': {
       transition: 'background-color .13s ease, color .13s ease, border-color .13s ease',
     },

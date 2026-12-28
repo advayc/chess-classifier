@@ -8,7 +8,7 @@ import sharp from 'sharp'
 import { orientPlacement, rgbaToGray, UNCERTAIN_BELOW } from '../../../packages/bettertile/detect.js'
 import { checkPlacement, checkRead, checkSource, sourceName } from './archive.mjs'
 import { aggregate, scoreRead } from './metrics.mjs'
-import { journal } from './run.mjs'
+import { journal, loadEngine } from './run.mjs'
 import { prepare, sha256, siteCases } from './scenes.mjs'
 
 const engine = { orientPlacement, UNCERTAIN_BELOW }
@@ -23,7 +23,11 @@ test('development seeds preserve the renderer offsets and avoid overlap across c
   assert.equal(new Set(scenes.map(s => s.id)).size, 6)
 })
 
-test('the registered site split excludes training and all development seeds', () => {
+test('an empty baseline path cannot select the candidate reader', async () => {
+  await assert.rejects(loadEngine(''), /baseline package directory/)
+})
+
+test('the registered site split excludes training and all development seeds', async () => {
   const cases = siteCases()
   const development = new Set(siteCases(4096).map(s => s.seed))
   for (const offset of [0, 1, 2]) {
@@ -35,6 +39,16 @@ test('the registered site split excludes training and all development seeds', ()
   assert.equal(cases.filter(s => s.group === 'separate').length, 1536)
   assert.equal(cases[0].seed, 17839 * 100003)
   assert.ok(cases.every(s => !development.has(s.seed)))
+
+  const manifest = JSON.parse(await readFile(new URL('../../../docs/vision/v4/training-tensors.json', import.meta.url)))
+  const registered = new Set(cases.map(s => s.seed))
+  for (const [name, { seed, tiles }] of Object.entries(manifest)) {
+    if (name === 'sprites' || name === 'raised') continue
+    for (let i = 0; i < tiles / 64; i++) {
+      const board = (seed + i * 6007) >>> 0
+      assert.ok(!registered.has(board) && !development.has(board), `Overlapping ${name} seed ${board}`)
+    }
+  }
 })
 
 test('preparing a site page keeps raw source bounds and scales the known crop on each axis', async () => {
@@ -176,6 +190,18 @@ test('resume rejects changed inputs and ignores only an interrupted trailing row
   const packed = await readFile(join(dir, 'rows.jsonl.gz'))
   assert.equal(sha256(packed), summary.rowsSha256)
   assert.deepEqual(gunzipSync(packed).toString().trim().split('\n').map(s => JSON.parse(s)), rows)
+})
+
+test('compact archives allow ambiguous warnings only at the rounded cutoff', () => {
+  const compact = scoreRead(sample, read, engine, false)
+  for (const cutoff of [0.7, 0.98]) {
+    const check = (minConfidence, uncertain) =>
+      checkRead(sample, { ...compact, minConfidence, uncertain, reliable: !uncertain.length }, cutoff, false)
+    check(cutoff, [])
+    check(cutoff, [0])
+    assert.throws(() => check(0, []))
+    assert.throws(() => check(1, [0]))
+  }
 })
 
 test('archived misses have no orientation, and warnings must refer to actual squares', () => {

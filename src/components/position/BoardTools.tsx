@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { pieceSource } from '../../board-preferences'
 import { pieceName } from '../../position'
 import type { Move } from '../../types'
@@ -56,7 +56,7 @@ export function Promotion({ moves, choose }: { moves: Move[]; choose: (move?: Mo
   )
 }
 
-export const MoveHistory = memo(function MoveHistory({ game, navigate, hidden }: {
+export function MoveHistory({ game, navigate, hidden }: {
   game?: History; navigate: (ply: number) => void; hidden: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -64,7 +64,7 @@ export const MoveHistory = memo(function MoveHistory({ game, navigate, hidden }:
   useEffect(() => {
     const list = ref.current
     const selected = list?.querySelector<HTMLButtonElement>('[aria-current=step]')
-    if (!list || !selected || hidden) return
+    if (!list || !selected) return
     if (selected.offsetTop < list.scrollTop) list.scrollTop = selected.offsetTop
     else if (selected.offsetTop + selected.offsetHeight > list.scrollTop + list.clientHeight) {
       list.scrollTop = selected.offsetTop + selected.offsetHeight - list.clientHeight
@@ -101,14 +101,14 @@ export const MoveHistory = memo(function MoveHistory({ game, navigate, hidden }:
       </div>
     </section>
   )
-})
+}
 
 export function KeyboardHelp() {
   return (
     <details className="keyboard-help">
       <summary>Keyboard shortcuts</summary>
       <p><kbd>Alt B</kbd> Focus board · <kbd>Alt F</kbd> Flip · <kbd>Alt E</kbd> Edit · <kbd>Alt A</kbd> Analyze</p>
-      <p>Use ← and → to step through moves. Hold Alt to follow an engine line.</p>
+      <p>Use the arrow keys to move between squares. Outside the board, ← and → step through moves. Hold Alt to follow an engine line.</p>
       <p>While editing, use the arrows to select a square. Choose a piece with K, Q, R, B, N, P or 1–6. Hold Shift for Black. Press E to erase.</p>
     </details>
   )

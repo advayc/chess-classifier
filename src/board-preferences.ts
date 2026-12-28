@@ -11,7 +11,6 @@ export const BOARDS: BoardTheme[] = [
 ]
 export const PIECE_SETS: PieceSet[] = themes.pieces
 
-/** Popular Chess.com picks shown first; the rest sit behind "Show more". */
 export const COMMON_BOARDS = new Set([
   'bettertile', '9rdwe', 'brown', '4fs27', 'dark_wood', 'walnut', 'marble', 'glass', 'icy_sea', 'tournament', 'purple', 'light',
 ])
@@ -34,7 +33,7 @@ export const PRESETS: BoardPreset[] = [
   { name: 'Icy Sea', board: 'icy_sea', pieces: 'icy_sea' },
 ]
 
-/** Common entries first, the rest only when expanded; the current pick always stays visible. */
+// Keep the current pick visible even when the catalog is collapsed.
 export function pickerItems<T extends { id: string }>(items: T[], common: Set<string>, selected: string, expanded: boolean): T[] {
   return expanded ? items : items.filter(item => common.has(item.id) || item.id === selected)
 }

@@ -4,7 +4,7 @@ This supplemental check uses the same 6,144 synthetic files as the [grayscale co
 
 ## Replay the 0.4 worker
 
-Use Node 22.12 or newer with project dependencies installed. From the repository root, set `CHROME_BIN` to the Chrome executable. Use the original screenshots from the frozen `--suite all` run and an empty output directory.
+For a fresh replay, run `npm ci` with Node 22.12 or newer at [6188da48](https://github.com/advayc/chess-classifier/tree/6188da48f28172e0266df084f00432423b785c3f) and set `CHROME_BIN` to the Chrome executable. This revision builds the archived 0.4 worker. Supply the frozen `--suite all` run separately in `$RUN/final`, including its original screenshots. The [published summary and rows](../../../docs/vision/v4/) were added later and do not include the screenshots. Choose an empty output directory.
 
 ```sh
 RUN=out/benchmark
@@ -20,7 +20,7 @@ After interruption, repeat the command with `--resume`. Keep the same browser, c
 
 ## Verify the published results
 
-With dependencies installed, this runs offline without Chrome, inference or screenshot files.
+With dependencies installed, the current checkout can verify the archive offline without Chrome, inference or screenshot files.
 
 ```sh
 node scripts/vision/transfer/pages.mjs --candidate-only --verify --input docs/vision/v4 --out docs/vision/v4/app

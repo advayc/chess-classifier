@@ -1,7 +1,7 @@
 // A well-aligned screenshot has seven long, evenly spaced edges along each axis.
 // Project clipped gradients onto x and y. Clipping limits the influence of text,
 // piece outlines and the edge of a panel next to a low-contrast board.
-function profiles({ data, width, height }, cap = 32) {
+function profiles({ data, width, height }, cap) {
   const step = Math.max(1, Math.floor(Math.min(width, height) / 96))
   const xs = new Float32Array(width), ys = new Float32Array(height)
   for (let y = 0; y < height; y += step) {
@@ -24,7 +24,7 @@ function profiles({ data, width, height }, cap = 32) {
 // Fit the first and last inner lines to pairs of peaks, then score all seven.
 // Round each grid edge independently, as the board can span a fractional
 // number of pixels per square. Retain the best offset for every candidate size.
-function fit(profile, min, max, step, cropped = false) {
+function fit(profile, min, max, step, cropped) {
   const peaks = []
   for (let i = 1; i < profile.length - 1; i++) {
     if (profile[i] > profile[i - 1] && profile[i] >= profile[i + 1]) peaks.push(i)

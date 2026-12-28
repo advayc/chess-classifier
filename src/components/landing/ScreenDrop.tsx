@@ -1,8 +1,9 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
-import { clipboardImage, screenshotError } from '../../screenshot'
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
+import { screenshotError } from '../../screenshot'
+import { useFileDrop } from '../useFileDrop'
 import { usePendingScreenshot } from '../ScreenshotHandoff'
 import styles from './Landing.module.css'
 
@@ -11,53 +12,22 @@ export function ScreenDrop({ children }: { children: ReactNode }) {
   const pending = usePendingScreenshot()
   const router = useRouter()
   const [opening, startTransition] = useTransition()
-  const [dragging, setDragging] = useState(false)
+  const dragging = useFileDrop(open)
   const [error, setError] = useState<string>()
 
-  const open = useCallback((file?: File) => {
+  function open(file?: File) {
     if (!file) return
     const message = screenshotError(file)
     setError(message)
     if (message) return
     pending.current = file
     startTransition(() => router.push('/position'))
-  }, [pending, router])
+  }
 
   useEffect(() => {
     // Returning to the home page cancels any transfer interrupted by Back.
     pending.current = null
-    const paste = (event: ClipboardEvent) => {
-      const file = clipboardImage(event.clipboardData)
-      if (file) {
-        event.preventDefault()
-        open(file)
-      }
-    }
-    const over = (event: DragEvent) => {
-      if (!event.dataTransfer?.types.includes('Files')) return
-      event.preventDefault()
-      setDragging(true)
-    }
-    const leave = (event: DragEvent) => {
-      if (!event.relatedTarget) setDragging(false)
-    }
-    const drop = (event: DragEvent) => {
-      setDragging(false)
-      if (!event.dataTransfer?.files.length) return
-      event.preventDefault()
-      open(event.dataTransfer.files[0])
-    }
-    window.addEventListener('paste', paste)
-    window.addEventListener('dragover', over)
-    window.addEventListener('dragleave', leave)
-    window.addEventListener('drop', drop)
-    return () => {
-      window.removeEventListener('paste', paste)
-      window.removeEventListener('dragover', over)
-      window.removeEventListener('dragleave', leave)
-      window.removeEventListener('drop', drop)
-    }
-  }, [open, pending])
+  }, [pending])
 
   return (
     <div className={styles.drop} data-dragging={dragging}>

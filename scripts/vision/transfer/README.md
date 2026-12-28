@@ -4,7 +4,7 @@ This optional check measures how the screenshot reader handles a different rende
 
 ## Run
 
-For the published 0.4 comparison and paired browser timing, start with the [archived revision](https://github.com/advayc/chess-classifier/tree/ecdd996101e4a5cf2ff2e3966fd47636b4400fa0) in a clean checkout. Use Node 22 or later, installed project dependencies and local Chrome or Chromium. Start in the repository root with commit `9378774` available. The [standard evaluation](../evaluation/README.md) uses the same verified 0.3.0 baseline. No additional themes, game archives or fixture downloads are needed.
+For fresh 0.4 captures and browser timing, use Node 22.12 or newer and run `npm ci` in a clean checkout of [6188da48](https://github.com/advayc/chess-classifier/tree/6188da48f28172e0266df084f00432423b785c3f). Its build and replay checks use the same unminified worker as the published run. Start in the repository root with local Chrome or Chromium and commit `9378774` available. The [standard evaluation](../evaluation/README.md) uses the same verified 0.3.0 baseline. No additional themes, game archives or fixture downloads are needed.
 
 ```sh
 mkdir -p out/base
@@ -70,13 +70,13 @@ Run `node scripts/vision/transfer/verify.mjs out/browser-full` with the director
 
 The original stylesheet let tall piece images extend beyond their squares. This follow-up renders the [same 156 positions](../../../docs/vision/v4/browser/plan.json) with the corrected CSS and checks that each piece fits its square. The 0.4 worker, model and WASM files stay fixed. The [original full-size](../../../docs/vision/v4/browser/worker.json) and [compressed](../../../docs/vision/v4/browser/worker-compressed.json) reports remain the benchmark. The [layout recheck](../../../docs/vision/v4/browser/layout.json) measures accuracy only.
 
-From a fresh checkout, run `npm ci` at the repository root. This command verifies the published scores and changes without Chrome or screenshot files.
+With dependencies installed, the current checkout can verify the published scores and changes without Chrome or screenshot files.
 
 ```sh
 node scripts/vision/transfer/layout.mjs --verify --input docs/vision/v4/browser --out docs/vision/v4/browser
 ```
 
-To recreate both layouts locally, use the same Chrome executable for every step. Set `CHROME_BIN` to its path if needed. Keep commit `9378774` available and choose fresh output directories. The `--original-layout` flag applies only to the reference captures. `layout.mjs` always renders the current stylesheet.
+To recreate both layouts locally, use the 0.4 checkout from [Run](#run) and the same Chrome executable for every step. Set `CHROME_BIN` to its path if needed. Keep commit `9378774` available and choose fresh output directories. The `--original-layout` flag applies only to the reference captures. `layout.mjs` always renders the current stylesheet.
 
 ```sh
 npm run prepare-assets

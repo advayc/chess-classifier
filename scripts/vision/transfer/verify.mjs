@@ -3,56 +3,29 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { checkPlacement, checkRead, rotate, sha256 } from '../evaluation/archive.mjs'
 import { scorePlacement } from '../evaluation/metrics.mjs'
-import { sha256 } from '../evaluation/scenes.mjs'
 import { pairedSummary } from './pair-worker.mjs'
 import { makePlan } from './plan.mjs'
 import { report } from './run.mjs'
-import { summarize, workerImage } from './worker.mjs'
+import { checkCapture, checkWorkerRead, summarize, workerImage } from './worker.mjs'
 
 const digest = /^[a-f0-9]{64}$/
-const rotate = (raw, side) => side === 'black' ? [...raw].reverse().join('') : raw
 function check(actual, fields, id) {
   for (const [key, expected] of Object.entries(fields)) assert.deepEqual(actual[key], expected, id + ' ' + key)
 }
 
-function placement(row, read) {
-  if (read.placement !== null) {
-    const ranks = read.placement.split('/')
-    assert.equal(ranks.length, 8, row.id)
-    for (const rank of ranks) {
-      assert.match(rank, /^[KQRBNPkqrbnp1-8]+$/, row.id)
-      assert.equal(rank.replace(/[1-8]/g, n => '.'.repeat(Number(n))).length, 8, row.id)
-    }
-  }
-  check(read, { ...scorePlacement(read.placement, row.raw), exact: read.placement === row.raw }, row.id)
-}
-
-function scan(row, read, node = false) {
-  placement(row, read)
-  const missed = read.placement === null
+function checkNodeRead(row, read) {
+  const { id, raw } = row
+  checkRead({ id, seed: id }, read)
+  assert.equal(typeof read.orientationUncertain, 'boolean', id)
+  if (read.missed) assert.equal(read.orientationUncertain, false, id)
   const orientationCorrect = read.orientation === row.orientation
-  const orientedPlacement = rotate(read.placement, read.orientation)
-  check(read, {
-    missed, orientationCorrect, orientedPlacement, orientedExact: orientationCorrect && orientedPlacement === row.placement,
-  }, row.id)
-  assert.equal(typeof read.orientationUncertain, 'boolean', row.id)
-  assert.equal(typeof read.reliable, 'boolean', row.id)
-  if (missed) {
-    check(read, { orientation: null, orientationUncertain: false, uncertain: null, reliable: false }, row.id)
-    if (!node) assert.match(read.error, /find a complete board/, row.id)
-  } else {
-    assert.ok(['white', 'black'].includes(read.orientation), row.id)
-    assert.ok(Array.isArray(read.uncertain) && read.uncertain.every(i => Number.isInteger(i) && i >= 0 && i < 64), row.id)
-    assert.equal(new Set(read.uncertain).size, read.uncertain.length, row.id)
-    assert.ok(!read.reliable || !read.uncertain.length, row.id)
-    if (!node) assert.equal(read.error, null, row.id)
-  }
-  if (node) {
-    assert.equal(typeof read.plausible, 'boolean', row.id)
-    assert.equal(read.reliable, !missed && read.plausible && !read.uncertain.length, row.id)
-    assert.ok(read.direct.placement, row.id)
-    placement(row, read.direct)
+  check(read, { orientationCorrect, orientedExact: orientationCorrect && read.orientedPlacement === row.placement }, id)
+  assert.ok(read.direct.placement, id)
+  checkPlacement(read.direct.placement, id)
+  for (const result of [read, read.direct]) {
+    check(result, { ...scorePlacement(result.placement, raw), exact: result.placement === raw }, id)
   }
 }
 
@@ -106,20 +79,18 @@ export async function verifyReports({ plan, source, full, small, pair }, images)
   const readers = rows[0].rgb ? ['baseline', 'candidate', 'rgb'] : ['baseline', 'candidate']
   for (const [i, row] of plan.rows.entries()) {
     const capture = rows[i], app = full.rows[i], jpeg = small.rows[i], both = pair.rows[i]
-    const { id, dpr, format, geometry: g, orientation, phase, layout } = row
-    const file = basename(id) + (format === 'png' ? '.png' : '.jpg')
+    const { id, dpr, geometry: g, orientation, phase, layout } = row
+    const file = checkCapture(row, capture)
     const { width, height, sha256: hash } = capture
     assert.match(hash, digest, id)
-    assert.ok(Number.isInteger(width) && Number.isInteger(height), id)
-    assert.ok(Math.abs(width - g.width * dpr) <= 1 && Math.abs(height - g.height * dpr) <= 1, id)
     assert.equal(rotate(row.placement, orientation), row.raw, id)
     check(capture, {
-      id, file, dpr, format, orientation, phase, layout, annotation: row.annotated ? 'annotated' : 'ordinary',
+      dpr, orientation, phase, layout, annotation: row.annotated ? 'annotated' : 'ordinary',
       artwork: row.pieces.startsWith('3d_') ? '3D' : '2D', labeled: row.coordinates ? 'coordinates' : 'unlabeled',
       bounds: { x0: g.x * dpr, y0: g.y * dpr, x1: (g.x + g.side) * dpr, y1: (g.y + g.side) * dpr },
     }, id)
     assert.equal(Boolean(capture.rgb), Boolean(rows[0].rgb), id)
-    for (const key of readers) scan(row, capture[key], true)
+    for (const key of readers) checkNodeRead(row, capture[key])
     assert.equal(capture.baseline.orientationUncertain, false, id)
     const original = { file, width, height, sha256: hash }
     for (const read of [app, both]) check(read, { id, ...original }, id)
@@ -132,15 +103,15 @@ export async function verifyReports({ plan, source, full, small, pair }, images)
       const image = await workerImage(row, capture, await readFile(join(images, file)), true)
       assert.equal(image.sha256, jpeg.sha256, jpeg.file)
     }
-    scan(row, app)
-    scan(row, jpeg)
+    checkWorkerRead(row, app)
+    checkWorkerRead(row, jpeg)
     assert.equal(both.first, i % 2 ? 'candidate' : 'baseline', id)
     for (const key of ['baseline', 'candidate']) {
       const { ms, sourceId, ...read } = both[key]
       assert.equal(sourceId, 2 * (i + timed.warmupPairs) + Number(key !== both.first), id)
       assert.ok(Number.isFinite(ms) && ms > 0 && Number(ms.toFixed(4)) === ms, id)
       if (key === 'baseline') {
-        scan(row, read)
+        checkWorkerRead(row, read)
         assert.equal(read.orientationUncertain, false, id)
       } else {
         // The untimed replay of this same worker and file must agree on every field.

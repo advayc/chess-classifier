@@ -14,7 +14,7 @@ function copies() {
     dpr: 1, format: 'png', layout: 'tight', phase: 'late', pieces: 'classic',
   })) }
   const baseline = { version: '0.3.0', sha256: '38ce0f8aa72ab0cc018638892e5788b4ecd568936311d217a08cf2817326732a' }
-  const candidate = { version: '0.4.0', sha256: sha256('weights') }
+  const candidate = { version: '0.4.0', sha256: sha256('weights'), uncertainBelow: 0.98 }
   const assets = reader => ({
     'reader.onnx': reader.sha256, 'position-vision.js': sha256(reader.version),
     'ort-wasm-simd-threaded.mjs': sha256('mjs'), 'ort-wasm-simd-threaded.wasm': sha256('wasm'),
@@ -24,10 +24,12 @@ function copies() {
   for (const [i, row] of plan.rows.entries()) {
     const { id, layout, phase, orientation, dpr, format } = row
     const image = { file: id + '.png', sha256: sha256(id), width: 320, height: 320 }
-    const detection = { source: { width: 320, height: 320 }, placement: raw, tiles: Array(64).fill({ uncertain: false }) }
+    const detection = { source: { width: 320, height: 320 }, placement: raw, tiles: Array(64).fill({ confidence: 1, uncertain: false }),
+      bounds: { x: 0, y: 0, width: 320, height: 320 } }
     const result = { detection, placement: raw, orientation, reliable: true, uncertain: [] }
-    const good = score(row, { id, ...image }, { type: 'result', result })
-    const node = { ...good, plausible: true, direct: { placement: raw, exact: true, tilesCorrect: 64, errors: [] } }
+    const good = score(row, { id, ...image }, { type: 'result', result }, candidate.uncertainBelow)
+    const node = { ...good, plausible: true, pawnOrientation: 'white', minConfidence: 1,
+      direct: { placement: raw, exact: true, tilesCorrect: 64, errors: [] } }
     rows.push({ id, ...image, layout, phase, orientation, dpr, format, artwork: '2D', annotation: 'ordinary',
       labeled: 'unlabeled', bounds: { x0: 0, y0: 0, x1: 320, y1: 320 }, baseline: node, candidate: node, rgb: node })
     app.push(good)
@@ -67,6 +69,14 @@ test('verify linked captures, worker scans, smaller JPEGs and paired timings inc
 
 test('recompute direct crops and subgroup counts even when the source hash matches', async () => {
   for (const corrupt of [
+    ({ rows }) => { rows[0].format = 'jpeg' },
+    ({ rows }) => { rows[0].baseline.minConfidence = -1 },
+    ({ rows, summary }) => {
+      const direct = rows[0].candidate.direct
+      direct.placement = direct.placement.replace('7k', '16k')
+      direct.exact = false
+      Object.assign(summary, report(rows))
+    },
     ({ rows }) => { rows[0].candidate.direct.tilesCorrect-- },
     ({ rows }) => { rows[0].rgb.orientedExact = false },
     ({ summary }) => { summary.groups.layout.tight.baseline.rawExact-- },
@@ -87,6 +97,9 @@ test('reject edited captures, scores, alternate inputs and timing errors', async
     ({ small }) => { small.protocol.compression.jpeg.quality = 90 },
     ({ small }) => { small.rows[1].source.sha256 = sha256('different') },
     ({ small }) => { small.rows[0].width++ },
+    ({ small }) => { small.rows[0].bounds.width = -1 },
+    ({ small }) => { delete small.rows[0].bounds.x },
+    ({ pair }) => { pair.rows[0].baseline.bounds = pair.rows[0].candidate.bounds },
     ({ small }) => { small.summary.orientationWarnings-- },
     ({ pair }) => { pair.protocol.candidate.assets['reader.onnx'] = sha256('other weights') },
     ({ pair }) => { pair.protocol.warmupPairs = 3 },

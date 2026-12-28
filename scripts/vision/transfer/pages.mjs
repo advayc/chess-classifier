@@ -11,12 +11,11 @@ import { parseArgs } from 'node:util'
 import { createGunzip, gunzipSync, gzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { checkPlacement, rotate, sourceName } from '../evaluation/archive.mjs'
-import { scorePlacement } from '../evaluation/metrics.mjs'
 import { loadEngine } from '../evaluation/run.mjs'
 import { sha256 } from '../evaluation/scenes.mjs'
 import { addBaseline, pairedRows, pairedSummary } from './pair-worker.mjs'
 import { PAIR_WARMUPS, runWorker } from './worker-chrome.mjs'
-import { runtime, score, summarize, workerImage } from './worker.mjs'
+import { checkWorkerRead, runtime, score, summarize, workerImage } from './worker.mjs'
 
 const batchSize = 192, batches = 32
 const digest = /^[0-9a-f]{64}$/
@@ -129,7 +128,7 @@ function checkReaders(protocol, run) {
     assert.match(assets['position-vision.js'], digest)
     for (const name of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
       assert.match(assets[name], digest)
-      assert.equal(assets[name], protocol.candidate.assets[name])
+      if (key === 'baseline') assert.equal(assets[name], protocol.candidate.assets[name])
     }
   }
 }
@@ -139,11 +138,7 @@ export function candidateRows(plan, images, replies, cutoff) {
   assert.equal(images.length, plan.length)
   return replies.map((reply, i) => {
     assert.equal(reply.id, i)
-    for (const tile of reply.result?.detection.tiles ?? []) {
-      assert.ok(Number.isFinite(tile.confidence) && tile.confidence >= 0 && tile.confidence <= 1)
-      assert.equal(tile.uncertain, tile.confidence < cutoff)
-    }
-    const { id, file, sha256, width, height, ...read } = score(plan[i], images[i], reply)
+    const { id, file, sha256, width, height, ...read } = score(plan[i], images[i], reply, cutoff)
     return { id, file, sha256, width, height, candidate: { ...read, sourceId: i } }
   })
 }
@@ -152,7 +147,7 @@ export function candidateRows(plan, images, replies, cutoff) {
 export function checkRows(plan, rows, solo = false) {
   assert.equal(rows.length, plan.length)
   for (const [i, expected] of plan.entries()) {
-    const { id, file, sha256, width, height, raw, placement, orientation } = expected
+    const { id, file, sha256, width, height } = expected
     const { baseline, candidate, ...image } = rows[i]
     const first = i % 2 ? 'candidate' : 'baseline'
     assert.deepEqual(image, { id, file, sha256, width, height, ...(!solo && { first }) }, id)
@@ -166,30 +161,7 @@ export function checkRows(plan, rows, solo = false) {
         assert.equal(read.sourceId, 2 * (PAIR_WARMUPS + i % batchSize) + Number(key !== first), id)
         assert.ok(Number.isFinite(read.ms) && read.ms > 0 && Number(read.ms.toFixed(4)) === read.ms, id)
       }
-      const missed = read.placement === null
-      assert.equal(typeof read.reliable, 'boolean', id)
-      assert.equal(typeof read.orientationUncertain, 'boolean', id)
-      if (missed) {
-        assert.match(read.error, /find a complete board/, id)
-        for (const key of ['orientation', 'bounds', 'uncertain']) assert.equal(read[key], null, id)
-        assert.ok(!read.reliable && !read.orientationUncertain, id)
-      } else {
-        checkPlacement(read.placement, id)
-        assert.ok(['white', 'black'].includes(read.orientation), id)
-        assert.equal(read.error, null, id)
-        const b = read.bounds
-        assert.ok(b && [b.x, b.y, b.width, b.height].every(Number.isFinite) && b.width > 0 && b.height > 0, id)
-        const indices = read.uncertain
-        assert.ok(Array.isArray(indices) && indices.every(n => Number.isInteger(n) && n >= 0 && n < 64), id)
-        assert.equal(new Set(indices).size, indices.length, id)
-        assert.ok(!read.reliable || indices.length === 0, id)
-      }
-      const orientationCorrect = read.orientation === orientation
-      const orientedPlacement = rotate(read.placement, read.orientation)
-      assert.deepEqual(read, {
-        ...read, ...scorePlacement(read.placement, raw), missed, exact: read.placement === raw,
-        orientationCorrect, orientedPlacement, orientedExact: orientationCorrect && orientedPlacement === placement,
-      }, id)
+      checkWorkerRead(expected, read)
     }
   }
 }

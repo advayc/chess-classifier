@@ -77,7 +77,6 @@ export default [
     '.board-options input': { width: '1.1rem', height: '1.1rem' },
     '.board-coordinate': {
       position: 'absolute',
-      zIndex: 2,
       pointerEvents: 'none',
       fontSize: 'clamp(.6rem, 1.5vw, .9rem)',
       fontWeight: 650,

@@ -60,11 +60,13 @@ def bind_model(path, manifest):
     model = onnx.load(path)
     key = "bettertile.training"
     value = "training-tensors.json sha256:" + hashlib.sha256(manifest).hexdigest()
-    for item in model.metadata_props:
-        if item.key == key:
-            if item.value != value:
-                raise ValueError("Model already records different training inputs")
-            return
+    existing = [item.value for item in model.metadata_props if item.key == key]
+    if len(existing) > 1:
+        raise ValueError(f"Duplicate {key} metadata")
+    if existing:
+        if existing[0] != value:
+            raise ValueError("Model already records different training inputs")
+        return
     model.metadata_props.add(key=key, value=value)
     onnx.checker.check_model(model)
     temporary = path.with_suffix(".tmp.onnx")

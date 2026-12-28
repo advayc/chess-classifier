@@ -26,6 +26,8 @@ test('site shards keep tile order, orientation labels and identical grayscale in
   const rgb = await load('site-rgb.u8')
   const gray = await load('site-tiles.u8')
   assert.equal(meta.rgb, true)
+  assert.equal(meta.boards.length, 2)
+  assert.equal(labels.length, 2 * 64)
   assert.equal(rgb.length, 2 * 64 * 32 * 32 * 3)
   assert.equal(gray.length * 3, rgb.length)
   for (const [i, row] of meta.boards.entries()) {
@@ -47,7 +49,9 @@ test('site shards keep tile order, orientation labels and identical grayscale in
   await renderCorpus(...options)
   assert.deepEqual(await load('site-tiles.u8'), gray)
   assert.deepEqual(await load('site-labels.u8'), labels)
-  assert.equal(JSON.parse(await load('site.json')).rgb, false)
+  const mono = JSON.parse(await load('site.json'))
+  assert.equal(mono.rgb, false)
+  assert.deepEqual(mono.boards, meta.boards)
   await assert.rejects(load('site-rgb.u8'), { code: 'ENOENT' })
 })
 
@@ -59,12 +63,17 @@ test('resizing and re-encoding training boards preserves labels, artwork and ori
   const load = async (...flags) => {
     const destination = join(dir, 'boards')
     await renderCorpus(destination, themes, '8', '--seed', '731', '--busy', '0.55', '--rgb', ...flags)
-    return {
+    const result = {
       meta: JSON.parse(await readFile(join(destination, 'site.json'))),
       pixels: await readFile(join(destination, 'site-rgb.u8')),
       gray: await readFile(join(destination, 'site-tiles.u8')),
       labels: await readFile(join(destination, 'site-labels.u8')),
     }
+    assert.equal(result.meta.boards.length, 8)
+    assert.equal(result.labels.length, 8 * 64)
+    assert.equal(result.gray.length, 8 * 64 * 1024)
+    assert.equal(result.pixels.length, 8 * 64 * 3072)
+    return result
   }
   const original = await load()
   const smooth = await load('--smooth')
@@ -81,6 +90,7 @@ test('resizing and re-encoding training boards preserves labels, artwork and ori
   const shared = await load('--transcode', '--repost', '--smooth')
   assert.deepEqual(shared.meta.boards, repost.meta.boards)
   assert.deepEqual(shared.labels, repost.labels)
+  assert.ok(shared.meta.boards.some(board => board.side <= 300))
   for (const [i, board] of shared.meta.boards.entries()) {
     // Boards at native resolution do not need the four-sample filter.
     if (board.side > 300) continue
@@ -90,7 +100,6 @@ test('resizing and re-encoding training boards preserves labels, artwork and ori
   }
   assert.equal(repost.meta.repost, true)
   assert.deepEqual(repost.labels, original.labels)
-  assert.equal(repost.pixels.length, original.pixels.length)
   assert.ok(!repost.pixels.equals(compressed.pixels))
   assert.deepEqual((await load('--transcode', '--repost')).pixels, repost.pixels)
   assert.ok(repost.meta.boards.some(b => b.fromJpeg) && repost.meta.boards.some(b => !b.fromJpeg))
@@ -100,7 +109,6 @@ test('resizing and re-encoding training boards preserves labels, artwork and ori
   }
   assert.equal(compressed.meta.transcode, true)
   assert.deepEqual(compressed.labels, original.labels)
-  assert.equal(compressed.pixels.length, original.pixels.length)
   assert.ok(!compressed.pixels.equals(original.pixels))
   const { boards } = compressed.meta
   assert.ok(boards.some(b => b.jpeg) && boards.some(b => !b.jpeg))

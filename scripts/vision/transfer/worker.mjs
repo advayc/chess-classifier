@@ -7,9 +7,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { build } from 'esbuild'
 import sharp from 'sharp'
+import { checkPlacement, rotate, sha256 } from '../evaluation/archive.mjs'
 import { scorePlacement } from '../evaluation/metrics.mjs'
 import { loadEngine } from '../evaluation/run.mjs'
-import { sha256 } from '../evaluation/scenes.mjs'
 import { makePlan } from './plan.mjs'
 import { runWorker } from './worker-chrome.mjs'
 
@@ -68,7 +68,7 @@ export async function runtime(directory = join(root, 'public/runtime'), photo = 
   return { assets, hashes, modelSha256: hashes[basename(model)] }
 }
 
-export function score(row, image, reply) {
+export function score(row, image, reply, cutoff) {
   const read = reply.result
   const miss = reply.type === 'error'
   assert(miss ? !read && reply.message.includes('find a complete board') : reply.type === 'result' && read)
@@ -78,10 +78,15 @@ export function score(row, image, reply) {
     assert.equal(read.detection.tiles.length, 64, id)
     assert.equal(typeof read.reliable, 'boolean', id)
     assert(['white', 'black'].includes(read.orientation), id)
-    assert.equal(read.placement, read.orientation === 'black'
-      ? [...read.detection.placement].reverse().join('') : read.detection.placement, id)
-    assert.deepEqual(read.uncertain, read.detection.tiles.flatMap((tile, i) =>
-      tile.uncertain ? [read.orientation === 'black' ? 63 - i : i] : []), id)
+    assert.equal(read.placement, rotate(read.detection.placement, read.orientation), id)
+    assert.ok(Number.isFinite(cutoff) && cutoff >= 0 && cutoff <= 1, id)
+    const uncertain = []
+    for (const [i, tile] of read.detection.tiles.entries()) {
+      assert.ok(Number.isFinite(tile.confidence) && tile.confidence >= 0 && tile.confidence <= 1, id)
+      assert.equal(tile.uncertain, tile.confidence < cutoff, id)
+      if (tile.uncertain) uncertain.push(read.orientation === 'black' ? 63 - i : i)
+    }
+    assert.deepEqual(read.uncertain, uncertain, id)
     assert(!read.reliable || !read.uncertain.length, id)
   }
   const raw = scorePlacement(read?.detection.placement, row.raw)
@@ -94,6 +99,33 @@ export function score(row, image, reply) {
     orientedExact: orientationCorrect && read.placement === row.placement, reliable: read?.reliable ?? false,
     uncertain: read?.uncertain ?? null, bounds: read?.detection.bounds ?? null, error: reply.message ?? null,
   }
+}
+
+export function checkWorkerRead({ id, raw, orientation, placement }, read) {
+  const missed = read.placement === null
+  assert.equal(typeof read.reliable, 'boolean', id)
+  assert.equal(typeof read.orientationUncertain, 'boolean', id)
+  if (missed) {
+    assert.match(read.error, /find a complete board/, id)
+    for (const key of ['orientation', 'bounds', 'uncertain']) assert.equal(read[key], null, id)
+    assert.ok(!read.reliable && !read.orientationUncertain, id)
+  } else {
+    checkPlacement(read.placement, id)
+    assert.ok(['white', 'black'].includes(read.orientation), id)
+    assert.equal(read.error, null, id)
+    const b = read.bounds
+    assert.ok(b && [b.x, b.y, b.width, b.height].every(Number.isFinite) && b.width > 0 && b.height > 0, id)
+    const indices = read.uncertain
+    assert.ok(Array.isArray(indices) && indices.every(n => Number.isInteger(n) && n >= 0 && n < 64), id)
+    assert.equal(new Set(indices).size, indices.length, id)
+    assert.ok(!read.reliable || indices.length === 0, id)
+  }
+  const orientationCorrect = read.orientation === orientation
+  const orientedPlacement = rotate(read.placement, read.orientation)
+  assert.deepEqual(read, {
+    ...read, ...scorePlacement(read.placement, raw), missed, exact: read.placement === raw,
+    orientationCorrect, orientedPlacement, orientedExact: orientationCorrect && orientedPlacement === placement,
+  }, id)
 }
 
 export function summarize(rows) {
@@ -113,8 +145,18 @@ export function summarize(rows) {
   }
 }
 
-export async function replay(input, cohort = false, directory, compressed = false) {
-  const suite = cohort ? 'cohort' : 'development'
+export function checkCapture({ id, format, geometry, dpr }, capture) {
+  const file = basename(id) + (format === 'png' ? '.png' : '.jpg')
+  assert.equal(capture.id, id)
+  assert.equal(capture.file, file)
+  assert.equal(capture.format, format, file)
+  for (const dimension of ['width', 'height']) {
+    assert.ok(Number.isInteger(capture[dimension]) && Math.abs(capture[dimension] - geometry[dimension] * dpr) <= 1, file)
+  }
+  return file
+}
+
+export async function prepareReplay({ input, suite, directory, compressed = false }) {
   const plan = makePlan(suite)
   assert.equal(sha256(await readFile(join(input, 'plan.json'))), plan.hash, 'Wrong plan. Use --cohort only for the full run.')
   const source = await readFile(join(input, 'summary.json'))
@@ -130,20 +172,26 @@ export async function replay(input, cohort = false, directory, compressed = fals
   if (compressed) sharp.concurrency(1)
   for (const [i, row] of plan.rows.entries()) {
     const capture = captures[i]
-    const file = row.id.split('/').at(-1) + (row.format === 'png' ? '.png' : '.jpg')
-    assert.equal(capture.file, file)
+    const file = checkCapture(row, capture)
     const bytes = await readFile(join(input, 'images', file))
     images.push(await workerImage(row, capture, bytes, compressed))
   }
+  return { plan, sourceSummarySha256: sha256(source), baseline: protocol.baseline, candidate: metadata, assets, hashes, images }
+}
+
+export async function replay(input, cohort = false, directory, compressed = false) {
+  const suite = cohort ? 'cohort' : 'development'
+  const { plan, sourceSummarySha256, candidate, assets, hashes, images } =
+    await prepareReplay({ input, suite, directory, compressed })
   const { browser, replies } = await runWorker(input, assets, images)
   assert.equal(replies.length, plan.rows.length)
   const rows = replies.map((reply, i) => {
     assert.equal(reply.id, i)
-    return score(plan.rows[i], images[i], reply)
+    return score(plan.rows[i], images[i], reply, candidate.uncertainBelow)
   })
   return {
     protocol: {
-      suite, planSha256: plan.hash, sourceSummarySha256: sha256(source), candidate: metadata,
+      suite, planSha256: plan.hash, sourceSummarySha256, candidate,
       browser, assets: hashes, entry: 'position-vision.js', crop: false, timing: false,
       ...(compressed && { compression }),
     },

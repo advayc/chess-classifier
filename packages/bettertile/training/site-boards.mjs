@@ -168,8 +168,7 @@ export async function renderBoard(random, { themes, textures, side, busy = rando
       const width = step * (0.14 + random() * 0.08)
       // Knight arrows bend once, like Chess.com's.
       const [mx, my] = knight ? [x2, y1] : [x1, y1]
-      const [ax, ay] = knight ? [mx, my] : [x1, y1]
-      const angle = Math.atan2(y2 - ay, x2 - ax), head = width * 2.2
+      const angle = Math.atan2(y2 - my, x2 - mx), head = width * 2.2
       const bx = x2 - Math.cos(angle) * head, by = y2 - Math.sin(angle) * head
       const path = knight ? `M${x1} ${y1} L${mx} ${my} L${bx} ${by}` : `M${x1} ${y1} L${bx} ${by}`
       arrows += `<g opacity="${opacity}"><path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="miter"/>` +

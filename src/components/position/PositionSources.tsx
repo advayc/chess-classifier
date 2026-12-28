@@ -195,11 +195,10 @@ function PgnForm({ files, disabled }: { files: PositionFiles; disabled: boolean 
   )
 }
 
-export function PositionSources({ hidden, scan, files, fen, linked, preview, variation, onRemove, reset, load }: {
-  hidden: boolean; scan: Scanner; files: PositionFiles; fen?: string; linked: boolean; preview: boolean; variation: boolean
+export function PositionSources({ disabled, hidden, scan, files, fen, linked, preview, variation, onRemove, reset, load }: {
+  disabled: boolean; hidden: boolean; scan: Scanner; files: PositionFiles; fen?: string; linked: boolean; preview: boolean; variation: boolean
   onRemove: () => void; reset: (empty?: boolean) => void; load: (position: Position) => void
 }) {
-  const disabled = Boolean(scan.progress || scan.cropping || files.loading)
   const pane = (name: Tab) => ({
     role: 'tabpanel', id: `source-${name}`, 'aria-labelledby': `tab-${name}`, hidden: files.tab !== name,
   })

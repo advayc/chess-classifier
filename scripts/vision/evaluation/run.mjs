@@ -5,9 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import * as ort from 'onnxruntime-web/wasm'
 import sharp from 'sharp'
-import { checkImage, checkSource } from './archive.mjs'
+import { checkImage, checkSource, sha256 } from './archive.mjs'
 import { aggregate } from './metrics.mjs'
-import { sha256 } from './scenes.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -19,6 +18,7 @@ async function fingerprint(files) {
 }
 
 export async function loadEngine(baseline, model) {
+  if (baseline === '') throw new Error('Expected a nonempty baseline package directory')
   const dir = baseline ? resolve(baseline) : join(root, 'packages/bettertile')
   const pkg = JSON.parse(await readFile(join(dir, 'package.json')))
   const bytes = await readFile(model ?? join(dir, pkg.exports['./model']))

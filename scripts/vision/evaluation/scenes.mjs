@@ -1,13 +1,13 @@
 // Keep the two established evaluation protocols distinct. Site pages use the worker's
 // resize limit and their screen-order labels. Regression images stay at native size.
-import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { boardTextures, pieceThemes, placementOf, randomFromSeed, renderPage } from '../../../packages/bettertile/training/site-boards.mjs'
 import { makeNegativeScene, makeScene, makeStressScene, STRESS_THEMES } from '../scenes.mjs'
+import { sha256 } from './archive.mjs'
 
-export const sha256 = data => createHash('sha256').update(data).digest('hex')
+export { sha256 }
 export const TEST_SEED = 17839
 export const DEV_SEED = 9621
 // First seed and board count. Each stream advances in steps of 6007, as in render-site-corpus.

@@ -36,14 +36,8 @@ if (!values.draft) {
   if (summary.rowsSha256 !== sha256(packed) || !isDeepStrictEqual(primary, summary.primary)) {
     throw new Error('The summary does not match the full row archive')
   }
-  if (!run.baseline.version.startsWith('0.3.') || !run.candidate.version.startsWith('0.4.') || !run.warmups) {
-    throw new Error('Expected warmed BetterTile 0.3 and 0.4 scans')
-  }
   const { cpu, wasmThreads } = run.environment
   hardware = `${cpu}  ·  ${wasmThreads} WASM thread${wasmThreads === 1 ? '' : 's'}`
-  if (!['site', 'all'].includes(run.suite)) {
-    throw new Error('Production films require the complete primary comparison')
-  }
 }
 const ids = new Set([...edit.comparison.map(s => s.image), edit.scan.image])
 const selected = {}

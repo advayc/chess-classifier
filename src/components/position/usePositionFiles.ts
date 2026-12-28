@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { checkPgnSource, parsePgn } from '../../pgn-client'
-import { clipboardImage, EXAMPLE_SCREENSHOT } from '../../screenshot'
+import { EXAMPLE_SCREENSHOT } from '../../screenshot'
 import type { GameRecord } from '../../types'
+import { useFileDrop } from '../useFileDrop'
 import { usePendingScreenshot } from '../ScreenshotHandoff'
 import type { Scanner } from './useScanner'
 
@@ -21,7 +22,7 @@ export function usePositionFiles(active: boolean, scan: Scanner, loadGame: (game
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [dragging, setDragging] = useState(false)
+  const dragging = useFileDrop(openFile, active)
   const [exampleLoading, setExampleLoading] = useState(false)
   const parser = useRef<AbortController | null>(null)
   const example = useRef<AbortController | null>(null)
@@ -139,34 +140,6 @@ export function usePositionFiles(active: boolean, scan: Scanner, loadGame: (game
       parser.current?.abort()
     }
   }, [incoming])
-
-  useEffect(() => {
-    if (!active) { setDragging(false); return }
-    const listeners = new AbortController()
-    const { signal } = listeners
-    window.addEventListener('paste', event => {
-      const file = clipboardImage(event.clipboardData)
-      if (!file) return
-      event.preventDefault()
-      receiveFile(file)
-    }, { signal })
-    window.addEventListener('dragover', event => {
-      if (!event.dataTransfer?.types.includes('Files')) return
-      event.preventDefault()
-      setDragging(true)
-    }, { signal })
-    window.addEventListener('dragleave', event => {
-      if (!event.relatedTarget) setDragging(false)
-    }, { signal })
-    window.addEventListener('drop', event => {
-      setDragging(false)
-      const file = event.dataTransfer?.files[0]
-      if (!file) return
-      event.preventDefault()
-      receiveFile(file)
-    }, { signal })
-    return () => listeners.abort()
-  }, [active])
 
   return {
     tab, selectTab, games, loading, message, error, openFile, openPgn, cancelPgn, selected, dragging,

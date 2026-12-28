@@ -1,22 +1,11 @@
 import { winLossPct } from './win-prob'
 
-export type MoveClass =
-  | 'brilliant'
-  | 'great'
-  | 'best'
-  | 'excellent'
-  | 'good'
-  | 'book'
-  | 'forced'
-  | 'inaccuracy'
-  | 'mistake'
-  | 'blunder'
-  | 'miss'
-
-export const CLASS_ORDER: MoveClass[] = [
+export const CLASS_ORDER = [
   'brilliant', 'great', 'best', 'excellent', 'good', 'book', 'forced',
   'inaccuracy', 'mistake', 'miss', 'blunder',
-]
+] as const
+
+export type MoveClass = (typeof CLASS_ORDER)[number]
 
 export const CLASS_LABEL: Record<MoveClass, string> = {
   brilliant: 'Brilliant',

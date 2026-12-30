@@ -38,7 +38,7 @@ export function BoardPreferencesProvider({ children }: { children: ReactNode }) 
     const listeners = new AbortController()
     const unlock = (event: Event) => {
       if (!event.isTrusted) return
-      void prepareChessAudio().then(ready => { if (ready) listeners.abort() })
+      if (prepareChessAudio()) listeners.abort()
     }
     window.addEventListener('pointerup', unlock, { signal: listeners.signal })
     window.addEventListener('keydown', unlock, { signal: listeners.signal })

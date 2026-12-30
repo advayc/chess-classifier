@@ -6,28 +6,17 @@ import { Arrow } from './Marks'
 import styles from './ScanComparison.module.css'
 import example from './scan-example.json'
 
-type Bounds = { x: number, y: number, width: number, height: number, imageWidth: number, imageHeight: number }
+const { placement } = example
 type Square = { name: string, label: string, src: string, symbol: number }
-type Props = { squares: Square[], placement: string, initial: number, bounds: Bounds }
+type Props = { squares: Square[], initial: number }
 
-function crop(bounds: Bounds, index?: number) {
-  const zoom = index === undefined ? 1 : 8
-  const column = (index ?? 0) % 8
-  const row = Math.floor((index ?? 0) / 8)
-  return {
-    width: `${bounds.imageWidth / bounds.width * zoom * 100}%`,
-    height: `${bounds.imageHeight / bounds.height * zoom * 100}%`,
-    left: `${-(bounds.x / bounds.width * zoom + column) * 100}%`,
-    top: `${-(bounds.y / bounds.height * zoom + row) * 100}%`,
-  }
-}
-
-function TileRead({ square, bounds, index }: { square: Square, bounds: Bounds, index: number }) {
+function TileRead({ square, index }: { square: Square, index: number }) {
   return (
     <div className={styles.pipeline} aria-hidden="true">
       <div>
         <div className={styles.crop}>
-          <img src={EXAMPLE_SCREENSHOT} style={crop(bounds, index)} alt="" loading="lazy" draggable="false" />
+          <img src={EXAMPLE_SCREENSHOT} alt="" loading="lazy" draggable="false"
+            style={{ left: `${-(index % 8) * 100}%`, top: `${-Math.floor(index / 8) * 100}%` }} />
         </div>
         Original
       </div>
@@ -60,7 +49,7 @@ function note(square: Square, symbol: string) {
   return `In FEN, the ${letter} ${symbol} below represents the ${square.label.toLowerCase()} on ${square.name}.`
 }
 
-export function ScanComparison({ squares, placement, initial, bounds }: Props) {
+export function ScanComparison({ squares, initial }: Props) {
   const [position, setPosition] = useState(false)
   const [selected, setSelected] = useState(initial)
   const square = squares[selected]
@@ -87,25 +76,28 @@ export function ScanComparison({ squares, placement, initial, bounds }: Props) {
           <span>Select a square.</span>
         </div>
         <div className={styles.board} data-position={position} role="radiogroup" aria-label="Select a square to inspect">
-          <img src={EXAMPLE_SCREENSHOT} style={crop(bounds)} className={styles.capture} alt="" loading="lazy" draggable="false" />
-          {squares.map(({ name, label, src }, index) => (
-            <button type="button" key={name} role="radio" aria-label={`${name}, ${label}`}
-              tabIndex={index === selected ? 0 : -1} aria-checked={index === selected}
-              style={position ? { backgroundColor: (index + Math.floor(index / 8)) % 2 ? example.dark : example.light } : undefined}
-              data-dark={(index + Math.floor(index / 8)) % 2 === 1}
-              onKeyDown={navigate} onClick={() => setSelected(index)}>
-              {position && <>
-                {index % 8 === 0 && <span className={styles.rank}>{name[1]}</span>}
-                {index >= 56 && <span className={styles.file}>{name[0]}</span>}
-                {src && <img alt="" src={src} width="64" height="64" draggable="false" />}
-              </>}
-            </button>
-          ))}
+          <img src={EXAMPLE_SCREENSHOT} className={styles.capture} alt="" loading="lazy" draggable="false" />
+          {squares.map(({ name, label, src }, index) => {
+            const dark = (index + Math.floor(index / 8)) % 2 === 1
+            return (
+              <button type="button" key={name} role="radio" aria-label={`${name}, ${label}`}
+                tabIndex={index === selected ? 0 : -1} aria-checked={index === selected}
+                style={position ? { backgroundColor: dark ? example.dark : example.light } : undefined}
+                data-dark={dark}
+                onKeyDown={navigate} onClick={() => setSelected(index)}>
+                {position && <>
+                  {index % 8 === 0 && <span className={styles.rank}>{name[1]}</span>}
+                  {index >= 56 && <span className={styles.file}>{name[0]}</span>}
+                  {src && <img alt="" src={src} width="64" height="64" draggable="false" />}
+                </>}
+              </button>
+            )
+          })}
         </div>
         <figcaption className={styles.details}>
           <div className={styles.readout}>
             <h3 aria-live="polite" aria-atomic="true">{square.label} on <span>{square.name}</span></h3>
-            <TileRead bounds={bounds} index={selected} square={square} />
+            <TileRead index={selected} square={square} />
             <p>{note(square, placement[offset])}</p>
             <div className={styles.notation}>
               <span>Piece placement (FEN)</span>

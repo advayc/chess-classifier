@@ -26,9 +26,9 @@ try {
   for (const e of Object.values(engines)) e.session = await e.start()
   for (const { stream, index, seed } of plan) {
     const page = await renderPage(randomFromSeed(seed), { themes, textures })
-    const { gray } = await prepare({ seed }, page, engines.baseline.rgbaToGray)
+    const { gray, row: prepared } = await prepare({ seed }, page, engines.baseline.rgbaToGray)
     const expected = placementOf(page.labels)
-    const row = { stream, index, seed, theme: page.theme, sha256: sha256(page.image), expected }
+    const row = { stream, index, seed, theme: page.theme, sha256: prepared.sha256, expected }
     for (const [name, e] of Object.entries(engines)) {
       const result = await e.readRegion(gray, e.session)
       row[name] = { placement: result?.placement ?? null, reliable: Boolean(result?.reliable) }

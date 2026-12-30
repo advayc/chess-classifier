@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { diagram } from './diagram'
 
 // Rebuild the checked-in previews with FFmpeg and libx264.
 const root = new URL('../../', import.meta.url)
@@ -27,21 +28,8 @@ await preview('three-reader-comparison', 0, 25, 'scale=1280:720:flags=lanczos')
 // The opening three-reader example is the Chess.com Italian Game fixture.
 // Its BetterTile 0.4 read matched all 64 squares. Rebuild that placement for the ending.
 const placement = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R'
-const squares = placement.replaceAll('/', '').replace(/[1-8]/g, count => '.'.repeat(Number(count)))
-const cells = Array.from(squares, (_, index) => {
-  const x = index % 8 * 70
-  const y = Math.floor(index / 8) * 70
-  const color = (index % 8 + Math.floor(index / 8)) % 2 ? '#a5b8da' : '#edf1f9'
-  return `<rect x="${x}" y="${y}" width="70" height="70" fill="${color}"/>`
-}).join('')
-const board = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560">${cells}</svg>`)
-const pieces = await Promise.all(Array.from(squares, async (piece, index) => {
-  if (piece === '.') return null
-  const side = piece === piece.toUpperCase() ? 'w' : 'b'
-  const sprite = fileURLToPath(new URL(`public/themes/pieces/classic/${side}${piece.toLowerCase()}.webp`, root))
-  return { input: await sharp(sprite).resize(64, 64).toBuffer(), left: index % 8 * 70 + 3, top: Math.floor(index / 8) * 70 + 3 }
-}))
-const rebuilt = await sharp(board).composite(pieces.filter(piece => piece !== null)).png().toBuffer()
+const board = await diagram({ placement, size: 560, light: '#edf1f9', dark: '#a5b8da' }, 3)
+const rebuilt = await board.png().toBuffer()
 const solo = fileURLToPath(new URL('complete-scan.mp4', output))
 const comparison = fileURLToPath(new URL('public/landing/three-reader-full.mp4', root))
 const crop = 'crop=480:480:1350:388,scale=560:560:flags=lanczos,setsar=1'

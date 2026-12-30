@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import example from '../../src/components/landing/scan-example.json' with { type: 'json' }
 import { EXAMPLE_SCREENSHOT } from '../../src/screenshot'
 import { modelHub, photoReport, socialImagePath } from '../../src/project-links'
+import { expectPlacement } from './placement'
 
 test('existing preview and credit links resolve to the current assets', async ({ request }) => {
   for (const [path, destination, type] of [
@@ -118,10 +119,7 @@ test('scan the example with the actual worker and match the opening position', a
 async function checkScan(page: Page) {
   const board = page.locator('#mode-panel-position')
   await expect(board.locator('#board-heading')).toHaveText('Review position', { timeout: 20000 })
-  const read = await board.locator('#chessboard .square').evaluateAll(squares =>
-    squares.map(square => square.getAttribute('data-piece') || '1').join(''))
-  const expected = example.placement.replaceAll('/', '').replace(/[1-8]/g, n => '1'.repeat(Number(n)))
-  expect(read).toBe(expected)
+  await expectPlacement(page, example.placement)
 }
 
 for (const method of ['choose', 'paste', 'drop'] as const) {
@@ -248,9 +246,12 @@ test('Position shares board preferences and loads the engine only for analysis',
   await expect(page.locator('#review-heading, iframe, .theme-preview')).toHaveCount(0)
   expect(requests.filter(url => /legacy\.html|stockfish|pgn-reader|\.wasm|\.onnx|\.mp4/.test(url))).toEqual([])
   await page.getByRole('tab', { name: 'FEN' }).click()
-  await page.locator('#fen-input').fill('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')
+  await page.locator('#fen-input').fill('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')
   await page.locator('#load-fen').click()
   await expect(page.locator('#board-heading')).toHaveText('FEN position')
+  await page.locator('#game-results summary').click()
+  await expect(page.locator('#game-results')).toContainText('Lichess sample')
+  await page.locator('#game-results summary').click()
   await page.locator('#board-settings summary').click()
   await page.getByLabel('Show coordinates').uncheck()
   await page.keyboard.press('Escape')
@@ -313,9 +314,7 @@ test('the photo showcase plays on demand and opens the pictured position', async
   await demo.getByRole('link', { name: 'Try this photo' }).click()
   await expect(page.getByLabel('Physical board photo')).toBeChecked()
   await expect(page.locator('#detection summary')).toContainText('Corrected photo', { timeout: 20000 })
-  const squares = await page.locator('#chessboard .square').evaluateAll(cells =>
-    cells.map(cell => cell.getAttribute('data-piece') || '1').join(''))
-  expect(squares).toBe('r1b1kb1r/ppqp1ppp/2n1pn2/8/3NP3/2N3P1/PPP2P1P/R1BQKB1R'.replaceAll('/', '').replace(/\d/g, n => '1'.repeat(Number(n))))
+  await expectPlacement(page, 'r1b1kb1r/ppqp1ppp/2n1pn2/8/3NP3/2N3P1/PPP2P1P/R1BQKB1R')
   await page.goto('/#photos')
   await demo.getByRole('link', { name: 'Scan your board' }).click()
   await expect(page.getByLabel('Physical board photo')).toBeChecked()

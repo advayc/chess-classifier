@@ -41,6 +41,7 @@ export function readBoard(board: BoardState, scan: ScanResult, sameSourceSide?: 
     ? { turn: 'b' as const, halfmove: '3', fullmove: '3' }
     : { turn: 'w' as const, halfmove: '0', fullmove: '1' }
   return {
+    undoRotation: same && board.origin === 'screenshot' ? board.undoRotation : undefined,
     position: same ? root : { squares, castling, ep: '-', ...state },
     origin: 'screenshot',
     orientation: keepSide ? sameSourceSide : scan.orientation,
@@ -87,7 +88,7 @@ export function correctOrientation(board: BoardState): BoardState {
   }
 }
 
-export function atMove(game: History, ply: number, orientation: Orientation): BoardState {
+export function atMove(game: Omit<History, 'ply'>, ply: number, orientation: Orientation): BoardState {
   const uncertain = ply === 0 ? game.review : undefined
   return {
     game: { ...game, ply }, orientation, uncertain,
@@ -100,7 +101,7 @@ export function branch(board: BoardState, line: RecordedMove[]): BoardState {
   const game = board.game
   const moves = game ? game.moves.slice(0, game.ply).concat(line) : line
   const review = board.origin === 'screenshot' ? board.uncertain : game?.review
-  return atMove({ startFen: game?.startFen ?? toFen(board.position), moves, ply: moves.length, review }, moves.length, board.orientation)
+  return atMove({ startFen: game?.startFen ?? toFen(board.position), moves, review }, moves.length, board.orientation)
 }
 
 export function playMove(board: BoardState, move: Move): BoardState {

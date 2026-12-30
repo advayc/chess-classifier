@@ -3,16 +3,15 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
-import { basename, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { build } from 'esbuild'
 import { median } from '../evaluation/metrics.mjs'
 import { loadEngine } from '../evaluation/run.mjs'
 import { sha256 } from '../evaluation/scenes.mjs'
-import { makePlan } from './plan.mjs'
 import { PAIR_WARMUPS, runWorker } from './worker-chrome.mjs'
-import { runtime, score, summarize, workerImage } from './worker.mjs'
+import { prepareReplay, score, summarize } from './worker.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const revision = '93787747445eec7cad204208460a4be42f3c1848'
@@ -65,12 +64,8 @@ export function pairedRows(plan, images, replies, readers) {
       const reply = pair[key]
       assert.equal(reply.id, 2 * (PAIR_WARMUPS + i) + offset, id)
       assert(Number.isFinite(reply.ms) && rounded(reply.ms) > 0, id)
-      const tiles = reply.result?.detection.tiles
-      for (const tile of tiles ?? []) {
-        assert(Number.isFinite(tile.confidence) && tile.confidence >= 0 && tile.confidence <= 1, id)
-        assert.equal(tile.uncertain, tile.confidence < readers[key].uncertainBelow, id)
-      }
-      const { id: _, file: _file, sha256: _hash, width: _w, height: _h, ...read } = score(plan[i], images[i], reply)
+      const { id: _, file: _file, sha256: _hash, width: _w, height: _h, ...read } =
+        score(plan[i], images[i], reply, readers[key].uncertainBelow)
       row[key] = { ...read, sourceId: reply.id, ms: rounded(reply.ms) }
     }
     return row
@@ -94,42 +89,23 @@ export function pairedSummary(rows) {
 
 export async function pairWorkers({ baseline, input, cohort = false }, directory) {
   const suite = cohort ? 'cohort' : 'development'
-  const plan = makePlan(suite)
-  assert.equal(sha256(await readFile(join(input, 'plan.json'))), plan.hash, 'Wrong plan for the requested suite')
-  const source = await readFile(join(input, 'summary.json'))
-  const { protocol, rows: captures } = JSON.parse(source)
-  assert.equal(protocol.suite, suite)
-  assert.equal(protocol.planSha256, plan.hash)
-  assert.equal(captures.length, plan.rows.length)
   const previous = (await loadEngine(baseline)).metadata
-  const current = (await loadEngine()).metadata
-  assert.deepEqual(protocol.baseline, previous, 'Different baseline from the capture run')
-  assert.deepEqual(protocol.candidate, current, 'Run transfer/run.mjs with the current packaged model first')
+  const { plan, sourceSummarySha256, baseline: recorded, candidate: current, assets, hashes, images } =
+    await prepareReplay({ input, suite, directory })
+  assert.deepEqual(recorded, previous, 'Different baseline from the capture run')
   if (cohort) {
     assert.match(current.version, /^0\.4\./, 'The full comparison requires BetterTile 0.4')
     assert.notEqual(current.sha256, previous.sha256, 'The full comparison requires new weights')
   }
-  const { assets, hashes, modelSha256 } = await runtime(directory)
-  assert.equal(modelSha256, current.sha256)
   const readers = {
     baseline: await addBaseline(assets, baseline, previous),
     candidate: { ...current, workerSourceSha256: sha256(await readFile(join(root, workerSource))), assets: hashes },
-  }
-  const images = []
-  for (const [i, row] of plan.rows.entries()) {
-    const file = basename(row.id) + (row.format === 'png' ? '.png' : '.jpg')
-    const capture = captures[i]
-    assert.equal(capture.file, file)
-    assert.equal(capture.format, row.format, file)
-    assert(Math.abs(capture.width - row.geometry.width * row.dpr) <= 1, file)
-    assert(Math.abs(capture.height - row.geometry.height * row.dpr) <= 1, file)
-    images.push(await workerImage(row, capture, await readFile(join(input, 'images', file))))
   }
   const { browser, replies } = await runWorker(input, assets, images, { paired: true })
   const rows = pairedRows(plan.rows, images, replies, readers)
   return {
     protocol: {
-      suite, planSha256: plan.hash, sourceSummarySha256: sha256(source), browser, ...readers,
+      suite, planSha256: plan.hash, sourceSummarySha256, browser, ...readers,
       crop: false, warmupPairs: PAIR_WARMUPS, threadsPerWorker: 1, rounds: 1,
       timing: 'Chrome performance.now() from scan postMessage through the terminal reply, in milliseconds',
     },

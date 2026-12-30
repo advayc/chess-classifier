@@ -1,5 +1,5 @@
 import { media, rules } from '../../styles/sheet'
-import { inlineRow, overlay, palette, row, spacedRow, token } from '../../styles/shared'
+import { inlineRow, overlay, row, spacedRow, token } from '../../styles/shared'
 
 export default [
   rules({
@@ -9,8 +9,6 @@ export default [
       '--line': token('border'),
       '--blue': token('accent'),
       '--mono': "ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
-      '--light-square': palette['light-square'],
-      '--dark-square': palette['dark-square'],
       '--light-coordinate': 'light-dark(#5b6980, #39475f)',
       '--dark-coordinate': 'light-dark(#354866, #15243e)',
       '--width': '72rem',
@@ -229,7 +227,6 @@ export default [
     '.photo figure': { margin: 0, minWidth: 0 },
     '.photoStage': { position: 'relative', aspectRatio: '1', background: 'var(--surface)' },
     '.photoStage img, .photoStage video': { ...overlay, width: '100%', height: '100%', display: 'block' },
-    '.photoStage video[hidden]': { display: 'none' },
     '.photo figcaption': {
       ...spacedRow, fontSize: '.93rem', letterSpacing: '-.015em', minHeight: '2.9rem', gap: '.5rem', color: 'var(--muted)',
     },
@@ -297,7 +294,6 @@ export default [
   media('(max-width: 54.5rem)', {
     '.hero': { gridTemplateColumns: '59% 41%' },
     '.photo': { gap: '1.75rem', paddingTop: 0 },
-    '.nav': { gap: '1rem', fontSize: '.91rem' },
     '.nav a:last-child': { marginLeft: 0 },
     '.actions a': { gap: '.5rem', paddingInline: '.7rem' },
     '.sectionIntro, .questions, .explainer, .photo': {
@@ -312,17 +308,6 @@ export default [
     '.questions': { gap: '1rem' },
     '.sitemap': { gridTemplateColumns: 'repeat(3, 1fr)' },
     '.sitemap > div': { gridColumn: '1 / -1' },
-  }),
-
-  media('(min-width: 43rem) and (max-width: 49rem)', {
-    '.drop': { '--size': 'min(29vw, 14rem)' },
-    '.choose': { fontSize: '.83rem', gap: '.3rem' },
-    '.nav': { fontSize: '.875rem' },
-    '.actions': { columnGap: '.5rem' },
-    '.intro > p': { fontSize: '1rem' },
-  }),
-
-  media('(max-width: 54.5rem)', {
     '.header': { minHeight: '4.25rem' },
     '.menu': {
       display: 'flex',
@@ -347,6 +332,13 @@ export default [
     '.nav[data-open=true]': { display: 'block' },
     '.nav a': { justifyContent: 'space-between' },
     '.nav a + a': { borderTop: '1px solid var(--line)' },
+  }),
+
+  media('(min-width: 43rem) and (max-width: 49rem)', {
+    '.drop': { '--size': 'min(29vw, 14rem)' },
+    '.choose': { fontSize: '.83rem', gap: '.3rem' },
+    '.actions': { columnGap: '.5rem' },
+    '.intro > p': { fontSize: '1rem' },
   }),
 
   media('(max-width: 43rem)', {

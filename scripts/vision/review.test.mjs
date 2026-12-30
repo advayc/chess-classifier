@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Chess, DEFAULT_POSITION } from 'chess.js'
 import { positionKey, recordMove } from '../../src/game.ts'
 import { checkPgnSource } from '../../src/pgn-client.ts'
-import { MAX_PGN_BYTES } from '../../src/pgn-protocol.ts'
+import { MAX_PGN_BYTES, MAX_PGN_GAMES } from '../../src/pgn-protocol.ts'
 import { lineNotation, replayCandidates, replayLine } from '../../src/position.ts'
 import { analyzeGame } from '../../src/review/analyze-game.ts'
 import { classifyMove } from '../../src/review/classify.ts'
@@ -74,4 +74,40 @@ test('pasted and uploaded PGNs have the same UTF-8 byte limit', () => {
   assert.equal(checkPgnSource(exact), null)
   assert.equal(checkPgnSource(exact + 'a'), checkPgnSource(new Blob([exact, 'a'])))
   assert.match(checkPgnSource(exact + 'a'), /5 MB/)
+})
+
+test('the PGN worker counts games, including skipped ones, across mixed separators', async t => {
+  const messages = []
+  globalThis.self = { postMessage: message => messages.push(message) }
+  t.after(() => { delete globalThis.self })
+  await import('../../src/pgn.worker.ts')
+
+  for (const [data, firstMoves, skipped] of [
+    ['1. e4 e5 1-0\n1. d4 d5 0-1\n\n1. c4 e5 0-1\n\n1. e4 e4 *', ['e4', 'd4', 'c4'], 1],
+    ['1. e4 e5\n\n1. d4 d5', ['e4', 'd4'], 0],
+    ['[Event "1) Sicilian"] \n\n1. e4 e5\n\n1. d4 d5', ['e4', 'd4'], 0],
+    ['1. e4 e5 *\n\n1. d4 d5 *\n1. c4 e5 *', ['e4', 'd4', 'c4'], 0],
+    ['1. e4 e5\n\n1. e4 c5\n\n[Event "C"]\n\n[White "Player C"]\n\n1. c4 *', ['e4', 'e4', 'c4'], 0],
+    ['1. e4 *\n\n1. d4 *\n\n[Event "unfinished"]', ['e4', 'd4'], 0],
+    ['[Event "A"]\n\n1. e4 *\n\n[Event "B"]\n1. d4 *\n\n[Event "C"]\n\n1. c4 *', ['e4', 'd4', 'c4'], 0],
+    ['1. e4 {first line\n\nsecond line} e5 *', ['e4'], 0],
+    ['1. e4 (1. d4\n\nd5) e5 *\n\n1. c4 *', ['e4', 'c4'], 0],
+  ]) {
+    messages.length = 0
+    await self.onmessage({ data })
+    const total = firstMoves.length + skipped
+    assert.deepEqual(messages[0], { type: 'progress', done: 0, total })
+    assert.deepEqual(messages.at(-2), { type: 'progress', done: total, total })
+    const result = messages.at(-1)
+    assert.equal(result.type, 'done')
+    assert.equal(result.skipped, skipped)
+    assert.deepEqual(result.games.map(game => game.moves[0].san), firstMoves)
+  }
+
+  const skipped = '1. e4 e4 *\n'.repeat(MAX_PGN_GAMES)
+  for (const data of [skipped + '1. d4 *', skipped + '\n1. d4 *', '1. d4 *\n\n'.repeat(MAX_PGN_GAMES + 1)]) {
+    messages.length = 0
+    await self.onmessage({ data })
+    assert.match(messages.at(-1).error, /1,000 games/)
+  }
 })

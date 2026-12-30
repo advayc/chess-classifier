@@ -6,9 +6,9 @@ import './board-settings.css'
 import { boardStyle, pieceSource } from '../board-preferences'
 import { playChessSound } from '../chess-sound'
 import { useBoardPreferences } from './BoardPreferences'
-import { boardArrowPath } from '../arrow'
+import { boardArrowPath, squareCenter } from '../arrow'
 import { fromPlacement, indexOfSquare, pieceName, squareAt } from '../position'
-import { ClassIcon, classColor } from '../review/class-icons'
+import { CLASS_COLOR, ClassIcon } from '../review/class-icons'
 import { CLASS_LABEL, type MoveClass } from '../review/classify'
 import type { GameRecord } from '../types'
 
@@ -58,7 +58,8 @@ export const ChessBoard = memo(function ChessBoard({
   onDragStart?: (square: string) => void
 }) {
   const preferences = useBoardPreferences()
-  const [cursor, setCursor] = useState(0)
+  const [focused, setFocused] = useState<string>()
+  const cursor = focused ? displaySquareIndex(focused, orientation) : 0
   const previousPosition = useRef({ game: reviewGame, fen, ply: reviewPly })
   const lastSan = lastMove?.san
   useEffect(() => {
@@ -115,7 +116,7 @@ export const ChessBoard = memo(function ChessBoard({
         data-square={square}
         data-piece={piece}
         tabIndex={cursor === displayed ? 0 : -1}
-        onFocus={() => setCursor(displayed)}
+        onFocus={() => setFocused(square)}
         aria-disabled={!interactive}
         aria-label={[square, missing ? 'unknown' : pieceName(piece), classification && CLASS_LABEL[classification], flagged && 'needs review', inCheck && 'in check', isTarget && 'legal destination'].filter(Boolean).join(', ')}
       >
@@ -165,7 +166,7 @@ export const ChessBoard = memo(function ChessBoard({
   return (
     <div className={`board-frame${preferences.theme === 'bettertile' ? '' : ' image-board'}`} data-pieces={pieces} style={{
       ...boardStyle(preferences.theme),
-      '--classification-color': moveClass ? classColor(moveClass) : undefined,
+      '--classification-color': moveClass ? CLASS_COLOR[moveClass] : undefined,
     } as CSSProperties}>
       {evalPercent !== undefined ? (
         <div className="eval-bar" role="img" aria-label={evalLabel ? `Evaluation ${evalLabel}` : 'No evaluation yet'}>
@@ -180,7 +181,7 @@ export const ChessBoard = memo(function ChessBoard({
           className={`chessboard ${onMove ? 'playable' : ''} ${editing ? 'editing' : ''}`}
           onKeyDown={event => {
             if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-            if (navigateHistory && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return
+            if (!interactive && navigateHistory && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return
             const offsets: Record<string, number> = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 }
             const offset = offsets[event.key]
             if (!offset) return
@@ -240,9 +241,5 @@ function displaySquareIndex(square: string, orientation: 'white' | 'black') {
 }
 
 function arrowPath(from: string, to: string, orientation: 'white' | 'black') {
-  const center = (square: string) => {
-    const index = displaySquareIndex(square, orientation)
-    return { x: (index % 8) * 100 + 50, y: Math.floor(index / 8) * 100 + 50 }
-  }
-  return boardArrowPath(center(from), center(to))
+  return boardArrowPath(squareCenter(displaySquareIndex(from, orientation)), squareCenter(displaySquareIndex(to, orientation)))
 }

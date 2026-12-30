@@ -100,7 +100,7 @@ async function exerciseUpload(startApp, chessKid) {
   check(document.querySelector('#chessboard .square').dataset.square === 'h1', 'Black remains at the bottom')
   check(!el('rotate-import').hidden && !el('detection').hidden, 'Orientation correction and overlay return')
   await openCrop()
-  click(el('scan-crop'))
+  submitCrop()
   succeed('4k3/8/8/8/8/8/8/R3K3')
   check(copyFen() === previous, 'An ambiguous crop cannot silently undo a manual correction')
   check(document.querySelector('#chessboard .square').dataset.square === 'h1', 'The corrected view survives a retry')
@@ -108,7 +108,7 @@ async function exerciseUpload(startApp, chessKid) {
   click(square('h7'))
   check(square('h7').dataset.piece === 'R', 'A move was played on the corrected position')
   await openCrop()
-  click(el('scan-crop'))
+  submitCrop()
   succeed('4k3/8/8/8/8/8/8/R3K3')
   check(copyFen() === previous, 'Rescanning from a variation retains the corrected screenshot orientation')
 
@@ -125,7 +125,7 @@ async function exerciseUpload(startApp, chessKid) {
   check(el('scan-crop').disabled, 'Cannot submit while the crop image decodes')
   await el('crop-image').decode()
   await until(() => !el('scan-crop').disabled, 'the decoded crop')
-  click(el('scan-crop'))
+  submitCrop()
   check(request.crop?.w * 128 === 80 && request.crop.h === 1, 'An 80px source submits an 80px square')
   succeed('4k3/8/8/8/8/8/4P3/4K3', 80)
   check(copyFen() === '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'A successful rescan commits the replacement')
@@ -160,6 +160,11 @@ async function exerciseUpload(startApp, chessKid) {
   click(el('rotate-import'))
   click(el('rotate-import'))
   check(copyFen() === setup, 'Undoing orientation restores setup')
+  function submitCrop() {
+    const id = request.id
+    click(el('scan-crop'))
+    check(request.id > id && request.crop, 'Expected a new scan with the selected crop')
+  }
   async function openCrop() {
     await el('source-thumbnail').decode()
     await until(() => !el('crop-button').disabled, 'the crop action')
@@ -170,12 +175,13 @@ async function exerciseUpload(startApp, chessKid) {
   await openCrop()
   el('crop-y').value = '1000'
   flush(() => el('crop-y').dispatchEvent(new Event('input', { bubbles: true })))
-  click(el('scan-crop'))
+  submitCrop()
+  check(Math.abs(request.crop.y + request.crop.h - 1) < 1e-6, 'The slider moves the crop to the bottom edge')
   const initial = JSON.stringify(request.crop)
   succeed(rooks, 214)
   check(copyFen() === setup, 'An identical position on the same source keeps the setup')
   await openCrop()
-  click(el('scan-crop'))
+  submitCrop()
   check(JSON.stringify(request.crop) === initial, 'Reopening a crop restores the last submitted bounds')
   succeed(rooks, 214)
   click(el('analyze'))
@@ -193,7 +199,7 @@ async function exerciseUpload(startApp, chessKid) {
   click(el('use-preview'))
   check(square('g8').dataset.piece === 'k', 'The engine line becomes a variation')
   await openCrop()
-  click(el('scan-crop'))
+  submitCrop()
   succeed(rooks, 214)
   check(copyFen() === setup, 'Rescanning from an engine line restores the setup at the root')
   await upload('another.png')

@@ -52,7 +52,7 @@ export function PositionApp({ active }: { active: boolean }) {
     commit(next)
     return next.orientation
   })
-  const files = usePositionFiles(active, scan, record => replace(atMove({ ...record, ply: 0 }, 0, 'white')))
+  const files = usePositionFiles(active, scan, record => replace(atMove(record, 0, 'white')))
   const held = scan.held || files.loading
   const busy = Boolean(scan.progress || scan.cropping || files.loading)
   const analysis = held ? undefined : search.result
@@ -178,7 +178,7 @@ export function PositionApp({ active }: { active: boolean }) {
               </div>
             </div>
           )}
-          <PositionSources hidden={focused} scan={scan} files={files} fen={held ? undefined : current?.fen}
+          <PositionSources disabled={busy} hidden={focused} scan={scan} files={files} fen={held ? undefined : current?.fen}
             linked={Boolean(correcting || game?.review)} preview={Boolean(preview)} variation={Boolean(game?.ply)}
             onRemove={remove} reset={reset} load={next => replace({ position: next, origin: 'fen', orientation: 'white' })} />
           <MoveHistory game={game} navigate={navigate} hidden={held || editing || focused} />
@@ -256,9 +256,9 @@ export function PositionApp({ active }: { active: boolean }) {
               </>
             )}
           </div>
-          {accepted ? <Detection key={accepted.id} url={accepted.overlay} detection={accepted.result.detection}
-            orientation={accepted.orientation} hidden={scan.held} /> : <div id="detection" hidden />}
-          {!held && !editing && current?.fen && <OpeningResults fen={current.fen} games={files.games} moves={legal} preview={Boolean(preview)} onPlay={play} />}
+          {accepted && <Detection key={accepted.id} url={accepted.overlay} detection={accepted.result.detection}
+            orientation={accepted.orientation} hidden={scan.held} />}
+          {!held && !editing && current?.fen && <OpeningResults fen={current.chess.fen()} games={files.games} moves={legal} preview={Boolean(preview)} onPlay={play} />}
           <Promotion moves={promotion} choose={move => { if (move) play(move); else setPromotion([]) }} />
         </section>
       </div>

@@ -1,14 +1,12 @@
 // Link the evaluated reader to this checkout and to both training histories.
 // Run after verify.mjs. No model inference or training data download is needed.
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
+import { sha256 } from './archive.mjs'
 import { checkManifest } from './positions.mjs'
-
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 
 export function checkSelection(network, history, shards) {
   const { corpus, configuration, selectedEpoch, tiles, validation } = network

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { boardArrowPath } from '../../arrow'
+import { boardArrowPath, squareCenter } from '../../arrow'
 import type { Pieces } from './diagram-pieces'
 import { Arrow } from './Marks'
 import styles from './ReviewDemo.module.css'
@@ -14,17 +14,13 @@ type Move = {
   shifts: [number, number][]
 }
 
-function center(square: number) {
-  return { x: (square % 8) * 100 + 50, y: Math.floor(square / 8) * 100 + 50 }
-}
-
 function notation(ply: number, san: string) {
   return ply ? `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '…'} ${san}` : 'Starting position'
 }
 
 function MoveArrow({ from, to }: { from: number, to: number }) {
-  const start = center(from)
-  const end = center(to)
+  const start = squareCenter(from)
+  const end = squareCenter(to)
   const path = boardArrowPath(start, end)
   const dx = start.x - end.x
   const dy = start.y - end.y

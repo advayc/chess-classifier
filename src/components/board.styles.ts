@@ -17,7 +17,6 @@ export default [
       gridTemplateColumns: 'repeat(8, minmax(0, 1fr))',
       gridTemplateRows: 'repeat(8, minmax(0, 1fr))',
     },
-    '.chessboard:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '-3px' },
     '.square': {
       position: 'relative',
       ...centered,
@@ -66,7 +65,7 @@ export default [
       background:
         'radial-gradient(circle closest-side, transparent 0 78%, rgb(0 0 0 / .14) 79% 100%, transparent 100%)',
     },
-    '.move-arrow': { ...overlay, ...fill, pointerEvents: 'none', fill: '#9cc542', opacity: '.8' },
+    '.move-arrow': { ...overlay, ...fill, pointerEvents: 'none' },
     '.board-frame .eval-bar': {
       gridColumn: 1,
       gridRow: 1,

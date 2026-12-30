@@ -93,9 +93,15 @@ export function validatePosition(position: Position): ValidatedPosition {
 
 export function fromFenInput(value: string) {
   const fen = value.trim().replace(/\s+/g, ' ')
-  if (fen.split(' ').length !== 6) return { error: 'Paste a complete FEN with all six fields.' }
+  const fields = fen.split(' ')
+  if (fields.length !== 6) return { error: 'Paste a complete FEN with all six fields.' }
   const validation = validateFen(fen)
   if (!validation.ok) return { error: validation.error ?? 'Invalid FEN.' }
+  const [placement, , rights] = fields
+  if (placement.includes('0')) return { error: 'Empty squares must be written as digits from 1 to 8.' }
+  if (rights !== '-' && (rights.includes('-') || new Set(rights).size !== rights.length)) {
+    return { error: 'Enter each castling right once, or use a single dash.' }
+  }
   const position = fromFen(fen)
   const { error, chess } = validatePosition(position)
   return chess ? { position, chess } : { error }

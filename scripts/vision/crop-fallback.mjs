@@ -59,7 +59,6 @@ for (const [name, { fen }] of Object.entries(manifest)) {
       check(read.confidences.every((score, tile) => score < UNCERTAIN_BELOW ||
         (tile >= 8 && tile < 56 && tile % 8 !== 0 && tile % 8 !== 7)), `${name}: unflagged edge`)
     }
-    // A wrong read must carry at least one flagged square.
     if (!ok && read.reliable) { confidentWrong++; failures.push(`${name} (${label}): wrong and reliable`) }
   }
 }

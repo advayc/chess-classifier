@@ -93,7 +93,6 @@ export default [
     '.scan-progress progress': { display: 'block', width: '100%', height: '.45rem', marginTop: '.375rem' },
     '#source-setup p': { color: token('secondary'), lineHeight: '1.5' },
     '#fen-input, #pgn-input': { fontFamily: 'var(--mono)', fontSize: '.875rem' },
-    '#pgn-entry:not([hidden]) + label': { marginTop: '1.25rem' },
 
     '.setup-panel fieldset': { margin: 0, padding: 0, border: 0, minWidth: 0 },
     '.setup-panel legend': { fontSize: '.965rem', fontWeight: 555, padding: 0 },

@@ -17,6 +17,9 @@ export function checkPublished(rows, summary, published) {
 }
 
 export async function checkRelease(rows, summary) {
+  const { run } = summary
+  assert.ok(run.warmups && ['site', 'all'].includes(run.suite), 'Production films require the warmed primary comparison')
+  assert.equal(run.candidate.version, '0.4.0')
   const path = new URL('../../../docs/vision/v4/measurements.json', import.meta.url)
   checkPublished(rows, summary, JSON.parse(await readFile(path)))
 }

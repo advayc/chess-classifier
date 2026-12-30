@@ -30,12 +30,6 @@ const config: NextConfig = {
       },
     ]
   },
-  turbopack: {
-    // Keep ONNX Runtime's wasm out of the bundle. The vision worker loads it from /runtime.
-    resolveAlias: {
-      'onnxruntime-web/wasm': 'onnxruntime-web/dist/ort.wasm.min.mjs',
-    },
-  },
 }
 
 export default config

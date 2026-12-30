@@ -51,7 +51,6 @@ export default [
 
     '.controls button:hover, .film .controls a': { color: 'var(--blue)' },
     '.controls > span': { color: 'var(--muted)' },
-    '.stage video[hidden]': { display: 'none' },
     '.controls a:hover': { textDecoration: 'underline' },
     '.controls svg': { width: '1.12em', height: '1.12em' },
 

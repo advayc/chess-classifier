@@ -43,22 +43,15 @@ train() {
     set -- "$@" --resume
   fi
   "$python" -u "$scripts/train_board.py" --output "$name.onnx" \
-    --validation "$data/val" --device "$device" --channels 3 --batch 16 "$@"
+    --validation "$data/val" --device "$device" --channels 3 --batch 16 \
+    --corpus "$data/train-a" "$data/train-b" "$data/train-c" "$data/train-raised" \
+    "$data/train-hard" "$data/train-raised-b" "$data/train-small" "$data/train-raised-small" \
+    "$data/train-repost" "$data/train-outlines" "$data/train-outlines-small" \
+    "$data/sprites" "$data/raised" --epochs 26 --lr 0.00215 --match "$@"
 }
 
-train "$output/primary" --corpus \
-  "$data/train-a" "$data/train-b" "$data/train-c" "$data/train-raised" \
-  "$data/train-hard" "$data/train-raised-b" "$data/train-small" "$data/train-raised-small" \
-  "$data/train-repost" "$data/train-outlines" "$data/train-outlines-small" \
-  "$data/sprites" "$data/raised" \
-  --mono-rate 0.43 --marks 0.16 --epochs 26 --seed 274763 --lr 0.00215 --match
-
-train "$output/auxiliary" --corpus \
-  "$data/train-a" "$data/train-b" "$data/train-c" "$data/train-raised" \
-  "$data/train-hard" "$data/train-raised-b" "$data/train-small" "$data/train-raised-small" \
-  "$data/train-repost" "$data/train-outlines" "$data/train-outlines-small" \
-  "$data/sprites" "$data/raised" \
-  --mono-rate 0.31 --marks 0.145 --epochs 26 --seed 583663 --lr 0.00215 --pool --match --chroma
+train "$output/primary" --mono-rate 0.43 --marks 0.16 --seed 274763
+train "$output/auxiliary" --mono-rate 0.31 --marks 0.145 --seed 583663 --pool --chroma
 
 "$python" "$scripts/gate.py" "$output/primary.onnx" "$output/auxiliary.onnx" "$model.onnx" \
   --threshold 0.985 --weight 0.4

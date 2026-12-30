@@ -14,8 +14,6 @@ export default [
 
     '.scan img, .scan video': { ...overlay, display: 'block', ...fill, userSelect: 'none' },
 
-    '.scan video[hidden]': { display: 'none' },
-
     '.scan button': {
       position: 'absolute',
       bottom: '.25rem',

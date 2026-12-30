@@ -1,7 +1,6 @@
-import type { MoveClass } from './classify'
-import { CLASS_LABEL } from './classify'
+import { CLASS_LABEL, type MoveClass } from './classify'
 
-const COLORS: Record<MoveClass, string> = {
+export const CLASS_COLOR: Readonly<Record<MoveClass, string>> = {
   brilliant: '#26c2a3',
   great: '#749bbf',
   best: '#81b64c',
@@ -30,8 +29,4 @@ export function ClassIcon({ label, size = 18 }: { label: MoveClass; size?: numbe
       decoding="async"
     />
   )
-}
-
-export function classColor(label: MoveClass): string {
-  return COLORS[label]
 }

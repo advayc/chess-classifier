@@ -1,14 +1,12 @@
 // New screenshots can still show a familiar opening. Check placement overlap with
 // every rendered training and validation board, including the reverse viewpoint.
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { LABELS } from '../../../packages/bettertile/board.js'
-
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
+import { sha256 } from './archive.mjs'
 
 // ONNX stores metadata strings as UTF-8. Check the digest written by the
 // trainer before accepting a list of shards for the overlap calculation.

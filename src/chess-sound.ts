@@ -7,15 +7,18 @@ const sources: Record<Cue, string> = {
 }
 const players = new Map<Cue, HTMLAudioElement>()
 
-export async function prepareChessAudio(): Promise<boolean> {
-  if (typeof window === 'undefined') return false
+function playerFor(cue: Cue) {
+  let player = players.get(cue)
+  if (!player) {
+    player = new Audio(sources[cue])
+    players.set(cue, player)
+  }
+  return player
+}
+
+export function prepareChessAudio() {
   try {
-    await Promise.all(Object.entries(sources).map(([cue, src]) => {
-      const player = players.get(cue as Cue) ?? new Audio(src)
-      players.set(cue as Cue, player)
-      player.load()
-      return Promise.resolve()
-    }))
+    for (const cue of Object.keys(sources) as Cue[]) playerFor(cue)
     return true
   } catch { return false }
 }
@@ -23,8 +26,7 @@ export async function prepareChessAudio(): Promise<boolean> {
 export function playChessSound(san = '') {
   if (typeof window === 'undefined') return
   const cue: Cue = san === 'notify' ? 'notify' : san.includes('x') ? 'capture' : 'move'
-  const player = players.get(cue) ?? new Audio(sources[cue])
-  players.set(cue, player)
+  const player = playerFor(cue)
   player.currentTime = 0
   void player.play().catch(() => {})
 }

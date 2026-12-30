@@ -3,6 +3,7 @@ import argparse
 import base64
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import torch
@@ -63,12 +64,23 @@ def main():
     n = args.reserve
     if not 0 < n < len(streams[-1][0]):
         parser.error("--reserve must be positive and smaller than the final corpus")
+    with TemporaryDirectory(dir=args.output.parent) as directory:
+        weights = Path(directory) / args.output.name
+        train(streams, n, weights)
+        weights.replace(args.output)
+
+
+def train(streams, n, output):
     x, target, empty = [torch.cat(parts) for parts in zip(*streams)]
     held = x[-n:]
     check = empty[-n:]
     truth = target[-n:][check]
     x = x[:-n][empty[:-n]]
     target = target[:-n][empty[:-n]]
+    if not len(x):
+        raise ValueError("empty training split after selecting empty edge squares")
+    if not len(truth):
+        raise ValueError("empty held-out split after selecting empty edge squares")
     print(f"{len(x)} training patches, {n} held-out boards", flush=True)
     model = nn.Sequential(nn.Linear(81, 192), nn.ReLU(), nn.Linear(192, 96), nn.ReLU(), nn.Linear(96, 17))
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.004, weight_decay=0.008)
@@ -85,15 +97,19 @@ def main():
             polarity = torch.where(torch.rand(len(ids), 1) < 0.4, -1, 1)
             noise = torch.randn_like(pixels) * torch.rand(len(ids), 1) * 0.23
             loss = F.cross_entropy(model(pixels * polarity + noise), target[ids])
+            if not torch.isfinite(loss):
+                raise ValueError("non-finite training loss")
             loss.backward()
             optimizer.step()
         schedule.step()
         model.eval()
         with torch.no_grad():
             score = F.cross_entropy(model(held)[check], truth).item()
+        if not np.isfinite(score):
+            raise ValueError("non-finite held-out loss")
         if score < best:
             best = score
-            export(model, args.output)
+            export(model, output)
         if epoch % 10 == 0:
             print(f"Epoch {epoch}, held-out loss {score:.5f}, best {best:.5f}", flush=True)
 

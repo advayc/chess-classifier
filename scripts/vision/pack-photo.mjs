@@ -12,6 +12,13 @@ for (const [i, model] of models.entries()) {
   assert.deepEqual(model.opsetImport, models[0].opsetImport)
   assert.deepEqual(graph.input.map(v => v.name), ['tiles'])
   assert.deepEqual(graph.output.map(v => v.name), ['probs'])
+  // Mean would silently broadcast a single-class output across all 13 labels.
+  for (const [port, width] of [[graph.input[0], 3072], [graph.output[0], 13]]) {
+    const { elemType, shape } = port.type.tensorType
+    const [batch, columns] = shape.dim
+    assert.ok(elemType === 1 && shape.dim.length === 2 && batch.dimParam && Number(columns.dimValue) === width,
+      `${files[i]} must declare ${port.name} as float32 [N, ${width}]`)
+  }
   assert.equal(graph.valueInfo.length, 0)
   function prefix(name) {
     if (!name || name === 'tiles') return name

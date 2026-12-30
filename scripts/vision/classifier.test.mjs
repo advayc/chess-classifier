@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   createTileClassifier, decodeBoard, extractTiles, findBoards, isPlausible, LABELS, orientPlacement, readRegion, rgbaToGray,
+  UNCERTAIN_BELOW,
 } from '@advayc/bettertile'
 import { env } from 'onnxruntime-web'
 import { startClassifier } from '../../packages/bettertile/runtime.js'
@@ -36,6 +37,7 @@ test('tile extraction matches reference crop geometry, edge padding, and tile or
   const bounds = { x0: -9.25, y0: 5.125, x1: 286.75, y1: 239.75 }
   const expected = referenceTiles(image, bounds)
   const actual = extractTiles(image, bounds)
+  assert.equal(actual.length, 64 * 1024)
   assert.ok(actual.every((value, index) => Math.abs(value - expected[index]) < 1e-7))
   assert.throws(() => extractTiles(image, { ...bounds, x1: bounds.x0 }), RangeError)
 })
@@ -76,23 +78,29 @@ test('grayscale reference tiles reach color models as equal RGB channels and leg
   const extra = grid.slice(31 * 1024, 32 * 1024)
   for (const width of [1024, 'gray_or_rgb', 3072]) {
     const color = width !== 1024
+    const tileSize = color ? 3072 : 1024
     const output = new Float32Array(65 * LABELS.length)
     output[64 * LABELS.length + 1] = 1
+    class Tensor {
+      constructor(type, data, shape) {
+        assert.equal(type, 'float32')
+        assert.deepEqual(shape, [65, tileSize])
+        assert.equal(data.length, 65 * tileSize)
+        assert.ok(data.every((value, i) => {
+          const index = color ? Math.floor(i / 3) : i
+          return value === (index < grid.length ? grid[index] : extra[index - grid.length])
+        }))
+      }
+    }
     const model = await startClassifier({
-      Tensor: class {
-        constructor(type, data, shape) {
-          assert.equal(type, 'float32')
-          assert.deepEqual(shape, [65, color ? 3072 : 1024])
-          assert.ok(data.every((value, i) => {
-            const index = color ? Math.floor(i / 3) : i
-            return value === (index < grid.length ? grid[index] : extra[index - grid.length])
-          }))
-        }
-      },
+      Tensor,
       InferenceSession: { create: async () => ({
         inputMetadata: [{ shape: ['tile_count', width] }],
         outputNames: ['probs', 'boardProbs'],
-        run: async () => ({ boardProbs: { data: output } }),
+        async run({ tiles }) {
+          assert.ok(tiles instanceof Tensor)
+          return { boardProbs: { data: output } }
+        },
       }) },
     })
     assert.equal(model.supportsRgb, color)
@@ -101,16 +109,20 @@ test('grayscale reference tiles reach color models as equal RGB channels and leg
   }
 })
 
+function paintBoard({ data, width }, left, top, side, dark = 118, light = 214) {
+  const cell = side / 8
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      data[(top + y) * width + left + x] = (Math.floor(x / cell) + Math.floor(y / cell)) % 2 ? dark : light
+    }
+  }
+}
+
 test('board finding locates a drawn checkerboard with pieces on it', () => {
   const width = 640, height = 480, side = 320, left = 150, top = 70
   const data = new Float32Array(width * height).fill(235)
   const cell = side / 8
-  for (let y = 0; y < side; y++) {
-    for (let x = 0; x < side; x++) {
-      const dark = (Math.floor(x / cell) + Math.floor(y / cell)) % 2
-      data[(top + y) * width + left + x] = dark ? 120 : 220
-    }
-  }
+  paintBoard({ data, width }, left, top, side, 120, 220)
   // Fill the middle of many squares, the way pieces do.
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     if ((r * 3 + c * 5) % 4) continue
@@ -148,13 +160,7 @@ test('plausible placements have exactly one king per side and legal piece counts
 test('board finding prefers the full board over a one-file shift when the frame is dark', () => {
   const width = 500, height = 480, side = 320, left = 90, top = 80
   const data = new Float32Array(width * height).fill(28)
-  const cell = side / 8
-  for (let y = 0; y < side; y++) {
-    for (let x = 0; x < side; x++) {
-      const dark = (Math.floor(x / cell) + Math.floor(y / cell)) % 2
-      data[(top + y) * width + left + x] = dark ? 118 : 214
-    }
-  }
+  paintBoard({ data, width }, left, top, side)
   const [found] = findBoards({ data, width, height })
   assert.ok(found, 'expected a board')
   for (const [got, want] of [[found.x0, left], [found.y0, top], [found.x1, left + side], [found.y1, top + side]]) {
@@ -163,55 +169,50 @@ test('board finding prefers the full board over a one-file shift when the frame 
 })
 
 test('readRegion keeps the top grid with both kings even when pawn counts are illegal', async () => {
-  const width = 500, height = 480, side = 320, left = 90, top = 80
-  const data = new Float32Array(width * height).fill(28)
-  const cell = side / 8
-  for (let y = 0; y < side; y++) {
-    for (let x = 0; x < side; x++) {
-      const dark = (Math.floor(x / cell) + Math.floor(y / cell)) % 2
-      data[(top + y) * width + left + x] = dark ? 118 : 214
-    }
-  }
+  const image = { width: 176, height: 94, data: new Float32Array(176 * 94).fill(28) }
+  paintBoard(image, 8, 10, 72)
+  paintBoard(image, 96, 10, 72, 68, 196)
   const extraPawn = '4k3/pppppppp/p7/8/8/8/PPPPPPPP/4K3'
   const legal = '4k3/8/8/8/8/8/8/4K3'
+  const scored = []
   const probs = (placement, confidence) => {
     const ranks = placement.split('/').map(rank => rank.replace(/\d/g, digit => '1'.repeat(Number(digit))))
-    const out = new Float32Array(64 * LABELS.length)
+    const out = new Float32Array(64 * LABELS.length).fill((1 - confidence) / (LABELS.length - 1))
     for (let tile = 0; tile < 64; tile++) {
       const start = tile * LABELS.length
       const label = LABELS.indexOf(ranks[7 - Math.floor(tile / 8)][tile % 8])
-      for (let i = 0; i < LABELS.length; i++) out[start + i] = 0.01
       out[start + label] = confidence
     }
     return out
   }
   const classifier = {
-    predict: async tiles => {
+    async predict(tiles, { board }) {
       let bright = 0
       for (let tile = 0; tile < 64; tile++) {
         let sum = 0
         for (let i = 0; i < 1024; i++) sum += tiles[tile * 1024 + i]
         if (sum / 1024 > 0.3) bright++
       }
-      const near = bright >= 48
-      return probs(near ? extraPawn : legal, near ? 0.92 : 0.99)
+      const placement = bright >= 48 ? extraPawn : legal
+      if (board) scored.push(placement)
+      return probs(placement, placement === extraPawn ? 0.99 : 0.999)
     },
-    dispose: async () => {},
   }
-  const read = await readRegion({ data, width, height }, classifier)
-  assert.ok(read, 'expected a board read')
+  const read = await readRegion(image, classifier, { limit: 2 })
+  assert.deepEqual(scored, [extraPawn, legal])
+  assert.deepEqual(read.corners, { x0: 8, y0: 10, x1: 80, y1: 82 })
   assert.equal(read.placement, extraPawn)
+  assert.ok(read.minConfidence >= UNCERTAIN_BELOW)
   assert.equal(read.plausible, false)
   assert.equal(read.reliable, false)
-  for (const [got, want] of [[read.corners.x0, left], [read.corners.y0, top], [read.corners.x1, left + side], [read.corners.y1, top + side]]) {
-    assert.ok(Math.abs(got - want) <= 6, `edge ${got} is not near ${want}`)
-  }
 })
 
 test('rgbaToGray weights channels and treats transparency as white', () => {
   const gray = rgbaToGray(new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 0, 0]), 2, 1)
   assert.ok(Math.abs(gray.data[0] - 76.245) < 1e-3)
   assert.equal(gray.data[1], 255)
+  assert.throws(() => rgbaToGray(new Uint8Array(3), 1, 1), RangeError)
+  assert.deepEqual(rgbaToGray(Uint8Array.of(255, 255, 255, 255, 0, 0, 0, 255), 1, 1).data, Float32Array.of(255))
 })
 
 test('site screenshots with move dots, arrows and coordinates read exactly', async () => {

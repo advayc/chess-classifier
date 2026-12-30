@@ -7,7 +7,7 @@ import { accuracyFor, estimatedRating } from './accuracy'
 import { classifyMove, emptyClassCounts, type MoveClass } from './classify'
 import openings from './openings.json'
 import { materialSacrifice } from './material'
-import { sideWinChance } from './win-prob'
+import { sideWinChance, winLossPct } from './win-prob'
 
 export interface ReviewedPly {
   ply: number
@@ -99,7 +99,7 @@ export async function* analyzeGame(
       bestSan,
       whiteWinBefore: turn === 'w' ? bestWin : sideWinChance(best.type, -best.score),
       whiteWinAfter: turn === 'w' ? playedWin : 1 - playedWin,
-      dropPct: (bestWin - playedWin) * 100,
+      dropPct: winLossPct(bestWin, playedWin),
       lines,
     }
   }

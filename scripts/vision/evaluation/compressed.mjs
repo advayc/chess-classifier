@@ -1,20 +1,20 @@
 // Direct scores on the heavily compressed 8-bit development set. No grid
 // finder or shifted rechecks. These boards were used to select the model.
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as ort from 'onnxruntime-web/wasm'
 import { LABELS, TILE_SIZE } from '../../../packages/bettertile/board.js'
+import { sha256 } from './archive.mjs'
 import { loadEngine } from './run.mjs'
 
 const [baseline, folder, model] = process.argv.slice(2)
 if (!folder) throw new Error('Pass the baseline package and the compressed 8-bit corpus directory')
 ort.env.wasm.numThreads = 1
-const sha256 = {}
+const hashes = {}
 async function read(name) {
   const bytes = await readFile(join(folder, name))
-  sha256[name] = createHash('sha256').update(bytes).digest('hex')
+  hashes[name] = sha256(bytes)
   return bytes
 }
 const data = JSON.parse(await read('site.json'))
@@ -54,7 +54,7 @@ const old = await loadEngine(baseline)
 const current = await loadEngine(null, model)
 const gray = await read('site-tiles.u8')
 console.log(JSON.stringify({
-  seed: data.seed, boards: data.boards.length, sha256,
+  seed: data.seed, boards: data.boards.length, sha256: hashes,
   baseline: await measure(old, gray),
   candidate: await measure(current, gray),
   color: await measure(current, await read('site-rgb.u8'), true),

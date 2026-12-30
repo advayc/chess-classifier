@@ -14,6 +14,7 @@ import numpy as np
 import onnx
 import torch
 
+import train_coordinates
 from tiles import LABELS, SIZE
 from manifest import bind_model, describe
 from train_board import BoardCNN, batches, export, read_source, run, save_checkpoint, validation_score
@@ -71,6 +72,23 @@ class CorpusTest(unittest.TestCase):
         meta["boards"].reverse()
         self.assertNotEqual(digest(), original)
 
+    def test_coordinate_training_rejects_empty_and_nonfinite_splits(self):
+        output = self.root / "weights.js"
+        output.write_text("previous weights")
+        for i, split in enumerate(("training", "held-out")):
+            for problem in ("empty", "non-finite"):
+                with self.subTest(split=split, problem=problem):
+                    patches = torch.zeros(2, 16, 81)
+                    labels = torch.zeros(2, 16, dtype=torch.long)
+                    empty = torch.ones(2, 16, dtype=torch.bool)
+                    if problem == "empty":
+                        empty[i] = False
+                    else:
+                        patches[i] = torch.nan
+                    with self.assertRaisesRegex(ValueError, f"{problem} {split}"):
+                        train_coordinates.train([(patches, labels, empty)], 1, output)
+                    self.assertEqual(output.read_text(), "previous weights")
+
     def test_sprite_batches_cannot_be_used_for_validation(self):
         path = self.site("data", 8)
         (path / "site.json").unlink()
@@ -110,14 +128,26 @@ class CorpusTest(unittest.TestCase):
         manifest = self.root / "training-tensors.json"
         manifest.write_bytes(data)
         export(BoardCNN(), path)
+        model = onnx.load(path)
+        model.metadata_props.add(key="description", value="reader")
+        onnx.save(model, path)
         with self.assertRaisesRegex(ValueError, "changed"):
             bind_model(path, data + b" ")
         bind_model(path, data)
         model = onnx.load(path)
-        self.assertEqual(model.metadata_props[0].value,
-                         "training-tensors.json sha256:" + hashlib.sha256(data).hexdigest())
+        digest = "training-tensors.json sha256:" + hashlib.sha256(data).hexdigest()
+        self.assertEqual([(item.key, item.value) for item in model.metadata_props],
+                         [("description", "reader"), ("bettertile.training", digest)])
         saved = path.read_bytes()
         bind_model(path, data)
+        duplicate = self.root / "duplicate.onnx"
+        for value in (digest, "conflicting digest"):
+            model.metadata_props.add(key="bettertile.training", value=value)
+            onnx.save(model, duplicate)
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                bind_model(duplicate, data)
+            self.assertEqual(duplicate.read_bytes(), model.SerializeToString())
+            model.metadata_props.pop()
         manifest.write_bytes(b"{}")
         with self.assertRaisesRegex(ValueError, "different"):
             bind_model(path, b"{}")

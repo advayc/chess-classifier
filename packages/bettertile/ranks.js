@@ -1,5 +1,5 @@
 // Some physical boards print the ranks on both margins. "1" is narrower
-// than "8". Require a full row of dark marks and agreement on both sides.
+// than "8". Require at least six marks, including both ends, on each side.
 export function rankHint({ width, height, data }, project) {
   function inkWidth(side, row) {
     const patch = []
@@ -18,7 +18,7 @@ export function rankHint({ width, height, data }, project) {
       max = Math.max(max, i % 15)
       count++
     }
-    if (count < 9 || count > 80 || min === 0 || max === 14) return null
+    if (count > 80 || min === 0 || max === 14) return null
     return max - min + 1
   }
   function sideHint(side) {

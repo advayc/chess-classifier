@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { userOutcome } from '../../review/history-performance'
+import { outcomeFor, userOutcome } from '../../review/history-performance'
 import { listedClockLabel, type ListedGame } from '../../review/import-games'
 
 export type HistorySort = 'newest' | 'oldest' | 'longest' | 'shortest'
@@ -44,19 +44,7 @@ function formatPlayedAt(iso: string, utc: boolean): string {
   return Number.isFinite(date) ? (utc ? utcDate : localDate).format(date) : '—'
 }
 
-function scorePair(result: string): [string, string] {
-  if (result === '1-0') return ['1', '0']
-  if (result === '0-1') return ['0', '1']
-  if (result === '1/2-1/2') return ['½', '½']
-  return ['–', '–']
-}
-
-function scoreTone(result: string, side: 'white' | 'black'): string {
-  if (result === '1/2-1/2') return 'score-draw'
-  if (result === '1-0') return side === 'white' ? 'score-win' : 'score-loss'
-  if (result === '0-1') return side === 'black' ? 'score-win' : 'score-loss'
-  return 'score-unknown'
-}
+const scores = { win: '1', loss: '0', draw: '½', unknown: '–' }
 
 const HistoryRow = memo(function HistoryRow({ item, username, selected, busy, onOpen }: {
   item: ListedGame
@@ -65,7 +53,6 @@ const HistoryRow = memo(function HistoryRow({ item, username, selected, busy, on
   busy: boolean
   onOpen: (item: ListedGame) => void
 }) {
-  const [whiteScore, blackScore] = scorePair(item.result)
   const outcome = userOutcome(item, username)
   const clock = item.source === 'pgn'
     ? listedClockLabel(item.timeControl)
@@ -75,6 +62,19 @@ const HistoryRow = memo(function HistoryRow({ item, username, selected, busy, on
     item.playedAt && formatPlayedAt(item.playedAt, item.source === 'pgn'),
     item.durationMs !== undefined ? durationLabel(item.durationMs) : item.moves ? `${Math.ceil(item.moves / 2)} moves` : '',
   ].filter(Boolean).join(' · ')
+
+  function player(side: 'white' | 'black') {
+    const result = outcomeFor(item.result, side) ?? 'unknown'
+    const label = side === 'white' ? 'White' : 'Black'
+    const rating = side === 'white' ? item.whiteElo : item.blackElo
+    return (
+      <span className="sidebar-history-player">
+        <span className={`history-piece ${side}`} role="img" aria-label={label} />
+        <span className="history-name">{item[side] || label} {rating ? <span className="history-rating">{rating}</span> : null}</span>
+        <span className={`score-${result}`}>{scores[result]}</span>
+      </span>
+    )
+  }
 
   return (
     <button
@@ -88,16 +88,8 @@ const HistoryRow = memo(function HistoryRow({ item, username, selected, busy, on
         {outcome ? <span className={`sidebar-history-outcome ${outcome}`}>{outcome === 'win' ? 'Win' : outcome === 'loss' ? 'Loss' : 'Draw'}</span> : null}
       </span>
       <span className="sidebar-history-players">
-        <span className="sidebar-history-player">
-          <span className="history-piece white" role="img" aria-label="White" />
-          <span className="history-name">{item.white} {item.whiteElo ? <span className="history-rating">{item.whiteElo}</span> : null}</span>
-        </span>
-        <span className={scoreTone(item.result, 'white')}>{whiteScore}</span>
-        <span className="sidebar-history-player">
-          <span className="history-piece black" role="img" aria-label="Black" />
-          <span className="history-name">{item.black} {item.blackElo ? <span className="history-rating">{item.blackElo}</span> : null}</span>
-        </span>
-        <span className={scoreTone(item.result, 'black')}>{blackScore}</span>
+        {player('white')}
+        {player('black')}
       </span>
     </button>
   )

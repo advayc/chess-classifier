@@ -4,7 +4,7 @@ import './review/review.css'
 import { Chess, DEFAULT_POSITION, type Move } from 'chess.js'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Engine } from '../engine'
-import { loadBoardPreferences } from '../board-preferences'
+import { useBoardPreferences } from './BoardPreferences'
 import { playChessSound } from '../chess-sound'
 import { recordMove } from '../game'
 import { IconButton } from './Icon'
@@ -46,6 +46,9 @@ function moveHistory(game: GameRecord, ply: number, branches: Branches, branch?:
 
 export function ReviewApp({ active = true }: { active?: boolean }) {
   const activeRef = useRef(active)
+  const { sounds } = useBoardPreferences()
+  const soundsRef = useRef(sounds)
+  useEffect(() => { soundsRef.current = sounds }, [sounds])
   const engineRef = useRef<Engine | null>(null)
   const liveEngineRef = useRef<Engine | null>(null)
   const variationEngine = useRef<Engine | null>(null)
@@ -108,7 +111,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
   }, [active])
 
   const game = review?.game
-  const reviewReady = Boolean(review?.plies.length && !progress)
+  const reviewReady = Boolean(review?.plies.length && !busy && !progress)
   const reviewStarted = reviewReady && !showSummary && !showHistory
   const variationMove = activeBranch ? branches[activeBranch] : undefined
   const exploring = Boolean(variationMove)
@@ -132,7 +135,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
   const chess = useMemo(() => new Chess(currentFen), [currentFen])
   const currentPlyReview = exploring ? undefined : review?.plies[ply - 1]
   const cachedLines = exploring ? undefined : review?.plies[ply]?.lines
-  const boardEnabled = active && reviewStarted && !busy
+  const boardEnabled = active && reviewStarted
   const legalMoves = useMemo(() => boardEnabled ? chess.moves({ verbose: true }) : [], [boardEnabled, chess])
   const targets = useMemo(() => selected ? legalMoves.filter(move => move.from === selected).map(move => move.to) : undefined, [legalMoves, selected])
   const canDrag = useCallback((square: string) => legalMoves.some(move => move.from === square), [legalMoves])
@@ -265,7 +268,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
       }
       setReview(snapshot())
       setPly(plies.length ? 1 : 0)
-      if (activeRef.current && loadBoardPreferences().sounds) playChessSound('notify')
+      if (activeRef.current && soundsRef.current) playChessSound('notify')
     } catch (err) {
       if (plies.length && snapshot) {
         setReview(snapshot())
@@ -329,8 +332,8 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
         const history = result.games.map((gameRecord, index): ListedGame => ({
           id: String(index),
           source: 'pgn',
-          white: gameRecord.white || 'White',
-          black: gameRecord.black || 'Black',
+          white: gameRecord.white ?? '',
+          black: gameRecord.black ?? '',
           whiteElo: gameRecord.whiteElo,
           blackElo: gameRecord.blackElo,
           result: gameRecord.result || '*',
@@ -710,18 +713,16 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
                 <div className="review-guide-actions">
                   {hasAlternative ? (
                     <>
-                      <button type="button" className="small-button" disabled={busy} onClick={() => goPly(currentPlyReview.ply - 1)}>Retry move</button>
-                      <button type="button" className="small-button" disabled={busy} onClick={() => showBestMove(currentPlyReview)}>Show best move</button>
+                      <button type="button" className="small-button" onClick={() => goPly(currentPlyReview.ply - 1)}>Retry move</button>
+                      <button type="button" className="small-button" onClick={() => showBestMove(currentPlyReview)}>Show best move</button>
                     </>
                   ) : <button type="button" className="small-button" onClick={leaveExplore}>Back to game</button>}
                 </div>
               ) : null}
               {!exploring && (previousKeyMove || nextKeyMove) ? (
-                <div className="review-guide-nav">
-                  <div className="review-guide-key-nav">
-                    <button type="button" className="text-button" disabled={!previousKeyMove} onClick={() => jumpKeyMoment(-1)}>Previous key</button>
-                    <button type="button" className="small-button" disabled={!nextKeyMove} onClick={() => jumpKeyMoment(1)}>Next key move</button>
-                  </div>
+                <div className="review-guide-key-nav">
+                  <button type="button" className="text-button" disabled={!previousKeyMove} onClick={() => jumpKeyMoment(-1)}>Previous key</button>
+                  <button type="button" className="small-button" disabled={!nextKeyMove} onClick={() => jumpKeyMoment(1)}>Next key move</button>
                 </div>
               ) : null}
             </section>
@@ -756,7 +757,7 @@ export function ReviewApp({ active = true }: { active?: boolean }) {
                       <li key={candidate.pv[0]} className="move-row">
                         <div className="move-heading">
                           <span className="move-rank">{index === 0 ? 'Best move' : `Alternative ${index}`}</span>
-                          <button type="button" className="review-candidate" disabled={busy || !line.length} onClick={() => {
+                          <button type="button" className="review-candidate" disabled={!line.length} onClick={() => {
                             const first = addLine(line, ply, activeBranch)
                             selectMove(ply + 1, first?.ply === ply + 1 ? first.id : null)
                           }}>{line[0]?.san ?? candidate.pv[0]}</button>
